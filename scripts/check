@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check whitespace, relative documentation links and the game code's comparison record.
+"""Check whitespace, relative documentation links, the hash of Cargo.lock and the game code's
+comparison record.
 
 Usage: scripts/check [BASE]
        scripts/check --game-code [engine|program]
@@ -12,7 +13,10 @@ parent are checked: the rest is checked with the commits of the parent it
 comes from. When a merge joins an unrelated history, the commits it brings in
 are skipped. Then checks that each relative link in the
 tracked Markdown files leads to a tracked file and, with a #anchor, to one of
-its headings. Headings are the "#" style that this repository uses.
+its headings. Headings are the "#" style that this repository uses. Then checks
+that distribution/DEPENDENCY-LOCK.sha256 holds the hash of HEAD's Cargo.lock:
+the packages' notices are checked for the packages of that lock file, and the
+Windows package script refuses any other.
 
 Last, the comparisons with the original program. What a comparison ran on has
 a name, a hash of its files: `program` for what the game program is built
@@ -96,6 +100,10 @@ GATES = {
 # The play loop's patches replace functions of the engine in the game program alone, so no
 # comparison of the engine runs them.
 PATCHES = "crates/play-patch/src/lib.rs"
+LOCK = "Cargo.lock"
+# The sha256 of the lock file without its carriage returns, as CI's rules job and the Windows
+# package script compute it.
+LOCK_HASH = "distribution/DEPENDENCY-LOCK.sha256"
 NO_PATCHES = re.compile(r"pub fn funcs\(\) -> Vec<\(u32, AbiFn\)> \{\s*Vec::new\(\)\s*\}")
 # A package's own tests, benchmarks and examples are built into no program.
 BESIDE_THE_PROGRAM = re.compile(r"(?:viewer|(?:crates|vendor)/[^/]+)/(?:tests|benches|examples)/")
@@ -603,6 +611,24 @@ def names(commit=None):
     }
 
 
+def lock_errors():
+    # By bytes: a text read would turn a lone carriage return into a line end, and stop at a hash
+    # file that is no UTF-8.
+    lock, kept = (
+        subprocess.run(["git", "show", f"HEAD:{path}"], capture_output=True) for path in (LOCK, LOCK_HASH)
+    )
+    now = hashlib.sha256(lock.stdout.replace(b"\r", b"")).hexdigest()
+    # Without the hash file there is no hash, which is another one too.
+    if b"".join(kept.stdout.split()) == now.encode():
+        print(f"lock: {LOCK_HASH} holds the hash of {LOCK}")
+    else:
+        yield (
+            f"{LOCK}: {LOCK_HASH} does not hold its hash. Check the notices for the lock file's "
+            f"packages (CI's rules job does, with scripts/package-licences.sh), then put {now} in "
+            f"{LOCK_HASH}."
+        )
+
+
 def game_code_errors(base):
     now, before = names("HEAD"), names(base)
     print("game code: " + ", ".join(f"{scope} {name}" for scope, name in now.items()))
@@ -705,7 +731,7 @@ def main():
         print("\n".join(f"{scope} {name}" for scope, name in names().items()))
         return
     base = sys.argv[1] if len(sys.argv) == 2 else "origin/main"
-    errors = [*whitespace_errors(base), *link_errors(), *game_code_errors(base)]
+    errors = [*whitespace_errors(base), *link_errors(), *lock_errors(), *game_code_errors(base)]
     print("\n".join(errors) if errors else "ok")
     sys.exit(bool(errors))
 

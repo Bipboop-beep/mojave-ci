@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests what holds a change of the engine to the comparisons with the original program, on a
 # made-up repository: the last part of scripts/check, and research/original-check/run.py with
-# stand-ins for cargo and nv-pure.
+# stand-ins for cargo and nv-pure. Also the check of Cargo.lock's hash in scripts/check.
 #
 #   sh scripts/test-check.sh
 #
@@ -99,6 +99,9 @@ cp -- "$here/check" "$repo/scripts/check"
 cp -- "$here/../research/original-check/run.py" "$repo/research/original-check/run.py"
 printf '[workspace]\n' >"$repo/Cargo.toml"
 printf '# lock\n' >"$repo/Cargo.lock"
+lock_hash=distribution/DEPENDENCY-LOCK.sha256
+hash=718475cd179c5fce5f3cbaf68fb45b15017015ebeec359c040cf704e3f1c86b6
+printf '%s\n' "$hash" >"$repo/$lock_hash"
 printf 'ignored/\n' >"$repo/.gitignore"
 # Built only for tests: tests.rs with its helper.rs, and checks_tests.rs. Declared for tests and
 # also built another way: part/tests.rs, both.rs, one_line.rs, attribute.rs and included.rs.
@@ -197,6 +200,29 @@ expect 0 'compared with the original, as recorded' 'the rerun record passes' HEA
 printf '# more\n' >>"$repo/scripts/check"
 commit 'change the check'
 expect 0 'compared with the original, as recorded' 'and pass on a record of the files of HEAD'
+back
+
+# The hash of Cargo.lock beside the packages' notices: of the file without its carriage returns.
+rm -- "$repo/$lock_hash"
+commit 'no hash of the lock file'
+expect 1 "$lock_hash does not hold its hash" 'a commit without the hash of Cargo.lock fails'
+back
+expect 0 "$lock_hash holds the hash of Cargo.lock" 'the hash of Cargo.lock passes'
+printf '%s\n' "0$hash" >"$repo/$lock_hash"
+commit 'another hash'
+expect 1 "$lock_hash does not hold its hash" 'another hash than that of Cargo.lock fails'
+expect 1 "then put $hash in $lock_hash" 'and the error names the hash to put there'
+printf '%s\n' "$hash" >"$repo/$lock_hash"
+expect 1 "$lock_hash does not hold its hash" 'a hash that is not committed does not count'
+back
+# The whitespace check objects to the carriage returns themselves, so only the line counts here.
+printf '# lock\r\r\n' >"$repo/Cargo.lock"
+commit 'a lock file with carriage returns'
+out=$(cd -- "$repo" && python3 scripts/check 'HEAD^' 2>&1) || :
+case $out in
+*"$lock_hash holds the hash of Cargo.lock"*) ok 'carriage returns in Cargo.lock leave its hash as it is' ;;
+*) fail 'carriage returns in Cargo.lock change its hash' "$out" ;;
+esac
 back
 
 # What is in which name.
