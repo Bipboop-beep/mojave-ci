@@ -705,7 +705,7 @@ mod tests {
         e.register(ACTOR_PLUS_44, |_, a| (a[0] + 0x44).into_ret());
         e.register(FLOAT_MIN, |_, a| {
             let (x, y) = (f32::from_bits(a[0]), f32::from_bits(a[1]));
-            st0_f32(if x > y { x } else { y })
+            st0_f32(if x < y { x } else { y })
         });
         for addr in [
             LOCATION_INIT,
@@ -877,7 +877,7 @@ mod tests {
         let add = &calls(&log, ADD_SEARCH_LOCATION)[0];
         assert_eq!(add[0], group.addr());
         assert_eq!(add[1], set_location[2][0]);
-        assert_eq!(f32::from_bits(add[2]), 60.0);
+        assert_eq!(f32::from_bits(add[2]), 59.0);
         assert_eq!(add[3], 0);
         assert_eq!(e.mem.f32(entry.addr() + 0x5c), 98.0);
         assert_eq!(e.mem.i32(out.level.addr()), 50);
