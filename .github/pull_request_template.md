@@ -2,13 +2,13 @@
 Read https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md first.
 Keep the pull request to one change, one batch from research/function-checks or
 one bundle of small fixes of the same kind, with one commit per fix. Please keep
-at most three open at a time. These comments don't show up in the finished text,
-so you can leave them in.
+at most three open at a time, excluding PRs labelled waiting.
+Check your draft with python3 -I scripts/contributions.py check FILE --title "TITLE".
 -->
 
 ## Problem
 
-<!-- What is wrong or missing? Link the issue: "Fixes #123" or "Part of #123". -->
+<!-- Link the issue (Fixes #123 or Part of #123) and explain the problem. -->
 
 ## Change
 
@@ -38,7 +38,8 @@ Otherwise write "Not a game change".
 List what you ran, on which system, and the results. The commands are under
 https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md#checks
 CI does not build or test the engine crates yet. For engine changes, say what
-you built and tested yourself. Also say what you did not test.
+you built and tested yourself. For each fix, say which test fails without
+the fix. Also say what you did not test.
 
 For game code, show the same comparison with the original before and after your
 change, and name what nothing can check yet. If you can't run the original, say

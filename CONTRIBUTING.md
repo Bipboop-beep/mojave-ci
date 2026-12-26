@@ -1,38 +1,35 @@
-# Contributing
+# Contributing to MCI
 
-Browse [open issues](https://github.com/phase-1ne/mojave-ci/issues).
-Check the replies and comment on the issue to claim work. For a new idea,
-open an issue or discuss it on [Discord](https://discord.gg/c4G6PZBrdK).
-
-Players and mod authors can help with a short reproduction. Include what
-you expected, what happened, your build, platform and relevant mods.
-Keep game files, private saves, credentials and personal data out of reports,
-tests and commits.
+MCI 1.0 aims to reproduce the original PC game, including its quirks.
+We welcome reports of differences, even if you don't have a fix.
+Cleanups that make modules easier to read are welcome too. NVSE and
+plugin features come after MCI 1.0.
+[Project Purity](README.md#roadmap) covers the work toward 1.0.
 
 ## Where to start
 
-We’re working on [Project Purity](README.md#roadmap), the plan for
-MCI 1.0. Fixes that bring MCI closer to vanilla New Vegas are welcome,
-as are cleanups that split the code into smaller, clearer modules.
-NVSE and plugin features come after MCI 1.0.
+| I want to… | Start here | What to send |
+| --- | --- | --- |
+| Report a problem in MCI or the nv-rs playtest | [Search reports](https://github.com/phase-1ne/mojave-ci/issues) or [file a bug](https://github.com/phase-1ne/mojave-ci/issues/new?template=bug_report.yml) | Steps, build, platform, mods, expected and actual behavior |
+| Show what the original does | [Share a repeatable example](https://github.com/phase-1ne/mojave-ci/issues/new?template=reproduction.yml) | A route, what to look for and your setup. No MCI build needed |
+| Compare hand-written functions with the original | [Choose a batch](research/function-checks/README.md#batches) | One claim issue, then one report and at most one PR for the entire batch |
+| Work on an existing task | [Find help wanted](https://github.com/phase-1ne/mojave-ci/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) | Read the replies and comment to claim an ordinary task |
+| Suggest work | [Propose a task](https://github.com/phase-1ne/mojave-ci/issues/new?template=task.yml) or [discuss it](https://discord.gg/c4G6PZBrdK) | What would change and how to check it |
 
-If you play or make mods, a comparison with the original game is useful
-even if you’ve never built MCI. Tell us how to get to the same point in
-the game and what to look for. For a mod, include its version, dependencies
-and load order. Say which build you tried if you also ran MCI or the
-nv-rs playtest.
+For security problems follow [SECURITY.md](SECURITY.md). Keep game files,
+private saves and recordings, raw decompiler output, credentials and personal
+data out of reports, tests and commits. Check logs for private paths.
+For a mod, include its version, dependencies and load order.
 
-For code, start with the [roadmap](README.md#roadmap) and
-[target architecture](ARCHITECTURE.md). Here are a few places to look.
+Already submitted work to nv-rs? You don't need to submit it again.
+We review ports in MCI pull requests and preserve the original authorship.
 
-- The [game folders crate](crates/game-folders/src/lib.rs) finds installations on
-  Linux and macOS. [Mod installation](crates/mod-install/src/lib.rs)
-  handles the order in which mod files override each other.
-- [The viewer](viewer/src/main.rs) starts the game. The
-  [platform layer](crates/engine-platform/src/lib.rs) handles the window,
-  graphics, audio and input.
-- [Save output](crates/host/src/save_out.rs) writes saves and companion
-  files to disk. Test changes with disposable copies.
+For a first code change, see how [game folders](crates/game-folders/src/lib.rs)
+finds installations or how [mod installation](crates/mod-install/src/lib.rs)
+orders files. The [viewer](viewer/src/main.rs) starts the game and the
+[platform layer](crates/engine-platform/src/lib.rs) handles the window,
+graphics, audio and input. Test [save output](crates/host/src/save_out.rs)
+with disposable copies.
 
 Some source comments cite files that are no longer here: documents in
 `docs/` (`ADR-0014` is `docs/adr/0014-*.md`) and tools such as
@@ -44,23 +41,63 @@ Files under `measure/` and `build43-scratch/` were never in the repository.
 
 ## Submit a change
 
-Fork this repository and open a focused pull request against `main`. Link
-the issue, explain the change and include your test results. If you already
-submitted work to nv-rs, you don't need to submit it again. We review
-changes brought over from nv-rs in pull requests and preserve authorship.
+1. **Agree on the work.** Link the issue or original nv-rs submission.
+   For [function checks](research/function-checks/README.md), use a batch
+   claim, even if you expect only one fix. Start with one batch to get a
+   feel for the work. Up to three active claims are allowed.
+2. **Fork and branch from current `main`.** Bundle related fixes, one
+   commit per fix. Keep unrelated work separate. The [architecture](ARCHITECTURE.md)
+   explains where code belongs. [Build MCI](#build-mci) if you need to run it.
+3. **Prove each fix.** Check that its test fails without the fix and passes
+   with it. Run the [relevant checks](#checks). For game code, follow
+   [the comparison rules](#changes-to-the-games-behavior). Record what you
+   ran, the results and any gaps. Review the whole diff and resolve known
+   problems before submitting.
+4. **Open a PR against `main`.** Fill in the [template](.github/pull_request_template.md)
+   including the [AI disclosure](#ai-assisted-contributions). For a port, keep
+   the original author on the commits and link the source. Keep at most
+   **three PRs open**. PRs marked `waiting` by maintainers don't count.
+   Update the same PR when a reviewer asks for changes.
 
-Every pull request, however small, needs its own review, test run and merge,
-and often a comparison with the original game. Many small ones at once are
-more than we can keep up with, so please:
+### Before review
 
-- **Check functions in batches.** To check our code against the original, claim
-  one of [the batches](research/function-checks/README.md) and send one pull
-  request for all of it, with one commit per fix.
-- **Bundle other small fixes of the same kind** in one pull request too, with one
-  commit per fix, and don't mix in unrelated changes.
-- **Keep at most three pull requests open at a time.** Wait until one is merged
-  or closed before you open the next. Ones we've labelled
-  `waiting` don't count.
+To check a draft description before submitting, save it in a text file.
+Use your actual title and path.
+
+```sh
+python3 -I scripts/contributions.py check ../pr.md --title "Fix menus-01 barter totals"
+```
+
+The `intake` job also checks current GitHub claims and the PR limit. Run
+`python3 -I scripts/contributions.py queue 123` with your PR number to repeat
+it locally. After a slot opens or you update your claim, edit the PR
+description to refresh the check. The oldest three eligible PRs have priority.
+PRs opened before [the limit took effect](https://github.com/phase-1ne/mojave-ci/pull/124)
+don't use a slot.
+
+A passing check covers the submission format. Maintainers still verify the
+evidence and the scope of each change. We can test compatible PRs together,
+including a shared comparison with the original where required. Repeated
+incomplete or unverified submissions may be closed without review.
+
+## AI-assisted contributions
+
+We welcome AI-assisted and fully AI-generated contributions. For generated
+code we accept the frontier model families Fable, Opus, Astra, Sol and Neon,
+and other models only after the project team has evaluated them for a
+defined task. Disclose the models and versions used, verify your changes and
+take responsibility for the submitted work.
+
+Fill in the template's `Generated by:` line with the models that generated
+code, for example `Generated by: GPT-6.3 Astra, Claude Opus 5.6`. Use
+`Generated by: None` if no code was generated. Below that, describe each
+model's role and include any review or other assistance with versions.
+Only the generators are subject to the family restriction.
+
+We apply this rule strictly. We don't review a pull request with AI-generated
+code until its description names each model and version. A tool such as Codex,
+OpenCode or Claude Code isn't a model. We close pull requests with code from
+any other model unless we've evaluated it for that task beforehand.
 
 ## Your entry on the website
 
@@ -161,33 +198,6 @@ comparisons before merging a pull request from outside.
 If you can't run the original, say so in the pull request, and a
 maintainer runs the comparisons. We don't merge a change to the engine
 without them.
-
-## AI-assisted contributions
-
-We welcome AI-assisted and fully AI-generated contributions. For generated
-code we accept the frontier model families Fable, Opus, Astra, Sol and Neon,
-and other models only after the project team has evaluated them for a
-defined task. Disclose the models and versions used, verify your changes and
-take responsibility for the submitted work.
-
-Fill in the template's `Generated by:` line with the models that generated
-code, for example `Generated by: GPT-6.3 Astra, Claude Opus 5.6`. Use
-`Generated by: None` if no code was generated. Below that, describe each
-model's role and include any review or other assistance with versions.
-Only the generators are subject to the family restriction.
-
-We apply this rule strictly. We don't review a pull request with AI-generated
-code until its description names each model and version. A tool such as Codex,
-OpenCode or Claude Code isn't a model. We close pull requests with code from
-any other model unless we've evaluated it for that task beforehand.
-
-## Respect maintainers' time
-
-Submit work you believe is ready to merge. Review it thoroughly first,
-ideally also with another model. Resolve known issues, run the checks and
-provide evidence that it works. Discuss an uncertain approach in an issue
-before building it. Repeated incomplete or unverified submissions may be
-closed without review.
 
 ## Build MCI
 

@@ -4,6 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        For [function checks](https://github.com/phase-1ne/mojave-ci/tree/main/research/function-checks), use the Claim link in the batch table.
+
         To work on something that already has an [open issue](https://github.com/phase-1ne/mojave-ci/issues), check the replies and comment there to claim it.
 
         MCI aims to preserve the original gameplay. Fixes for the original's own bugs, new mechanics, balance changes and extra content belong in mods. Script extender and plugin features come after MCI 1.0. The [project principles](https://github.com/phase-1ne/mojave-ci/blob/main/README.md#project-principles) say more.

@@ -250,11 +250,14 @@ that MCI plays like the original.
 
 ## Get involved
 
-**Players and mod authors** can [share a repeatable example](https://github.com/phase-1ne/mojave-ci/issues/new)
+**Players and mod authors** can [share a repeatable example](https://github.com/phase-1ne/mojave-ci/issues/new?template=reproduction.yml)
 from the original PC game. Include the steps, what happened, your game version,
 platform and relevant mods. Keep game files, private saves and personal data out of reports.
 
-**Developers** can [find a task](https://github.com/phase-1ne/mojave-ci/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22),
+**Function reviewers** can [claim a batch](research/function-checks/README.md)
+and send one report for the whole batch. If everything matches, the report is enough.
+
+**For other work**, [find a task](https://github.com/phase-1ne/mojave-ci/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22),
 check the replies and comment to claim it. Read the [contributor guide](CONTRIBUTING.md)
 before opening a pull request, including the rules for AI-generated code.
 
