@@ -21,7 +21,7 @@ const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 const POINT_NORMALIZE: u32 = 0x004a_0c10;
 const POINT_SCALE: u32 = 0x0045_bb20;
 const POINT_ADD: u32 = 0x0043_9e90;
-const POINT_ASSIGN: u32 = 0x0043_90c0;
+const POINT_EQUAL: u32 = 0x0043_90c0;
 /// The actor's cell (`008d6f30`), `TESObjectREFR::GetWorldSpace` (engine
 /// map; `00575d70`) and `Pathing::FindPointOnNavMesh` (engine map;
 /// `006d7110`, `cdecl(worldspace, cell, point, radius, out)`).
@@ -76,7 +76,7 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 /// the reference (their slot 0x1F4 positions), moved onto the navmesh near
 /// it (`FindPointOnNavMesh`, radius 200); `compare` adds the final
 /// `004390c0`.
-fn back_up_point(e: &mut Engine, out: u32, actor: u32, reference: u32, assign: bool) -> u32 {
+fn back_up_point(e: &mut Engine, out: u32, actor: u32, reference: u32, compare: bool) -> u32 {
     e.with_stack(0x50, |e, frame| {
         let at = |k: u32| frame.addr() + 0x50 - k;
         copy_point(e, ZERO_POINT, at(0xc));
@@ -104,8 +104,8 @@ fn back_up_point(e: &mut Engine, out: u32, actor: u32, reference: u32, assign: b
                 FIND_POINT_ON_NAVMESH,
                 &args![world, cell, at(0x1c), radius, at(0xc)],
             );
-            if assign {
-                e.call(POINT_ASSIGN, &args![at(0xc), at(0x1c)]);
+            if compare {
+                e.call(POINT_EQUAL, &args![at(0xc), at(0x1c)]);
             }
         }
         copy_point(e, at(0xc), out);
@@ -294,7 +294,7 @@ mod tests {
             put(e, a[1], [p[0] + q[0], p[1] + q[1], p[2] + q[2]]);
             a[1].into_ret()
         });
-        e.register(POINT_ASSIGN, |e, a| {
+        e.register(POINT_EQUAL, |e, a| {
             let p = three(e, a[1]);
             put(e, a[0], [p[0], p[1], p[2] + 1.0]);
             Ret::default()
@@ -317,7 +317,7 @@ mod tests {
         let search = calls(&e, FIND_POINT_ON_NAVMESH);
         assert_eq!(search[0][..2], [0x7800, 0x7700]);
         assert_eq!(search[0][3], 200.0f32.to_bits());
-        assert!(calls(&e, POINT_ASSIGN).is_empty());
+        assert!(calls(&e, POINT_EQUAL).is_empty());
         // 009ed4b0 adds the final copy (here: z + 1).
         e.call(0x009e_d4b0, &args![out, actor, other]);
         assert_eq!(point(&e, out), [400.0, 0.0, 1.0]);
@@ -391,6 +391,6 @@ mod tests {
         e.call(0x009e_d0d0, &args![this, actor, cell, 0u32]);
         assert_eq!(calls(&e, SET_LOC_CELL)[0][1], cell);
         assert_eq!(point(&e, this + BACK_UP_POINT), [0.0, 0.0, 0.0]);
-        assert!(calls(&e, POINT_ASSIGN).is_empty());
+        assert!(calls(&e, POINT_EQUAL).is_empty());
     }
 }

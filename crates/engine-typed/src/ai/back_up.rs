@@ -23,7 +23,7 @@ pub fn exterior_point(e: &mut Engine, out: u32, actor: u32, reference: u32) -> u
     destination(e, out, actor, reference, true)
 }
 
-fn destination(e: &mut Engine, out: u32, actor: u32, reference: u32, assign: bool) -> u32 {
+fn destination(e: &mut Engine, out: u32, actor: u32, reference: u32, compare: bool) -> u32 {
     e.with_stack(0x50, |e, frame| {
         let sum = frame.addr();
         let scaled = sum + 12;
@@ -107,7 +107,7 @@ fn destination(e: &mut Engine, out: u32, actor: u32, reference: u32, assign: boo
                     crate::word_as(result)
                 )
             );
-            if assign {
+            if compare {
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_90c0,
