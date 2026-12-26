@@ -9,6 +9,7 @@
 //! Each run creates a script without an owner quest and reads its header,
 //! bytecode, references and variables from the plugin. The probe constructs
 //! referenced forms by type and registers their IDs. For directly referenced
+//! placed objects it reads the base form ID. For directly referenced
 //! quests it also reads the script link and variable declarations so conditions
 //! can read their locals. No other quest scripts are run during setup.
 //! This measures interpreter coverage with generated forms and fresh locals.
@@ -186,6 +187,14 @@ impl Fixture<'_> {
                         e.call(CREATE_FORM_OF_TYPE, &[kind]).u32()
                     }));
                     match made {
+                        Ok(0) => {
+                            let key = format!(
+                                "{}: factory returned null",
+                                String::from_utf8_lossy(&signature)
+                            );
+                            *self.gaps.borrow_mut().entry(key).or_default() += 1;
+                            0
+                        }
                         Ok(form) => form,
                         Err(payload) => {
                             let text = panic_text(payload.as_ref());
@@ -213,7 +222,29 @@ impl Fixture<'_> {
             assert_eq!(e.call(0x0048_39c0, &[id]).u32(), form, "form lookup");
         }
         self.forms.insert(id, form);
+        if form != 0 && id != 0x14 {
+            self.attach_base(e, id, form);
+        }
         form
+    }
+
+    // GetLocked checks the base type even when there is no lock.
+    fn attach_base(&mut self, e: &mut Engine, id: u32, form: u32) {
+        let Some(entry) = self.plugin.get(FormId(id)) else {
+            return;
+        };
+        if entry.header.kind.0 != *b"REFR" {
+            return;
+        }
+        let reference = self.plugin.record(entry).expect("REFR");
+        let Some(name) = subrecord(&reference, b"NAME") else {
+            return;
+        };
+        let base_id = u32::from_le_bytes(name.try_into().expect("NAME form ID"));
+        let base = self.form(e, base_id);
+        if base != 0 {
+            e.call(0x0057_5690, &[form, base]);
+        }
     }
 }
 
@@ -299,6 +330,9 @@ fn run_one(
 ) -> Outcome {
     let mut e = Engine::with_exe(exe).expect("checked installation");
     exe_startup::start(&mut e, start_allocator);
+    // Construct the audio singleton queried by script commands. This probe
+    // leaves playback disabled and starts no audio thread.
+    e.call(0x00ae_a020, &[]);
     // FaceGen interns texture names while constructing NPCs.
     e.call(0x00a5_b630, &[]);
     // TES creates the data handler before loading forms.
