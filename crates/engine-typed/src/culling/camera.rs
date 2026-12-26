@@ -7,8 +7,8 @@
 //! destructor (`00a712f0`, about 11 calls a frame on the street in the 2026-11-16 profile;
 //! `00a70050`).
 //!
-//! The arithmetic is written once over [`Real`]: the exe's operations in its order at the running
-//! thread's precision, a float rounded where the exe stores one. A float the exe moves through the
+//! The matrix uses the x87 stack's NaN selection. Other arithmetic uses [`Real`] at the running
+//! thread's precision, rounding to float where the exe stores one. A float the exe moves through the
 //! x87 stack is moved quiet (`FLD`/`FSTP`).
 
 use super::{update, FAMILY};
@@ -72,27 +72,35 @@ fn rounded<R: Real>(value: R) -> R {
 
 /// The world-to-camera matrix from the world transform and the frustum (see [`world_to_camera`]).
 #[allow(clippy::many_single_char_names)]
-fn world_to_camera_body<R: Real>(e: &mut Engine, me: u32) {
-    let ld = |e: &Engine, at: u32| R::load(e.mem.u32(me + at));
-    let quiet = |e: &Engine, at: u32| R::load(x87_quiet_bits(e.mem.u32(me + at)));
-    let r: [[R; 3]; 3] =
-        [0u32, 12, 24].map(|row| [0u32, 4, 8].map(|column| quiet(e, ROTATE + row + column)));
-    let t: [R; 3] = [0u32, 4, 8].map(|k| quiet(e, TRANSLATE + k));
+fn world_to_camera_body(e: &mut Engine, me: u32) {
+    use engine_core::x87::{x87_load32, x87_m32, x87_step, X87Step};
+
+    // FLD quiets a signalling NaN. FADD and FSUB take the other frustum
+    // field straight from memory, where it can still be signalling.
+    let ld = |e: &Engine, at: u32| x87_step(x87_load32(e.mem.u32(me + at)));
+    let operand = |e: &Engine, at: u32| x87_m32(e.mem.u32(me + at));
+    let rounded = |value: X87Step| x87_step(f64::from(value.single()));
+    let one = x87_step(1.0);
+    let r: [[X87Step; 3]; 3] =
+        [0u32, 12, 24].map(|row| [0u32, 4, 8].map(|column| ld(e, ROTATE + row + column)));
+    let t: [X87Step; 3] = [0u32, 4, 8].map(|k| ld(e, TRANSLATE + k));
     // Minus the dot product of the translation with columns 2, 1 and 0, each stored.
     let dot =
         |column: usize| rounded((t[0] * r[0][column] + t[1] * r[1][column]) + t[2] * r[2][column]);
     let (n2, n1, n0) = (-dot(2), -dot(1), -dot(0));
-    let sum_horizontal = rounded(ld(e, RIGHT) + ld(e, LEFT));
-    let sum_vertical = rounded(ld(e, BOTTOM) + ld(e, TOP));
-    let inverse_width = rounded(R::ONE / (ld(e, RIGHT) - ld(e, LEFT)));
-    let inverse_height = rounded(R::ONE / (ld(e, TOP) - ld(e, BOTTOM)));
-    let inverse_depth = rounded(R::ONE / (ld(e, FAR) - ld(e, NEAR)));
+    let sum_horizontal = rounded(ld(e, RIGHT) + operand(e, LEFT));
+    let sum_vertical = rounded(ld(e, BOTTOM) + operand(e, TOP));
+    let inverse_width = rounded(one / (ld(e, RIGHT) - operand(e, LEFT)));
+    let inverse_height = rounded(one / (ld(e, TOP) - operand(e, BOTTOM)));
+    let inverse_depth = rounded(one / (ld(e, FAR) - operand(e, NEAR)));
     // The double 2.0: exact at either precision.
-    let two = R::narrow(e.global::<f64>(TWO));
+    let two = x87_step(e.global::<f64>(TWO));
     let a = rounded(two * inverse_width);
-    let put = |e: &mut Engine, row: u32, column: u32, value: R| {
-        e.mem
-            .set_u32(me + TO_CAMERA + 4 * (4 * row + column), value.store());
+    let put = |e: &mut Engine, row: u32, column: u32, value: X87Step| {
+        e.mem.set_u32(
+            me + TO_CAMERA + 4 * (4 * row + column),
+            value.single().to_bits(),
+        );
     };
     if e.mem.u8(me + ORTHO) != 0 {
         let b = rounded(two * inverse_height);
@@ -111,10 +119,10 @@ fn world_to_camera_body<R: Real>(e: &mut Engine, me: u32) {
         put(e, 2, 2, inverse_depth * r[2][0]);
         let near_shift = rounded(-ld(e, NEAR) * inverse_depth);
         put(e, 2, 3, n0 * inverse_depth + near_shift);
-        put(e, 3, 0, R::ZERO);
-        put(e, 3, 1, R::ZERO);
-        put(e, 3, 2, R::ZERO);
-        put(e, 3, 3, R::ONE);
+        put(e, 3, 0, x87_step(0.0));
+        put(e, 3, 1, x87_step(0.0));
+        put(e, 3, 2, x87_step(0.0));
+        put(e, 3, 3, one);
     } else {
         let p = rounded(-sum_horizontal * inverse_width);
         let b = rounded(two * inverse_height);
@@ -149,11 +157,7 @@ fn world_to_camera_body<R: Real>(e: &mut Engine, me: u32) {
 /// frustum's centre; row 2 scales the depth by `far / (far - near)` (`1 / (far - near)` when
 /// orthographic). The rotation and translation are moved through locals first (loaded quiet).
 pub fn world_to_camera(e: &mut Engine, this: Ptr) {
-    if float_precision() {
-        world_to_camera_body::<f32>(e, this.addr());
-    } else {
-        world_to_camera_body::<f64>(e, this.addr());
-    }
+    world_to_camera_body(e, this.addr());
 }
 
 // Typed from 00a70b40
