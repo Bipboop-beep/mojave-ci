@@ -294,11 +294,6 @@ mod tests {
             put(e, a[1], [p[0] + q[0], p[1] + q[1], p[2] + q[2]]);
             a[1].into_ret()
         });
-        e.register(POINT_EQUAL, |e, a| {
-            let p = three(e, a[1]);
-            put(e, a[0], [p[0], p[1], p[2] + 1.0]);
-            Ret::default()
-        });
         e.register(ACTOR_CELL, |_, _| 0x7700u32.into_ret());
         e.register(GET_WORLD_SPACE, |_, _| 0x7800u32.into_ret());
         e.register(FIND_POINT_ON_NAVMESH, |_, _| Ret::default());
@@ -318,9 +313,10 @@ mod tests {
         assert_eq!(search[0][..2], [0x7800, 0x7700]);
         assert_eq!(search[0][3], 200.0f32.to_bits());
         assert!(calls(&e, POINT_EQUAL).is_empty());
-        // 009ed4b0 adds the final copy (here: z + 1).
+        // 009ed4b0 compares the points and ignores the answer.
         e.call(0x009e_d4b0, &args![out, actor, other]);
-        assert_eq!(point(&e, out), [400.0, 0.0, 1.0]);
+        assert_eq!(point(&e, out), [400.0, 0.0, 0.0]);
+        assert_eq!(calls(&e, POINT_EQUAL).len(), 1);
         // Without a reference: the zero point.
         e.mem.set_f32(ZERO_POINT, 7.0);
         e.call(0x009e_d380, &args![out, actor, 0u32]);
@@ -383,7 +379,7 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x009e_d0d0, &args![this, actor, cell, other]);
         assert_eq!(calls(&e, SET_LOC_REFERENCE)[0][1], other);
-        assert_eq!(point(&e, this + BACK_UP_POINT), [400.0, 0.0, 1.0]);
+        assert_eq!(point(&e, this + BACK_UP_POINT), [400.0, 0.0, 0.0]);
         // A cell alone with 00425fd0 true: the location is on the cell and
         // the point comes from 009ed380 (zero, there is no reference).
         e.mem.set_u8(cell, 1);
