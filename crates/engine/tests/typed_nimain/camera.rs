@@ -139,6 +139,66 @@ fn make_camera(e: &mut Engine, ortho: bool) -> u32 {
 }
 
 #[test]
+fn vats_part_visibility_through_camera() {
+    // GOG 007f06d0 ignores the return of 00a6fc50 and tests the two stored
+    // coordinates strictly inside (0, 1). Keep the real camera and world lookup.
+    let epsilon = f32::from_bits(0x3727_c5ac);
+    let near_edge = f32::from_bits(0x3f7f_ffff);
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&engine_core::typed::all_families(), "all");
+        }
+        setup_camera_constants(&mut e);
+        e.map(0x0107_1000, 0x1000);
+        e.map(0x011d_e000, 0x1000);
+        e.mem.set_f32(0x0107_18c0, epsilon);
+        e.mem.set_f64(0x0101_2060, 0.0);
+        e.mem.set_f64(0x0101_2070, 1.0);
+        let holder = e.mem.alloc(0xb0);
+        let camera = make_camera(&mut e, false);
+        e.mem.set_u32(0x011d_eb7c, holder);
+        e.mem.set_u32(holder + 0xac, camera);
+        e.mem.set_f32(camera + 0xd8, 0.0); // w = z
+        let menu = e.mem.alloc(4);
+        let part = e.mem.alloc(0x30);
+        let check = |e: &mut Engine, point: [f32; 3], expected: [bool; 2]| {
+            for (offset, value) in [0x14, 0x18, 0x1c].into_iter().zip(point) {
+                e.mem.set_f32(part + offset, value);
+            }
+            for (word, visible) in [MAIN_THREAD, WORKER_THREAD].into_iter().zip(expected) {
+                e.mem.set_u8(part + 0x2c, 0xcd);
+                let result = with_cw(word, || e.call(0x007f_06d0, &args![menu, part]).bool());
+                assert_eq!(result, visible, "typed={typed} {word:#06x} {point:?}");
+                assert_eq!(e.mem.u8(part + 0x2c), u8::from(visible));
+            }
+        };
+        for (point, visible) in [
+            ([0.0, 0.0, 1.0], true),
+            ([-1.0, 0.0, 1.0], false),
+            ([1.0, 0.0, 1.0], false),
+            ([0.0, -1.0, 1.0], false),
+            ([0.0, 1.0, 1.0], false),
+            ([0.0, 0.0, -1.0], false),
+            ([0.0, 0.0, epsilon], false),
+            ([0.0, 0.0, f32::from_bits(epsilon.to_bits() + 1)], true),
+            // Mapping to the unit port rounds the right coordinate to 1.
+            ([-near_edge, 0.0, 1.0], true),
+            ([near_edge, 0.0, 1.0], false),
+            ([f32::from_bits(0x3f7f_fffe), 0.0, 1.0], true),
+        ] {
+            check(&mut e, point, [visible; 2]);
+        }
+
+        // (2^24 + 1) - 2^24 is zero on the main thread and one on the worker.
+        e.mem.set_f32(camera + 0xa0, 1.0);
+        e.mem.set_f32(camera + 0xa8, -16_777_216.0);
+        e.mem.set_f32(camera + 0xb0, 0.25);
+        check(&mut e, [16_777_216.0, 1.0, 1.0], [true, false]);
+    }
+}
+
+#[test]
 fn camera_projection_rays_and_bounds() {
     let pixel_setup = |e: &mut Engine, c: &engine_core::typed::diff::Case| {
         setup_camera_constants(e);
