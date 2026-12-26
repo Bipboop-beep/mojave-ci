@@ -106,4 +106,34 @@ mod tests {
         assert_eq!(delays.summary(), Some((3, 2_000, 7_000)));
         assert_eq!(delays.summary(), None);
     }
+
+    #[test]
+    fn only_the_last_eight_pending_polls_can_match() {
+        let mut d = Delays::default();
+        let poll = Instant::now();
+        for present in 1..=9 {
+            assert_eq!(d.frame(present, Some(poll), None), None);
+        }
+        let shown = poll + Duration::from_micros(20);
+        assert_eq!(d.frame(9, None, Some((1, shown))), None);
+        assert_eq!(d.frame(9, None, Some((2, shown))), Some(20));
+    }
+
+    #[test]
+    fn repeated_present_keeps_the_first_poll_and_counts_once() {
+        let mut d = Delays::default();
+        let start = Instant::now();
+        let later = start + Duration::from_micros(12);
+        assert_eq!(d.frame(1, Some(start), None), None);
+        assert_eq!(d.frame(1, Some(later), Some((1, later))), Some(12));
+        assert_eq!(d.summary(), Some((1, 12, 12)));
+    }
+
+    #[test]
+    fn a_present_before_its_poll_has_zero_delay() {
+        let mut d = Delays::default();
+        let shown = Instant::now();
+        let poll = shown + Duration::from_micros(1);
+        assert_eq!(d.frame(1, Some(poll), Some((1, shown))), Some(0));
+    }
 }
