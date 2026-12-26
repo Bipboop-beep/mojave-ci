@@ -937,6 +937,19 @@ fn real_world(e: &mut Engine) {
 #[test]
 #[ignore = "needs the player's FalloutNV.esm (set NV_DATA)"]
 fn real_scda_scripts() {
+    compare_scripts(&[*b"SCPT"]);
+}
+
+/// Dialogue responses and quest stages can each carry several result scripts in one record.
+/// `NV_SCRIPTS` limits each record type separately (default 400) so both get exercised.
+/// Run them with the same simulated commands and locals as the standalone scripts above.
+#[test]
+#[ignore = "needs the player's FalloutNV.esm (set NV_DATA)"]
+fn real_scda_result_scripts() {
+    compare_scripts(&[*b"INFO", *b"QUST"]);
+}
+
+fn compare_scripts(kinds: &[[u8; 4]]) {
     use esm::{FourCC, Plugin};
     let data = std::path::PathBuf::from(std::env::var("NV_DATA").expect("NV_DATA"));
     let limit: usize = std::env::var("NV_SCRIPTS")
@@ -945,16 +958,14 @@ fn real_scda_scripts() {
         .unwrap_or(400);
     let plugin = Plugin::open(data.join("FalloutNV.esm")).expect("FalloutNV.esm");
     let mut all = Vec::new();
-    for entry in plugin.records_of_type(FourCC(*b"SCPT")) {
-        let record = plugin.record(entry).expect("SCPT");
-        if let Some(code) = record.get(FourCC(*b"SCDA")) {
-            if !code.data.is_empty() {
-                all.push(code.data.to_vec());
-            }
-        }
-        if all.len() >= limit {
-            break;
-        }
+    for &kind in kinds {
+        let scripts = plugin
+            .records_of_type(FourCC(kind))
+            .flat_map(|entry| plugin.subrecords(entry).expect("script record"))
+            .filter(|sub| sub.kind == FourCC(*b"SCDA") && !sub.data.is_empty())
+            .map(|sub| sub.data)
+            .take(limit);
+        all.extend(scripts);
     }
     assert!(!all.is_empty(), "no scripts found");
     let count = all.len();
