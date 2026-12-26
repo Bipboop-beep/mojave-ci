@@ -34,12 +34,13 @@ For code, start with the [roadmap](README.md#roadmap) and
 - [Save output](crates/host/src/save_out.rs) writes saves and companion
   files to disk. Test changes with disposable copies.
 
-Some source comments cite documents and tools removed in `8d4ae250e`,
-including design decisions in `docs/adr`, `research/ghidra`,
-`research/initgen`, `scripts/ledger` and measurement tools. Use
-`git ls-tree -r --name-only 8d4ae250e^ docs scripts research` to list
-the old files and `git show 8d4ae250e^:docs/ENGINE_CRATE.md` to read one.
-Paths under `measure/` and `build43-scratch/` refer to local measurements.
+Some source comments cite files that are no longer here: documents in
+`docs/` (`ADR-0014` is `docs/adr/0014-*.md`) and tools such as
+`research/ghidra`, `research/initgen` and `scripts/ledger`. Commit
+`8d4ae250e` removed them. In a full clone,
+`git ls-tree -r --name-only 8d4ae250e^ docs scripts research` lists what
+was there and `git show 8d4ae250e^:docs/ENGINE_CRATE.md` prints one.
+Files under `measure/` and `build43-scratch/` were never in the repository.
 
 ## Submit a change
 
