@@ -500,6 +500,30 @@ fn usable(pending: &Settings) -> Settings {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_second_rename_fails_after_staging_all_three_files() {
+        let dir = std::env::temp_dir().join(format!("mci-replace-{}", std::process::id()));
+        let [a, b, c] = ["A", "B", "C"].map(|name| dir.join(name));
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(&a, b"old A").unwrap();
+        std::fs::write(b.join("sentinel"), b"keep").unwrap();
+        std::fs::write(&c, b"old C").unwrap();
+        let error = write_all(&[
+            (a.clone(), b"new A".to_vec()),
+            (b.clone(), b"new B".to_vec()),
+            (c.clone(), b"new C".to_vec()),
+        ])
+        .unwrap_err();
+        assert!(error.to_string().starts_with(&format!("{}: ", b.display())));
+        assert_eq!(std::fs::read(a).unwrap(), b"new A");
+        assert_eq!(std::fs::read(b.join("sentinel")).unwrap(), b"keep");
+        assert_eq!(std::fs::read(c).unwrap(), b"old C");
+        for name in ["A.part", "B.part", "C.part"] {
+            assert!(!dir.join(name).exists());
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("nv-launcher-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
