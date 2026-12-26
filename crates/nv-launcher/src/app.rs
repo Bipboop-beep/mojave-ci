@@ -3054,6 +3054,22 @@ pub fn capture(c: &crate::Capture) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn page_down_repeats_and_rejected_replies_remember_the_first_event() {
+        let key = Press::PageDown;
+        assert_eq!(key_act(key, false, true, false), KeyAct::FinishTyping);
+        assert_eq!(key_act(key, true, true, true), KeyAct::Nothing);
+        assert_eq!(
+            key_act(key, true, true, false),
+            KeyAct::Act(Press::PageDown)
+        );
+        let now = Instant::now();
+        let mut pastes = Pastes::default();
+        let id = pastes.ask(now, Kind::Folder, "a");
+        assert!(!pastes.answer(id, now + Duration::from_millis(20), Kind::Folder, "ab"));
+        assert!(!pastes.answer(id, now + Duration::from_millis(21), Kind::Folder, "a"));
+    }
+
     fn place(game: Option<&str>, mods: bool) -> Place {
         Place {
             own: PathBuf::new(),
