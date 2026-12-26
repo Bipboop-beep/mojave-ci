@@ -106,6 +106,8 @@ pub fn oriented_half_volume(
             )
         );
         let extent = |offset: u32| float_to_x87(e.mem.f32(half_extents + offset));
-        x87_quiet(x87_to_float(extent(4) * extent(0) * extent(8)))
+        x87_quiet(x87_to_float(
+            (engine_core::x87::x87_step(extent(4)) * extent(0) * extent(8)).value(),
+        ))
     })
 }

@@ -455,7 +455,8 @@ mod hkgeometryutility_extent {
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .control_words(&[0x007f, 0x027f])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x100000);
                 e.mem.set_f64(0x0101_2070, 1.0);
                 e.mem.set_f64(0x0101_1588, 0.5);
@@ -478,6 +479,15 @@ mod hkgeometryutility_extent {
                     e.mem.set_f32(a[4] + 8, 3.0);
                     Ret::default()
                 });
+                if case.word(0) == 2 {
+                    // 2.3 * 1.8 rounds before * 3.1 (00d5b285): 414d5810 at 24 bits, 414d580f at 53.
+                    e.register_double(0x00d5_ae60, |e, a| {
+                        for (i, v) in (0..).zip([1.8f32, 2.3, 3.1]) {
+                            e.mem.set_f32(a[4] + 4 * i, v);
+                        }
+                        Ret::default()
+                    });
+                }
                 args![rows, 16u32, points, 4u32-case.word(0)].to_vec()
             }).run()
             .assert_same();
