@@ -262,6 +262,28 @@ folder.
 
 ## Known limits
 
+### When a calendar mismatch disappears on a rerun
+
+`check --only 004b1190` can match every input even when the full run
+reports a `Mismatch` for each one. The signature is `u64`, so the check
+compares all of EDX:EAX. The game returns the month in EAX and the day
+in DX. At `004b1214` it writes the day to two bytes at `[ebp-8]`, then
+at `004b121b` loads four bytes from there into EDX. The upper half of
+EDX comes from whatever was already on the stack. The day getter
+(`004b108e`) reads only the low word and the month getter (`004b10be`)
+reads only EAX.
+
+Keep the full run's `failures.tsv` before rerunning with a different
+`NV_ORACLE_OUT`. Compare the executable's last twelve hex digits of
+`edx:eax` with the last four digits of the engine's `edx` followed by
+all eight of its `eax`. For example, input 365 gives month 11 and day 31.
+With `0x3344` in the unwritten word the executable returns
+`0x3344001f0000000b` and the engine returns `0x0000001f0000000b`.
+A difference anywhere in the last twelve digits needs another explanation.
+The comparison still counts the entire return value.
+
+### Other limits
+
 - **sNaN quieting in `f32` results is invisible.** The uniform form returns
   floats as `Ret::st0: f64`, and `f32 as f64` quiets a signalling NaN on x86-64,
   so a translation that forgets the `FLD`/`FSTP` quieting reads back the same
