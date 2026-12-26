@@ -13,6 +13,8 @@
 
 #[path = "support/answers.rs"]
 mod answers;
+#[path = "typed_pathing/door_search.rs"]
+mod door_search;
 #[path = "typed_pathing/location.rs"]
 mod location_tests;
 #[path = "typed_pathing/obstacle.rs"]
