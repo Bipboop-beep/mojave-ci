@@ -794,7 +794,6 @@
 00a2b1d0_118	BufferMismatch	eddd3dbc5296
 00a2b1d0_119	BufferMismatch	bbe400242d28
 00a2b1d0_12	BufferMismatch	00d4e612afc4
-00a2b1d0_121	BufferMismatch	2f4900bb9406
 00a2b1d0_122	BufferMismatch	66167ad07d20
 00a2b1d0_123	BufferMismatch	3b1385e04e2e
 00a2b1d0_124	BufferMismatch	00d4e612afc4
@@ -1034,8 +1033,6 @@
 00bc1cc0_63	BothFailed	0b688356cad9
 00bc1cc0_80	BothFailed	e4d0bd2127e3
 00bc1cc0_95	BothFailed	0b688356cad9
-00c24e90_0	RustPanicOnly	c6089f9f6131
-00c29d40_0	RustPanicOnly	c6089f9f6131
 00c3f650_0	BothFailed	f13863168e31
 00c3f650_17	BothFailed	f13863168e31
 00c3f650_33	BothFailed	f13863168e31

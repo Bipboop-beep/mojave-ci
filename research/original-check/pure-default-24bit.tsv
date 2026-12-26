@@ -1011,8 +1011,6 @@
 00bc1cc0_63	BothFailed	0b688356cad9
 00bc1cc0_80	BothFailed	e4d0bd2127e3
 00bc1cc0_95	BothFailed	0b688356cad9
-00c24e90_0	RustPanicOnly	c6089f9f6131
-00c29d40_0	RustPanicOnly	c6089f9f6131
 00c3f650_0	BothFailed	f13863168e31
 00c3f650_17	BothFailed	f13863168e31
 00c3f650_33	BothFailed	f13863168e31

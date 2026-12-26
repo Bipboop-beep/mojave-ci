@@ -134,7 +134,7 @@ without changing the rules that decide who's in it.
 
 ## What's compared with the original?
 
-Updated 2026-12-25. The original is the game's own program,
+Updated 2026-12-26. The original is the game's own program,
 `FalloutNV.exe` of the unmodded PC game, version `1.4.0.525`, running
 on Linux under Proton. Nothing here is compared with nv-rs or another
 port. MCI ran on the same x86-64 Linux machine with its fixes off
@@ -150,11 +150,10 @@ from their inputs. Each runs in the original program and in MCI with the
 same 241,792 inputs, and we compare the results bit for bit. With the
 code translated from the original by machine alone, 108 inputs of 4
 functions differ. With the hand-written parts that are on by default,
-567 inputs of 51 functions differ, 461 of them only with those parts
+564 inputs of 49 functions differ, 458 of them only with those parts
 on. At the lower floating-point precision the game itself runs at, 112
-inputs of 5 functions and 489 inputs of 43 functions differ. Of the
-489, 379 differ only with those parts on. The 461 and the 379 each
-include 2 inputs on which MCI stops. About 900 inputs give no
+inputs of 5 functions and 487 inputs of 41 functions differ. Of the
+487, 377 differ only with those parts on. About 900 inputs give no
 comparison because the original calls Windows or doesn't finish in
 time, both fail, or MCI stops at memory outside the game's program that
 the original may have read. For 1,508 of the functions, the
