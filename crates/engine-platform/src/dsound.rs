@@ -2390,11 +2390,14 @@ pub fn play_stream_fed(
     channels: u16,
     rate: u32,
     from: usize,
+    volume: i32,
 ) {
     if state!(e).sound.mix.is_none() {
         return;
     }
-    play_voice(e, key, Voice::fed_by(feed, channels), rate, from);
+    let mut voice = Voice::fed_by(feed, channels);
+    voice.volume = volume;
+    play_voice(e, key, voice, rate, from);
 }
 
 fn play_voice(e: &mut Engine, key: u32, mut voice: Voice, rate: u32, from: usize) {
@@ -7013,6 +7016,17 @@ mod tests {
         let v = voices.lock().unwrap();
         assert!(v.apl && v.all[&a].apl && v.all[&b].apl);
         assert_eq!((v.all[&a].rate, v.all[&b].rate), (22094, 22140));
+    }
+
+    #[test]
+    fn a_fed_stream_starts_at_the_graph_volume() {
+        let mut e = engine();
+        let voices = hear(&mut e);
+        let feed = Arc::new(super::super::mixer::Feed::new(1, 4));
+        play_stream_fed(&mut e, 0x9000, feed, 2, 22050, 0, -2400);
+        let voices = voices.lock().unwrap();
+        assert_eq!(voices.playing[0], 0x9000);
+        assert_eq!(voices.all[&0x9000].volume, -2400);
     }
 
     #[test]
