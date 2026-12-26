@@ -514,9 +514,7 @@ mod tests {
     /// reads it at start-up) reads the current directory's file; `[General]
     /// bUseMyGamesDirectory` answers 1 whatever the file says (the game's folder keeps nothing of
     /// nv-rs's), other keys their values; a bare name reads the Windows directory.
-    // Windows only: it builds the game's names with backslashes and drive letters, which the platform's
-    // file layer maps to host paths on Windows alone (`files::real_path` keeps a backslash
-    // as part of a name elsewhere; starting the game there is refused today).
+    // This fixture builds a Windows current directory and machine table.
     #[cfg(windows)]
     #[test]
     fn profile_ints_read_relative_names_and_pin_the_my_games_key() {
