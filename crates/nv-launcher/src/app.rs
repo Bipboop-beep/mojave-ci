@@ -3139,6 +3139,22 @@ pub fn capture(c: &crate::Capture) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_changed_welcome_types_before_the_entry_with_the_prompt_whole() {
+        let last = ("Menu".to_string(), vec!["old".to_string()]);
+        let texts = ["AB", "CD", "Menu", "éx", "Go", "> "].map(String::from);
+        let shown = shown_at_once(Some(&last), "Menu", &texts[3..4]);
+        let queue = screen_queue(&texts, 4, shown);
+        assert_eq!(
+            queue.iter().map(|l| (l.chars, l.ms)).collect::<Vec<_>>(),
+            [(2, 6), (2, 6)]
+        );
+        assert_eq!(
+            typed_lines(&texts, 4, shown, pacing::frame_ms(120), 0.0),
+            [2, 2, 4, 1, 0, 2]
+        );
+    }
+
     fn place(game: Option<&str>, mods: bool) -> Place {
         Place {
             own: PathBuf::new(),
