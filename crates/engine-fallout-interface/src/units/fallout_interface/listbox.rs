@@ -87,7 +87,7 @@ const OBJECT_RELEASE: u32 = 0x0044_59e0;
 /// The group of an item's object (`0044ddc0`, `ECX` = object).
 #[cfg(test)]
 const OBJECT_GROUP: u32 = 0x0044_ddc0;
-/// The local list's constructor, append-by-address, remove-all and
+/// The local list's constructor, prepend-by-address, remove-all and
 /// destructor (`0096a2d0`, `005ae3d0`, `00470470`, `0046ffb0`).
 const LOCAL_LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LOCAL_LIST_APPEND: u32 = 0x005a_e3d0;
