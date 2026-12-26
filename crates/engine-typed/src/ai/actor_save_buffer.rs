@@ -343,7 +343,7 @@ pub fn save_game(e: &mut Engine, this: Ptr, buffer: u32) {
 /// a byte, asked before each); after the version 9 fields the flag word's two clears (`008c1ac0`,
 /// `008c1b50`). The references: +0xc0 by `LoadFormID_ov2`,
 /// +0x148 the next form id cast to `TESActorBase`, +0x70 by `LoadFormID_ov2`. With the save kind's
-/// bit 0x400 the state byte, with 0x80000 the counted list (an 8-byte block each, prepended to +0xfc
+/// bit 0x400 the state byte, with 0x80000 the counted list (8 bytes each, prepended to +0xfc
 /// through a local), with 0x800000 and 0x400000 the modifier lists (`00937c60`), then the mover's
 /// slot 0x2c. With 3D (`0043fcd0`) and a process: the equipment's 19 slots (the actor's slot 0x1e8)
 /// against the inventory's worn items: the first slot whose item (none for a form of type 0xc or
