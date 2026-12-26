@@ -96,3 +96,102 @@ fn objective_notifications_follow_visibility_and_quest_state() {
         }
     }
 }
+
+fn check_list(e: &Engine, mut node: u32, expected: &[u32]) {
+    for &item in expected {
+        assert_eq!(e.mem.u32(node), item);
+        node = e.mem.u32(node + 4);
+    }
+    if expected.is_empty() {
+        assert_eq!(e.mem.u64(node), 0);
+    } else {
+        assert_eq!(node, 0);
+    }
+}
+
+// 00952a20 prepends new objectives, but 005ec500 appends eligible targets
+// even when their objective was already in the player's list.
+#[test]
+fn repeated_objectives_keep_their_position_but_append_targets_again() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(
+                &[&FORMS, &SCRIPTS, &engine_typed::ai::AI],
+                "forms,scripts,ai",
+            );
+        }
+        let player = e.mem.alloc(0x700);
+        e.map(0x011d_ea3c, 4);
+        e.set_global(0x011d_ea3c, player);
+        let quest = e.mem.alloc(0x6c);
+        let other = e.mem.alloc(0x6c);
+        e.mem.set_u32(player + 0x6b8, quest);
+        e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
+        let reference = e.mem.alloc(0x80);
+        let mut objective = |owner, state, flag| {
+            let item = e.mem.alloc(0x24);
+            let target = e.mem.alloc(0x50);
+            e.mem.set_u32(item + 0x10, owner);
+            e.mem.set_u32(item + 0x14, target);
+            e.mem.set_u32(item + 0x20, state);
+            e.mem.set_u8(target, flag);
+            e.mem.set_u32(target + 0xc, reference);
+            (item, target)
+        };
+        let (a, first) = objective(quest, 1, 0);
+        let (b, second) = objective(quest, 1, 1);
+        let (inactive, _) = objective(other, 1, 0);
+        let (completed, _) = objective(quest, 3, 1);
+        e.mem.set_u32(other + 0x4c, inactive);
+        const BUILD_PATH: u32 = 0x0095_2d60;
+        e.register_double(BUILD_PATH, |_, _| Ret::default());
+        e.call_log = Some(Vec::new());
+
+        // With an empty quest list only the target is added.
+        e.call(UPDATE, &[player, a]);
+        check_list(&e, player + 0x6bc, &[]);
+        check_list(&e, player + 0x6c4, &[first]);
+
+        let tail = e.mem.alloc(16);
+        e.mem.set_u32(quest + 0x4c, a);
+        e.mem.set_u32(quest + 0x50, tail);
+        e.mem.set_u32(tail, b);
+        e.mem.set_u32(tail + 4, tail + 8);
+        e.mem.set_u32(tail + 8, completed);
+        for item in [a, b, inactive, a, inactive, completed] {
+            e.call(UPDATE, &[player, item]);
+        }
+        check_list(&e, player + 0x6bc, &[completed, inactive, b, a]);
+        check_list(&e, player + 0x6c4, &[first, first, second, first]);
+        let paths: Vec<_> = e
+            .call_log
+            .take()
+            .unwrap()
+            .into_iter()
+            .filter_map(|(at, args)| (at == BUILD_PATH).then_some(args))
+            .collect();
+        let path = |target, flag| vec![player, reference, target + 0x10, flag];
+        assert_eq!(
+            paths,
+            [
+                path(first, 0),
+                path(first, 0),
+                path(second, 1),
+                path(first, 0)
+            ]
+        );
+
+        // The setter itself only clears targets on deselection.
+        e.register_double(0x0040_1030, |_, _| Ret::default());
+        for selected in [quest, other] {
+            e.call(SELECT, &[player, selected]);
+            assert_eq!(e.mem.u32(player + 0x6b8), selected);
+            check_list(&e, player + 0x6c4, &[first, first, second, first]);
+        }
+        e.call(SELECT, &[player, 0]);
+        assert_eq!(e.mem.u32(player + 0x6b8), 0);
+        check_list(&e, player + 0x6c4, &[]);
+        check_list(&e, player + 0x6bc, &[completed, inactive, b, a]);
+    }
+}
