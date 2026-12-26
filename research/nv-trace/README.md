@@ -146,7 +146,7 @@ calls, so the unpacked exe must start at the program's own entry (`00ecc4db`), n
 Steam wrapper's. Tested 2026-12-23 with Proton Experimental 11.0: `lists/low-process-round-trip.txt`,
 the start save loaded and saved again from the console, the port recorded with the same list.
 
-Record the real game (new game from the main menu, the port's `ng.sh` keys):
+Record the real game (new game from the main menu, the keys below):
 
 ```sh
 T=research/nv-trace
@@ -176,10 +176,15 @@ synthesised. While the script runs the game's DirectInput mouse reads nothing (a
 port). The keyboard device is foreground-only, so the recorder brings the game window to the
 front before each key.
 
-Record the port (a play build with `call_trace`, the `ng.sh` environment plus):
+Record the port from the repository root with a play build that has
+`call_trace` enabled. The original example used a private helper, `ng.sh`.
+Use the same keys as above and an existing output folder. Adjust the
+paths for your build and installation.
 
 ```sh
-NV_TRACE_LIST=$T/lists/speech.txt NV_TRACE_OUT=%USERPROFILE%/nv-re/work/build43-scratch/measure/rec/port-speech.nvtrace bash build43-scratch/ng.sh TAG
+NV_MOVE_KEYS='1500:d0:1,1504:d0:1,1510:1c:1,1700:1c:1,2000:12:1,2300:12:1,2600:12:1,3000:12:1,3600:12:1' \
+NV_TRACE_LIST="$T/lists/speech.txt" NV_TRACE_OUT=rec/port-speech.nvtrace \
+  target/play/nv-viewer "/path/to/Fallout New Vegas"
 ```
 
 Compare:
