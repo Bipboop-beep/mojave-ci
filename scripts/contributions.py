@@ -37,13 +37,108 @@ def disclosure_errors(body):
     return []
 
 
+CATALOG = Path(__file__).resolve().parents[1] / "research/function-checks"
+BATCH = r"[a-z]+-[0-9]{2}"
+ISSUES = "https://github.com/phase-1ne/mojave-ci/issues"
+INDEX = "<!-- Generated from functions.tsv by python3 -I scripts/contributions.py index -->"
+
+
+def catalog():
+    """Each batch has a topic comment followed by its address/file rows."""
+    topics, batches, seen = {}, {}, set()
+    topic = current = None
+    for line in (CATALOG / "functions.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        if line.startswith("# "):
+            topic = line[2:]
+            continue
+        batch, address, path = line.split("\t")
+        if topic:
+            if batch in batches or not re.fullmatch(BATCH, batch):
+                raise ValueError(f"Bad or repeated batch ID {batch} in functions.tsv")
+            topics[batch], batches[batch], current = topic, {}, batch
+            topic = None
+        if not batches or batch != current or not re.fullmatch("[0-9a-f]{8}", address):
+            raise ValueError(f"Check the batch heading or address in functions.tsv: {line}")
+        if address in seen:
+            raise ValueError(f"Keep {address} in just one batch in functions.tsv")
+        seen.add(address)
+        batches[batch][address] = path
+    if topic or not batches:
+        raise ValueError("Empty batch in functions.tsv")
+    return topics, batches
+
+
+def index():
+    topics, batches = catalog()
+    lines = [INDEX, "", "| Batch | Topic | Functions | Claim |", "| --- | --- | ---: | --- |"]
+    for batch, rows in batches.items():
+        search = f"{ISSUES}?q=is%3Aissue+in%3Atitle+%22{batch}%22"
+        claim = f"{ISSUES}/new?template=function-check.md&title=Check%3A+{batch}"
+        lines.append(f"| [{batch}]({search}) | {topics[batch]} | {len(rows)} | [Claim]({claim}) |")
+    return "\n".join(lines) + "\n"
+
+
+def report(batch):
+    rows = catalog()[1][batch]
+    return (f"Batch: {batch}\n\n```\n"
+            + "".join(f"unchecked {addr} {path}\n" for addr, path in rows.items())
+            + "```\n")
+
+
+def batch_errors(body, title):
+    body = visible(body)
+    names = field(body, "Batch")
+    batches = catalog()[1]
+    mentioned = set(re.findall(r"\b" + BATCH + r"\b", title)) & batches.keys()
+    if not names and not mentioned and not re.search(r"#40\b|/issues/40\b", title + "\n" + body):
+        return []
+    if len(names) != 1 or names[0].strip() not in batches:
+        return ["For #40 claim one listed batch and paste the output of "
+                "'python3 -I scripts/contributions.py report BATCH' into the description."]
+    batch = names[0].strip()
+    errors = []
+    if mentioned != {batch}:
+        errors.append(f"Include only the batch ID {batch} in the PR title.")
+    claims = re.findall(r"^Closes #([1-9][0-9]*)[.]?[ \t]*$", body, re.I | re.M)
+    if len(claims) != 1 or claims[0] == "40":
+        errors.append("Add one 'Closes #123' line for your claim issue. Keep #40 open.")
+    results = {}
+    for status, addr in re.findall(r"^(match|fixed|unchecked) ([0-9a-f]{8})\b", body, re.M):
+        if addr in results or addr not in batches[batch]:
+            errors.append(f"Remove duplicate or out-of-batch result {addr}.")
+            break
+        results[addr] = status
+    missing = batches[batch].keys() - results.keys()
+    if missing:
+        errors.append(f"Report match, fixed or unchecked for every {batch} address. "
+                      f"Missing {len(missing)}, starting with {min(missing)}.")
+    if "fixed" not in results.values():
+        errors.append("Mark the addresses you fixed. With no fixes, post the report on the claim issue.")
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="check a proposed PR description")
     check.add_argument("body", type=Path)
+    check.add_argument("--title", default="", help="PR title, required for batch work")
+    commands.add_parser("index", help="refresh the batch links and counts")
+    show = commands.add_parser("report", help="print a blank batch report")
+    show.add_argument("batch", choices=catalog()[1])
     args = parser.parse_args()
-    errors = disclosure_errors(args.body.read_text(encoding="utf-8"))
+    if args.command == "index":
+        page = CATALOG / "README.md"
+        intro, marker, _ = page.read_text(encoding="utf-8").partition(INDEX)
+        if not marker:
+            parser.error(f"Missing index marker in {page}")
+        page.write_text(intro + index(), encoding="utf-8")
+        return 0
+    if args.command == "report":
+        print(report(args.batch), end="")
+        return 0
+    body = args.body.read_text(encoding="utf-8")
+    errors = disclosure_errors(body) + batch_errors(body, args.title)
     for error in errors:
         print(error, file=sys.stderr)
     return int(bool(errors))

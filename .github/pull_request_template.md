@@ -17,6 +17,12 @@ What does this change, and how?
 If you bring over work from nv-rs, link it and keep its author on the commits.
 -->
 
+<!--
+For #40, include the batch ID in the title and put Closes #123 on its own
+line above with your actual claim number. Paste the completed report here.
+https://github.com/phase-1ne/mojave-ci/tree/main/research/function-checks
+-->
+
 ## Original game
 
 <!--
