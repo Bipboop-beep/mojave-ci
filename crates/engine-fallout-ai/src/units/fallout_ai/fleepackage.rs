@@ -50,7 +50,7 @@ const LIST_NEXT: u32 = 0x0072_6070;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_VALUE: u32 = 0x0090_5330;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 const LIST_SET_ITEM: u32 = 0x0072_6c60;
 const LIST_COUNT: u32 = 0x005a_e380;
 /// `TESPackage`'s target (`00671d10`) and location (`0055b980`) getters;
@@ -352,7 +352,7 @@ pub fn flee_package_add_avoided_ref(e: &mut Engine, this: Ptr, reference: u32) {
             .call(LIST_CONTAINS, &args![field(this, AVOID_LIST), slot])
             .bool()
         {
-            e.call(LIST_APPEND, &args![field(this, AVOID_LIST), slot]);
+            e.call(LIST_PREPEND, &args![field(this, AVOID_LIST), slot]);
         }
     });
 }
@@ -892,7 +892,7 @@ pub fn flee_package_load_game(e: &mut Engine, this: Ptr) {
             let id = e.mem.u32(read);
             let slot = ebp - 0x3c;
             e.mem.set_u32(slot, id);
-            e.call(LIST_APPEND, &args![field(this, AVOID_LIST), slot]);
+            e.call(LIST_PREPEND, &args![field(this, AVOID_LIST), slot]);
             index += 1;
         }
         for (slot, offset) in [(ebp - 0x10, REF_FLEE_TO), (ebp - 0x14, TELEPORT_DOOR)] {
@@ -1038,7 +1038,7 @@ pub fn flee_package_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
         while index < count {
             e.mem.set_u32(slot.addr(), 0);
             e.call(0x0086_48e0, &args![buffer, slot]);
-            e.call(LIST_APPEND, &args![field(this, AVOID_LIST), slot]);
+            e.call(LIST_PREPEND, &args![field(this, AVOID_LIST), slot]);
             index += 1;
         }
     });
@@ -1143,7 +1143,7 @@ mod tests {
             e.mem.set_u32(a[0] + 4, after);
             Ret::default()
         });
-        e.register(LIST_APPEND, |e, a| {
+        e.register(LIST_PREPEND, |e, a| {
             let value = e.mem.u32(a[1]);
             let mut node = a[0];
             if e.mem.u32(node) != 0 {
@@ -1173,7 +1173,7 @@ mod tests {
         for reference in avoided {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), *reference);
-                e.call(LIST_APPEND, &args![field(this, AVOID_LIST), slot]);
+                e.call(LIST_PREPEND, &args![field(this, AVOID_LIST), slot]);
             });
         }
         this
