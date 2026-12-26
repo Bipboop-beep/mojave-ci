@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 import itertools
 import json
 import os
@@ -48,12 +49,15 @@ ISSUES = "https://github.com/phase-1ne/mojave-ci/issues"
 INDEX = "<!-- Generated from functions.tsv by python3 -I scripts/contributions.py index -->"
 
 
+@lru_cache(maxsize=1)
 def catalog():
     """Each batch has a topic comment followed by its address/file rows."""
     topics, batches, seen = {}, {}, set()
     topic = current = None
     for line in (CATALOG / "functions.tsv").read_text(encoding="utf-8").splitlines()[1:]:
         if line.startswith("# "):
+            if topic:
+                raise ValueError(f"Empty batch in functions.tsv: {topic}")
             topic = line[2:]
             continue
         batch, address, path = line.split("\t")
@@ -95,7 +99,7 @@ def batch_errors(body, title):
     names = field(body, "Batch")
     batches = catalog()[1]
     mentioned = set(re.findall(r"\b" + BATCH + r"\b", title)) & batches.keys()
-    if not names and not mentioned and not re.search(r"#40\b|/issues/40\b", title + "\n" + body):
+    if not names and not mentioned and not re.search(r"(?<![\w/.-])#40\b|mojave-ci/issues/40\b", title + "\n" + body):
         return []
     if len(names) != 1 or names[0].strip() not in batches:
         return ["For #40 claim one listed batch and paste the output of "
@@ -119,6 +123,15 @@ def batch_errors(body, title):
                       f"Missing {len(missing)}, starting with {min(missing)}.")
     if "fixed" not in results.values():
         errors.append("Mark the addresses you fixed. With no fixes, post the report on the claim issue.")
+    return errors
+
+
+def submission_errors(body, title):
+    errors = disclosure_errors(body) + batch_errors(body, title)
+    if not re.search(r"(?<!\w)#[1-9][0-9]*\b|https://github\.com/[\w.-]+/[\w.-]+/(issues|pull)/[1-9][0-9]*\b",
+                     visible(body)):
+        errors.append("Link the issue in the description, for example 'Part of #123', "
+                      "or link the original nv-rs submission.")
     return errors
 
 
@@ -177,7 +190,7 @@ def queue_errors(number, items, now, read=pages):
     if not pr:
         return ["Check the number and rerun for an open MCI pull request."]
     body = visible(pr["body"] or "")
-    errors = disclosure_errors(body) + batch_errors(body, pr["title"])
+    errors = submission_errors(body, pr["title"])
     counted = [p["number"] for p in pulls if author(p) == author(pr)
                and p["created_at"] >= LIMIT_STARTED
                and not any(label["name"] == "waiting" for label in p["labels"])]
@@ -242,7 +255,7 @@ def main():
         errors = queue_errors(args.number, list(pages("issues")), datetime.now(timezone.utc))
     else:
         body = args.body.read_text(encoding="utf-8")
-        errors = disclosure_errors(body) + batch_errors(body, args.title)
+        errors = submission_errors(body, args.title)
     for error in errors:
         print(error, file=sys.stderr)
     return int(bool(errors))
