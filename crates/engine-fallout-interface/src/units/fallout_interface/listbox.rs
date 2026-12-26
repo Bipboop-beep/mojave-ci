@@ -90,7 +90,7 @@ const OBJECT_GROUP: u32 = 0x0044_ddc0;
 /// The local list's constructor, prepend-by-address, remove-all and
 /// destructor (`0096a2d0`, `005ae3d0`, `00470470`, `0046ffb0`).
 const LOCAL_LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-const LOCAL_LIST_APPEND: u32 = 0x005a_e3d0;
+const LOCAL_LIST_PREPEND: u32 = 0x005a_e3d0;
 const LOCAL_LIST_REMOVE_ALL: u32 = 0x0047_0470;
 const LOCAL_LIST_DESTRUCT: u32 = 0x0046_ffb0;
 /// The function returning the interface manager (`004b7210`).
@@ -185,7 +185,7 @@ pub fn list_box_remove_item_group(e: &mut Engine, this: Ptr<ListBox>, group: u32
                 let object = e.mem.u32(item.wrapping_add(4));
                 if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object)) == group {
                     let slot = item_slot(e, node);
-                    e.call(LOCAL_LIST_APPEND, &args![local, slot]);
+                    e.call(LOCAL_LIST_PREPEND, &args![local, slot]);
                 }
             }
             node = next_node(e, node);
@@ -783,7 +783,7 @@ mod tests {
     fn remove_item_group_removes_the_matching_items() {
         let mut e = list_engine();
         e.register(LOCAL_LIST_CONSTRUCT, |_, _| Ret::default());
-        e.register(LOCAL_LIST_APPEND, |e, a| {
+        e.register(LOCAL_LIST_PREPEND, |e, a| {
             let value = e.mem.u32(a[1]);
             let mut node = a[0];
             if e.mem.u32(node) == 0 {
