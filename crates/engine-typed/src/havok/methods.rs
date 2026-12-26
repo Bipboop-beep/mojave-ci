@@ -4600,7 +4600,7 @@ pub fn hkplinkedcollidable_get_offset(e: &mut Engine, a: u32, b: u32) -> u32 {
 }
 
 // Typed from 00d08390
-pub fn get_offset_2(e: &mut Engine, this: Ptr, count: u32) -> u32 {
+pub fn set_count_and_return_byte_size(e: &mut Engine, this: Ptr, count: u32) -> u32 {
     const FIELD_38: u32 = 0x38;
     const SHIFT: u32 = 5;
     e.mem.set_u32(this.addr() + FIELD_38, count);
@@ -16642,7 +16642,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
             hkp_simulation_island_add_callback_request(Ptr, Ptr, u8)
         ),
         entry!(0x00d0_81f0, hkplinkedcollidable_get_offset(u32, u32) -> u32),
-        entry!(0x00d0_8390, get_offset_2(Ptr, u32) -> u32),
+        entry!(0x00d0_8390, set_count_and_return_byte_size(Ptr, u32) -> u32),
         entry!(0x00d0_83a0, initialize_offset_2(Ptr, u32)),
         entry!(0x00d0_83e0, query_read_word_at_88(Ptr) -> u32),
         entry!(0x00d0_8400, hkp_world_object_set_tree_data(Ptr, u16)),

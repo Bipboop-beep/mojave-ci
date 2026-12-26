@@ -40,7 +40,7 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
             let wanted = word(e, segment + 0xc).wrapping_add(rounded);
             let answer = typed_call!(FAMILY,0x00dd_8400, crate::havok::allocator_tables::hk_large_block_allocator_resize_single_block_server_page(e, this, Ptr::new(flag_cell), wanted));
             if e.mem.u8(answer) != 0 {
-                return typed_call!(FAMILY,0x00dd_83c0, crate::havok::components::hklargeblockallocator_get_offset(e, this, rounded));
+                return typed_call!(FAMILY,0x00dd_83c0, crate::havok::components::allocate_from_top_chunk(e, this, rounded));
             }
             let fallback = word(e, base + 4);
             if fallback == 0 {
@@ -54,7 +54,7 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
             let wanted = word(e, segment + 0xc).wrapping_add(rounded);
             let answer = typed_call!(FAMILY,0x00dd_8400, crate::havok::allocator_tables::hk_large_block_allocator_resize_single_block_server_page(e, this, Ptr::new(flag_cell), wanted));
             if e.mem.u8(answer) != 0 {
-                return typed_call!(FAMILY,0x00dd_83c0, crate::havok::components::hklargeblockallocator_get_offset(e, this, rounded));
+                return typed_call!(FAMILY,0x00dd_83c0, crate::havok::components::allocate_from_top_chunk(e, this, rounded));
             }
             let fallback = word(e, base + 4);
             e.vcall(fallback, 8, &args![rounded]);
@@ -129,7 +129,7 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
             let fence = end.wrapping_sub(0x10);
             put(e, fence + 4, top.wrapping_sub(fence) | flags);
         }
-        typed_call!(FAMILY,0x00dd_83c0, crate::havok::components::hklargeblockallocator_get_offset(e, this, rounded))
+        typed_call!(FAMILY,0x00dd_83c0, crate::havok::components::allocate_from_top_chunk(e, this, rounded))
     })
 }
 

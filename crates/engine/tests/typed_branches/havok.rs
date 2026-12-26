@@ -365,7 +365,7 @@ fn writes_from_00cc66b0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00d0_8390, methods::get_offset_2(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00d0_8390, methods::set_count_and_return_byte_size(Ptr, u32) -> u32))
         .family(&HAVOK)
         .with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(0, 0x3c)]], false)
         .run()

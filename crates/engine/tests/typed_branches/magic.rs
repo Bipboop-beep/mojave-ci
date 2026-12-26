@@ -1034,7 +1034,7 @@ fn slots_from_0040c150() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0068_3670, methods::bstempeffectdebris_get_offset_2(Ptr) -> u32))
+    Diff::new(entry!(0x0068_3670, methods::remove_tail(Ptr) -> u32))
         .family(&MAGIC)
         .with_paths(
             &[

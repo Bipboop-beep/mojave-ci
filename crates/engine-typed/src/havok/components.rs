@@ -6899,7 +6899,7 @@ pub fn update_offset_2(e: &mut Engine, this: u32) {
 }
 
 // Typed from 00dd83c0
-pub fn hklargeblockallocator_get_offset(e: &mut Engine, this: Ptr, size: u32) -> u32 {
+pub fn allocate_from_top_chunk(e: &mut Engine, this: Ptr, size: u32) -> u32 {
     const FIELD_14: u32 = 0x14;
     const FIELD_BC: u32 = 0xbc;
     const FIELD_10: u32 = 0x10;
@@ -6963,7 +6963,7 @@ pub fn hklargeblockallocator_get_offset(e: &mut Engine, this: Ptr, size: u32) ->
 }
 
 // Typed from 00dd8b60
-pub fn hklargeblockallocator_get_offset_2(e: &mut Engine, this: Ptr, out: Ptr, walk: Ptr) -> u32 {
+pub fn advance_chunk_walk(e: &mut Engine, this: Ptr, out: Ptr, walk: Ptr) -> u32 {
     const FIELD_4: u32 = 4;
     const MASK: u32 = 0xffff_fffc;
     const FIELD_8: u32 = 8;
@@ -9180,8 +9180,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00dd_0530, hk_string_ptr_construct(Ptr, Ptr) -> Ptr),
         entry!(0x00dd_4bd0, hkpmoppcompiler_initialize(Ptr, u32)),
         entry!(0x00dd_6ec0, update_offset_2(u32)),
-        entry!(0x00dd_83c0, hklargeblockallocator_get_offset(Ptr, u32) -> u32),
-        entry!(0x00dd_8b60, hklargeblockallocator_get_offset_2(Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00dd_83c0, allocate_from_top_chunk(Ptr, u32) -> u32),
+        entry!(0x00dd_8b60, advance_chunk_walk(Ptr, Ptr, Ptr) -> u32),
         entry!(0x00dd_9240, query_enter_critical_section(u32, u32) -> u32),
         entry!(
             0x00dd_ac60,

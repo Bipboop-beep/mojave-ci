@@ -611,7 +611,7 @@ fn conditions_from_00aa1a70() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00aa_3530, methods::get_offset_4(u32, u32) -> u32))
+    Diff::new(entry!(0x00aa_3530, methods::swap_eight_byte_records(u32, u32) -> u32))
         .family(&DISPATCH)
         .with_paths(
             &[

@@ -779,7 +779,7 @@ pub fn bstempeffectdebris_initialize_offset(e: &mut Engine, this: Ptr, node: u32
 }
 
 // Typed from 00683670
-pub fn bstempeffectdebris_get_offset_2(e: &mut Engine, this: Ptr) -> u32 {
+pub fn remove_tail(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD_8: u32 = 8;
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 8;
@@ -2160,7 +2160,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0068_34a0, bstempeffectdebris_get_offset(Ptr, u32) -> bool),
         entry!(0x0068_3520, bstempeffectdebris_get_step(Ptr, Ptr) -> u32),
         entry!(0x0068_3610, bstempeffectdebris_initialize_offset(Ptr, u32)),
-        entry!(0x0068_3670, bstempeffectdebris_get_offset_2(Ptr) -> u32),
+        entry!(0x0068_3670, remove_tail(Ptr) -> u32),
         entry!(0x0068_3870, bstempeffectdebris_destruct(Ptr, u32) -> Ptr),
         entry!(0x0068_8610, bs_dismember_skin_instance_destructor(Ptr)),
         entry!(0x0068_8730, bstempeffectgeometrydecal_query_pointer_at_30(Ptr) -> u32),

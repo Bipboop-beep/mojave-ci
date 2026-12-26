@@ -3551,7 +3551,7 @@ pub fn fixed_allocator_deallocate(e: &mut Engine, this: u32, block: u32) {
             typed_call!(
                 FAMILY,
                 0x00aa_3530,
-                crate::dispatch::methods::get_offset_4(e, empty, last)
+                crate::dispatch::methods::swap_eight_byte_records(e, empty, last)
             );
         }
         let data = e.mem.u32(last);

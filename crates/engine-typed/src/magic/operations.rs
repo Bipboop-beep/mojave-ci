@@ -845,7 +845,7 @@ pub fn bstempeffectdebris_update_offset(e: &mut Engine, this: Ptr, position: Ptr
         return engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0068_3670,
-            crate::magic::methods::bstempeffectdebris_get_offset_2(e, crate::word_as(this))
+            crate::magic::methods::remove_tail(e, crate::word_as(this))
         );
     }
     let previous = e.mem.u32(node + FIELD_4);

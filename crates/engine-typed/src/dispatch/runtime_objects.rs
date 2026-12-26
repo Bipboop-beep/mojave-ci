@@ -977,7 +977,7 @@ pub fn query_name_buffer(e: &mut Engine, text: Ptr, pattern: Ptr) -> u32 {
 }
 
 // Typed from 00b43db0
-pub fn get_offset(e: &mut Engine, stream: u32) -> i32 {
+pub fn reset_stream_state(e: &mut Engine, stream: u32) -> i32 {
     const FIELD_1C: u32 = 0x1c;
     const VALUE: i32 = -2;
     const FIELD_18: u32 = 0x18;
@@ -4421,7 +4421,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ad_68c0, query_string_size_2(u32, u32, u32, u32, u32, u32) -> u32),
         entry!(0x00ad_6bb0, swap_strings(u32, u32)),
         entry!(0x00af_3bd0, query_name_buffer(Ptr, Ptr) -> u32),
-        entry!(0x00b4_3db0, get_offset(u32) -> i32),
+        entry!(0x00b4_3db0, reset_stream_state(u32) -> i32),
         entry!(0x00b4_7c50, update_data_checksum(u32, u32, u32) -> u32),
         entry!(0x00b4_dab0, reverse_code_bits(u32, i32) -> u32),
         entry!(0x00ba_8780, get_viewer_strings_update_base_get_viewer_strings(Ptr, Ptr) -> u32),

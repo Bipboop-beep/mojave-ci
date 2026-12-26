@@ -6643,57 +6643,55 @@ fn conditions_from_00dc4f20() {
     )
     .run()
     .assert_same();
-    Diff::new(
-        entry!(0x00dd_8b60, components::hklargeblockallocator_get_offset_2(Ptr, Ptr, Ptr) -> u32),
-    )
-    .family(&HAVOK)
-    .with_paths(
-        &[
+    Diff::new(entry!(0x00dd_8b60, components::advance_chunk_walk(Ptr, Ptr, Ptr) -> u32))
+        .family(&HAVOK)
+        .with_paths(
             &[
-                Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
-                Region(2, 4),
-                Region(1, 1),
-                Set32(Member(2, 0), Zero),
+                &[
+                    Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
+                    Region(2, 4),
+                    Region(1, 1),
+                    Set32(Member(2, 0), Zero),
+                ],
+                &[
+                    Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
+                    Region(2, 0xc),
+                    Region(3, 8),
+                    Region(7, 8),
+                    Region(1, 1),
+                    Set32(Member(2, 0), At(3)),
+                    Set32(Member(3, 4), Bits(0x200)),
+                    Set32(Member(2, 8), Bits(0x3433_0200)),
+                    Set32(Member(2, 4), At(7)),
+                    Set32(Member(7, 4), Bits(0xffff_fff8)),
+                ],
+                &[
+                    Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
+                    Region(2, 0xc),
+                    Region(3, 8),
+                    Region(1, 1),
+                    Set32(Member(2, 0), At(3)),
+                    Set32(Member(3, 4), Bits(0x208)),
+                    Set32(Member(2, 8), Bits(0x3433_0200)),
+                ],
+                &[
+                    Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
+                    Region(2, 0xc),
+                    Region(3, 8),
+                    Region(7, 8),
+                    Region(8, 0x18),
+                    Region(1, 1),
+                    Set32(Member(2, 0), At(3)),
+                    Set32(Member(3, 4), Bits(0x200)),
+                    Set32(Member(2, 8), Bits(0x3433_0200)),
+                    Set32(Member(2, 4), At(7)),
+                    Set32(Member(7, 4), At(8)),
+                ],
             ],
-            &[
-                Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
-                Region(2, 0xc),
-                Region(3, 8),
-                Region(7, 8),
-                Region(1, 1),
-                Set32(Member(2, 0), At(3)),
-                Set32(Member(3, 4), Bits(0x200)),
-                Set32(Member(2, 8), Bits(0x3433_0200)),
-                Set32(Member(2, 4), At(7)),
-                Set32(Member(7, 4), Bits(0xffff_fff8)),
-            ],
-            &[
-                Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
-                Region(2, 0xc),
-                Region(3, 8),
-                Region(1, 1),
-                Set32(Member(2, 0), At(3)),
-                Set32(Member(3, 4), Bits(0x208)),
-                Set32(Member(2, 8), Bits(0x3433_0200)),
-            ],
-            &[
-                Arguments(&[Bits(0xffff_ff54), At(1), At(2)]),
-                Region(2, 0xc),
-                Region(3, 8),
-                Region(7, 8),
-                Region(8, 0x18),
-                Region(1, 1),
-                Set32(Member(2, 0), At(3)),
-                Set32(Member(3, 4), Bits(0x200)),
-                Set32(Member(2, 8), Bits(0x3433_0200)),
-                Set32(Member(2, 4), At(7)),
-                Set32(Member(7, 4), At(8)),
-            ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(entry!(
         0x00dd_f640,
         components::hk_stream_statistics_collector_pop_dir(Ptr)
@@ -7359,7 +7357,7 @@ fn writes_from_00cb9c50() {
     .with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(0, 5)]], false)
     .run()
     .assert_same();
-    Diff::new(entry!(0x00dd_83c0, components::hklargeblockallocator_get_offset(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00dd_83c0, components::allocate_from_top_chunk(Ptr, u32) -> u32))
         .family(&HAVOK)
         .with_paths(
             &[&[

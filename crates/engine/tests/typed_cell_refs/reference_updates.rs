@@ -1352,7 +1352,7 @@ fn teswater_get_offset_2_paths() {
 
 #[test]
 fn teswater_get_offset_3_paths() {
-    Diff::new(entry!(0x004e_88d0, reference_updates::teswater_get_offset_3(u32, u32) -> u32))
+    Diff::new(entry!(0x004e_88d0, reference_updates::add_point2_in_place(u32, u32) -> u32))
         .family(&CELL_REFS)
         .with_paths(
             &[&[Arguments(&[At(0), At(1)]), Region(0, 8), Region(1, 8)]],
@@ -1364,7 +1364,7 @@ fn teswater_get_offset_3_paths() {
 
 #[test]
 fn teswater_get_offset_4_paths() {
-    Diff::new(entry!(0x004e_8910, reference_updates::teswater_get_offset_4(u32, u32) -> u32))
+    Diff::new(entry!(0x004e_8910, reference_updates::subtract_point2_in_place(u32, u32) -> u32))
         .family(&CELL_REFS)
         .with_paths(
             &[&[Arguments(&[At(0), At(1)]), Region(0, 8), Region(1, 8)]],

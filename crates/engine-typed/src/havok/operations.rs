@@ -4058,7 +4058,7 @@ pub fn hk_large_block_allocator_underscore_alloc(e: &mut Engine, this: Ptr, size
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00dd_83c0,
-        crate::havok::components::hklargeblockallocator_get_offset(
+        crate::havok::components::allocate_from_top_chunk(
             e,
             crate::word_as(this),
             crate::word_as(size)

@@ -1252,7 +1252,7 @@ pub fn ni_file_get_seek_origin(e: &mut Engine, this: u32, offset: u32) -> u32 {
 }
 
 // Typed from 00aa3530
-pub fn get_offset_4(e: &mut Engine, first: u32, second: u32) -> u32 {
+pub fn swap_eight_byte_records(e: &mut Engine, first: u32, second: u32) -> u32 {
     const FIELD_4: u32 = 4;
     if first != second {
         let data = e.mem.u32(first);
@@ -2778,7 +2778,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00aa_0ff0, get_offset_3(u32) -> bool),
         entry!(0x00aa_1a70, initialize_callback_slot(u32)),
         entry!(0x00aa_1a90, ni_file_get_seek_origin(u32, u32) -> u32),
-        entry!(0x00aa_3530, get_offset_4(u32, u32) -> u32),
+        entry!(0x00aa_3530, swap_eight_byte_records(u32, u32) -> u32),
         entry!(0x00aa_a5b0, abstract_heap_destruct(u32, u32) -> u32),
         entry!(0x00aa_a5e0, initialize_block_free_previous(Ptr)),
         entry!(0x00ad_5e20, query(u32, u32, u32, u32) -> u32),

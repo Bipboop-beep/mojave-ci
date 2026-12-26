@@ -8245,7 +8245,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
 
             e.mem.set_u32(base + 0x7c, q(resist_x));
             e.mem.set_u32(base + 0x80, q(resist_y));
-            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(base + 0x7c)));
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::add_point2_in_place(e, crate::word_as(base + 0x74), crate::word_as(base + 0x7c)));
             let holder = e.global::<u32>(INPUT_HOLDER);
             let device = engine_core::typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(holder)));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
@@ -8266,7 +8266,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                         &args![point, local(0x70), x87_store32(scale)],
                     )
                     .u32();
-                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::add_point2_in_place(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
             } else {
                 let x = e.call(MOUSE_AXIS, &args![device, 1u32]).i32();
                 e.mem.set_u32(point, x87_store32(f64::from(x)));
@@ -8278,7 +8278,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                         &args![local(0x78), q(e.mem.u32(pull)), point],
                     )
                     .u32();
-                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::add_point2_in_place(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
             }
             let product = x87_mul(x87_load32(e.mem.u32(magnitude)), x87_m32(e.mem.u32(pull)));
             let length = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(point)); registers point).f64();

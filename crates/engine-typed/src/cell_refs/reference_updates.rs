@@ -1071,7 +1071,7 @@ pub fn teswater_get_offset_2(e: &mut Engine, this: u32, out: u32, other: u32) ->
 }
 
 // Typed from 004e88d0
-pub fn teswater_get_offset_3(e: &mut Engine, this: u32, other: u32) -> u32 {
+pub fn add_point2_in_place(e: &mut Engine, this: u32, other: u32) -> u32 {
     const FIELD_4: u32 = 4;
     let x = crate::native::to_float(f64::from(e.mem.f32(this)) + f64::from(e.mem.f32(other)));
     e.mem.set_f32(this, x);
@@ -1083,7 +1083,7 @@ pub fn teswater_get_offset_3(e: &mut Engine, this: u32, other: u32) -> u32 {
 }
 
 // Typed from 004e8910
-pub fn teswater_get_offset_4(e: &mut Engine, this: u32, other: u32) -> u32 {
+pub fn subtract_point2_in_place(e: &mut Engine, this: u32, other: u32) -> u32 {
     const FIELD_4: u32 = 4;
     let x = {
         let a = e.mem.f32(this);
@@ -3603,8 +3603,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004e_7530, divide_point_components(u32, f32) -> u32),
         entry!(0x004e_7560, teswater_unitize(u32) -> f32),
         entry!(0x004e_8880, teswater_get_offset_2(u32, u32, u32) -> u32),
-        entry!(0x004e_88d0, teswater_get_offset_3(u32, u32) -> u32),
-        entry!(0x004e_8910, teswater_get_offset_4(u32, u32) -> u32),
+        entry!(0x004e_88d0, add_point2_in_place(u32, u32) -> u32),
+        entry!(0x004e_8910, subtract_point2_in_place(u32, u32) -> u32),
         entry!(0x004e_d230, teswater_get_step(u32, u32, f32, f32) -> f32),
         entry!(0x0052_8620, exteriorcellloader_update_offset(Ptr, Ptr)),
         entry!(0x0053_d2e0, tesland_test_coord_data_size(Ptr, Ptr, Ptr, Ptr) -> bool),

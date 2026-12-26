@@ -1207,7 +1207,7 @@ pub fn inflate_sync(e: &mut Engine, stream: u32) -> i32 {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00b4_3db0,
-        crate::dispatch::runtime_objects::get_offset(e, stream)
+        crate::dispatch::runtime_objects::reset_stream_state(e, stream)
     );
     e.mem
         .set_u32(stream.wrapping_add(STREAM_TOTAL_IN), total_in);

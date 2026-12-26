@@ -327,7 +327,7 @@ pub fn hk_free_list_allocator_walk_memory(
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
                     0x00dd_8b60,
-                    crate::havok::components::hklargeblockallocator_get_offset_2(
+                    crate::havok::components::advance_chunk_walk(
                         e,
                         crate::word_as(base + LARGE_BLOCK_ALLOCATOR),
                         crate::word_as(has_next),
