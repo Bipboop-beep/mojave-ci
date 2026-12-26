@@ -185,7 +185,7 @@ const COMBAT_STYLE_DODGE_FORWARD_NOT_ATTACKING_MULT: u32 = 0x0088_5bd0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// `1.0` as a `double`.
 const ONE_DOUBLE: u32 = 0x0101_2070;
-/// `0.5`, `2.0`, `3.0`, `10.0`, `100.0`, `1000.0`, `10000.0`, `1.5`, `0.75`, `48.0` as `double`s.
+/// `0.5`, `2.0`, `3.0`, `10.0`, `100.0`, `1000.0`, `10000.0`, `1.5`, `0.75`, `49.0` as `double`s.
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const TWO_DOUBLE: u32 = 0x0101_1590;
 const THREE_DOUBLE: u32 = 0x0102_1928;
@@ -749,7 +749,7 @@ pub fn fn_00644a50(e: &mut Engine, this: Ptr) -> f32 {
 /// for the second and `fAIDodgeFavorLeftRightMult` (when `flag_1c`, else 1) for the third.
 /// `mask_24` bit 1 or `flag_20` zeroes the first score and bit 0 the second. Scores 2 and 1 are
 /// answered when the scores and `value_14` / `value_18` order accordingly; otherwise two
-/// `rand() % 100` rolls against `cDodgeLeftRightChance` and 48 pick 4 or 8, unless `mask_24`
+/// `rand() % 100` rolls against `cDodgeLeftRightChance` and 49 pick 4 or 8, unless `mask_24`
 /// bit 2 / bit 3 forbids it. The meanings of the flags and of the result are not confirmed.
 #[allow(clippy::too_many_arguments)]
 pub fn fn_00644a70(
