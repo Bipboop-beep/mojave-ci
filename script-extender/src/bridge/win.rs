@@ -199,6 +199,12 @@ fn key_state(e: &mut Engine, key: u32) -> u32 {
         0
     }
 }
+/// Whether a `ShellExecuteA` opens a settings file, as nvse_stewie_tweaks does with its own when
+/// left Ctrl, Shift and S are held at the start. Anything else, a program above all, is the
+/// engine's to answer or to stop at.
+fn opens_settings(e: &Engine, verb: u32, file: u32) -> bool {
+    (verb == 0 || text(e, verb) == "open") && text(e, file).to_ascii_lowercase().ends_with(".ini")
+}
 /// The words of a `W` call with the path at argument `i` turned to the engine's code page, given to
 /// the `A` function.
 fn as_a(e: &mut Engine, name: &str, mut w: Vec<u32>, at: &[usize]) -> u32 {
@@ -1063,6 +1069,15 @@ fn handler(name: &str) -> Option<HostFn> {
             e.kernel.main_window
         },
         "GetAsyncKeyState" => |e, c| key_state(e, c.arg(e, 0)),
+        // Nothing is opened on the player's desktop: 31, no program for this kind of file.
+        "ShellExecuteA" => |e, c| {
+            let w = args(e, c, 6);
+            if !opens_settings(e, w[1], w[2]) {
+                return eng(e, "ShellExecuteA", &w);
+            }
+            note(format!("not opened for a plugin: {}", text(e, w[2])));
+            31
+        },
         "FormatMessageA" => |e, c| {
             let (f, to, n) = (c.arg(e, 0), c.arg(e, 4), c.arg(e, 5));
             let t = format!("error {}", c.arg(e, 2));
@@ -1088,9 +1103,11 @@ fn handler(name: &str) -> Option<HostFn> {
 mod tests {
     use super::*;
 
-    fn ask(e: &mut Engine, name: &str, word: u32) -> u32 {
-        let esp = e.mem.alloc(8);
-        e.mem.set_u32(esp + 4, word);
+    fn ask(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
+        let esp = e.mem.alloc(4 + 4 * words.len() as u32);
+        for (i, &word) in words.iter().enumerate() {
+            e.mem.set_u32(esp + 4 + 4 * i as u32, word);
+        }
         let name = name.to_owned();
         handler(&name).expect("an answer of the bridge's own")(e, &Call { name, esp })
     }
@@ -1105,7 +1122,7 @@ mod tests {
         e.kernel.main_window = 0x94;
         e.mem.set_u32(main + 8, 0x94);
         e.mem.set_u32(0x011d_ea0c, main);
-        assert_eq!(ask(&mut e, "GetForegroundWindow", 0), 0x94);
+        assert_eq!(ask(&mut e, "GetForegroundWindow", &[]), 0x94);
     }
 
     /// With the game's window in front, nvse_stewie_tweaks asks for left Ctrl, Shift and S.
@@ -1113,14 +1130,31 @@ mod tests {
     fn a_plugin_sees_the_keys_the_game_polled() {
         let mut e = Engine::new();
         e.map(0x011f_3000, 0x1000);
-        assert_eq!(ask(&mut e, "GetAsyncKeyState", 0xa2), 0);
+        assert_eq!(ask(&mut e, "GetAsyncKeyState", &[0xa2]), 0);
         let controls = e.mem.alloc(0x1c00);
         e.mem.set_u32(0x011f_35cc, controls);
         for (key, code) in [(0xa2, 0x1d), (0x10, 0x2a), (0x10, 0x36), (0x53, 0x1f)] {
-            assert_eq!(ask(&mut e, "GetAsyncKeyState", key), 0);
+            assert_eq!(ask(&mut e, "GetAsyncKeyState", &[key]), 0);
             e.mem.set_u8(controls + 0x18f8 + code, 0x80);
-            assert_eq!(ask(&mut e, "GetAsyncKeyState", key), 0x8000);
+            assert_eq!(ask(&mut e, "GetAsyncKeyState", &[key]), 0x8000);
             e.mem.set_u8(controls + 0x18f8 + code, 0);
         }
+    }
+
+    /// As nvse_stewie_tweaks asks (`10074cef`): no verb, its settings file. It reads no answer.
+    #[test]
+    fn a_settings_file_is_not_opened_and_a_program_not_answered_for() {
+        let mut e = Engine::new();
+        let mut word = |t: &str| {
+            let at = e.mem.alloc(t.len() as u32 + 1);
+            e.mem.set_cstr(at, t.as_bytes());
+            at
+        };
+        let (ini, program) = (word("Z:\\Plugins\\A.INI"), word("Z:\\a.exe"));
+        let (open, runas) = (word("open"), word("runas"));
+        assert_eq!(ask(&mut e, "ShellExecuteA", &[0, 0, ini, 0, 0, 5]), 31);
+        assert!(opens_settings(&e, open, ini));
+        assert!(!opens_settings(&e, runas, ini));
+        assert!(!opens_settings(&e, 0, program));
     }
 }
