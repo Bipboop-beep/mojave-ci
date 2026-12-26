@@ -5081,11 +5081,11 @@ fn hdr_weather_crossfade_through_the_day() {
         .inputs(&[
             Input::Of(&[
                 0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
-                26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 0xff,
+                26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 0xff,
             ]),
             Input::Of(&[0, 1, 2, 3]),
         ])
-        .max_cases(152)
+        .max_cases(156)
         .setup(|e, c| {
             hdr_hours(e);
             let sky = e.mem.alloc(0x140);
@@ -5107,6 +5107,13 @@ fn hdr_weather_crossfade_through_the_day() {
                     _ => f32::NAN,
                 },
             );
+            if c.word(0) == 41 {
+                // The first previous weight is 3eb851ea at 24 bits and 3eb851ec at 53.
+                e.mem.set_f32(0x011c_a9ec, 8.0);
+                e.mem.set_f32(sky + 0xec, 10.0);
+                e.mem.set_f32(sky + 0x12c, 13.0);
+                e.mem.set_f32(sky + 0xf4, 0.1);
+            }
             for offset in [0x10, 0x14] {
                 if c.word(1) == 2 {
                     continue;

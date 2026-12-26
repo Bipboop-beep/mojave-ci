@@ -234,14 +234,14 @@ pub fn update(e: &mut Engine, sky: u32) {
             sky + PREVIOUS,
             previous,
             Some(light.first),
-            (1.0 - pct) * light.blend,
+            ((x87_step(1.0) - pct) * light.blend).value(),
         );
         apply(
             e,
             sky + PREVIOUS + 4,
             previous,
             light.second,
-            (1.0 - pct) * (1.0 - light.blend),
+            ((x87_step(1.0) - pct) * (x87_step(1.0) - light.blend)).value(),
         );
     } else {
         for offset in [PREVIOUS, PREVIOUS + 4] {
