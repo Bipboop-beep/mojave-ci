@@ -9,7 +9,9 @@ use super::layout::{
 use super::{bound, copy_float, radius_not_zero, FAMILY, NULL_BOUND, POINT_ZERO};
 use crate::dispatch;
 use engine_core::ptr::{Field, Ptr};
-use engine_core::x87::{x87_add, x87_dot3_store32, x87_load32, x87_m32, x87_mul, x87_store32};
+use engine_core::x87::{
+    x87_add, x87_dot3_store32, x87_load32, x87_m32, x87_mul, x87_quiet, x87_store32,
+};
 use engine_core::{args, typed_call, Engine};
 
 /// The collision object's world update, virtual slot 0x90 (`thiscall(collision object, word)`).
@@ -269,7 +271,7 @@ pub fn set_center_and_radius(
     copy_float(e, center, NiPoint3::x, to, NiPoint3::x);
     copy_float(e, center, NiPoint3::y, to, NiPoint3::y);
     copy_float(e, center, NiPoint3::z, to, NiPoint3::z);
-    e.set(this, NiBound::m_fRadius, radius);
+    e.set(this, NiBound::m_fRadius, x87_quiet(radius));
 }
 
 // Typed from 005467e0

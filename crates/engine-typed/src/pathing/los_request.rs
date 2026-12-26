@@ -1,15 +1,15 @@
 //! The LOS pathing request (Xbox PDB names): its constructor, destructor, scalar deleting
 //! destructor, copy constructor, `CopyTo`, the search-centre setter, and the save/load pair.
 //!
-//! The floats are only moved (read and stored, or loaded through the x87 and stored back), so
-//! they are copied plain; everything else is words and the calls the translations make, by
-//! address.
+//! The search centre is copied as words. The radius passes through the x87 stack,
+//! which quiets a signalling NaN.
 
 use super::layout::PathingRequestLOS;
 use super::FAMILY;
 use crate::scene;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::x87_quiet;
 use engine_core::{args, typed_call, Engine};
 
 /// The `PathingRequestLOS` vtable, at `0106d38c`.
@@ -177,7 +177,11 @@ pub fn set_search_center(
     e.mem.set_u32(t + SEARCH_CENTER_OFFSET, x);
     e.mem.set_u32(t + SEARCH_CENTER_OFFSET + 4, y);
     e.mem.set_u32(t + SEARCH_CENTER_OFFSET + 8, z);
-    e.set(this, PathingRequestLOS::fSearchCenterRadius, radius);
+    e.set(
+        this,
+        PathingRequestLOS::fSearchCenterRadius,
+        x87_quiet(radius),
+    );
 }
 
 // Typed from 006e5a80

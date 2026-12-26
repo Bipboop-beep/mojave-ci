@@ -1674,8 +1674,6 @@ fn set_center_and_radius() {
         update::set_center_and_radius(Ptr<_>, Ptr<_>, f32)
     ))
     .common()
-    // A NaN's payload as x87 and SSE pick it differently, and a signalling NaN copied as it is.
-    .allow_nan_payloads()
     .inputs(&[
         Input::F32,
         Input::F32,

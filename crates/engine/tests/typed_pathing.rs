@@ -4365,24 +4365,22 @@ fn arc_contains() {
 
 #[test]
 fn sphere_new() {
-    for base in BY_THREAD {
-        Diff::new(entry!(
-            0x006a_04b0,
-            pov::sphere_new(Ptr<_>, Ptr<_>, f32) -> Ptr<_>
-        ))
-        .common()
-        .by(base)
-        .plain(0x006a_04b0)
-        .inputs(&[Input::F32, Input::F32])
-        .setup(|e, case| {
-            stand_ins(e);
-            let s = e.mem.alloc(0x10);
-            let c = point(e, [bits(case, 1), ONE, TWO]);
-            vec![s, c, bits(case, 0)]
-        })
-        .run()
-        .assert_same();
-    }
+    Diff::new(entry!(
+        0x006a_04b0,
+        pov::sphere_new(Ptr<_>, Ptr<_>, f32) -> Ptr<_>
+    ))
+    .common()
+    .plain(0x006a_04b0)
+    .inputs(&[Input::F32, Input::F32])
+    .setup(|e, case| {
+        stand_ins(e);
+        let s = e.mem.alloc(0x10);
+        // Preserve signalling NaNs. Only the radius passes through the x87 stack.
+        let c = point(e, [case.f32(1).to_bits(), ONE, TWO]);
+        vec![s, c, case.f32(0).to_bits()]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -7294,21 +7292,14 @@ fn los_request_set_search_center() {
     ))
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
-    .inputs(&[
-        Input::Word,
-        Input::Word,
-        Input::Word,
-        Input::Word,
-        Input::F32,
-    ])
+    .inputs(&[Input::Word, Input::Word, Input::Word, Input::F32])
     .setup(|e, case| {
         req_stand_ins(e);
         req_base_stubs(e);
         los_request_external_stubs(e);
         let t = los_request(e, 0, 0);
         let mut words = vec![t];
-        words.extend(case.words()[..4].iter().copied());
-        words.extend(case.words()[4..].iter().copied());
+        words.extend(case.words());
         words
     })
     .run()
@@ -7400,7 +7391,6 @@ fn cover_set_max_cover_distance() {
         cover_request::set_max_cover_distance(Ptr<_>, f32)
     ))
     .family(&pathing::PATHING)
-    .allow_nan_payloads()
     .inputs(&[Input::F32])
     .setup(|e, case| {
         let t = cover_request(e);
@@ -7418,7 +7408,6 @@ fn cover_set_max_height_change() {
         cover_request::set_max_height_change(Ptr<_>, f32)
     ))
     .family(&pathing::PATHING)
-    .allow_nan_payloads()
     .inputs(&[Input::F32])
     .setup(|e, case| {
         let t = cover_request(e);

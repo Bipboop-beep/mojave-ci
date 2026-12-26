@@ -8,7 +8,7 @@ use crate::culling::layout::NiPoint3;
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_step, x87_store32};
+use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_quiet, x87_step, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// The `double` of the float 0.001 the crossing test compares with (`01016978`).
@@ -143,7 +143,7 @@ pub fn arc_contains(e: &mut Engine, this: Ptr<Arc>, direction: Ptr<Point2>) -> b
 
 // Typed from 006a04b0
 /// A sphere's constructor (`thiscall(sphere, centre, radius)`): the centre copied as words, the
-/// radius (through the x87 stack in the exe) copied.
+/// radius loaded through the x87 stack, which quiets a signalling NaN.
 pub fn sphere_new(
     e: &mut Engine,
     this: Ptr<Sphere>,
@@ -162,7 +162,7 @@ pub(crate) fn sphere_new_plain(
     radius: f32,
 ) -> Ptr<Sphere> {
     copy_point(e, center, this.at(Sphere::center));
-    e.set(this, Sphere::radius, radius);
+    e.set(this, Sphere::radius, x87_quiet(radius));
     this
 }
 

@@ -16,7 +16,7 @@ use crate::anim_keys::narrow;
 use crate::draw::{capture, keep};
 use engine_core::ptr::{Field, Ptr};
 use engine_core::typed::leaf;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_quiet, x87_step};
 use engine_core::{args, typed_call, Engine};
 
 /// The renderer (`011f9508`) whose state cache (+0x8b8) the setters use.
@@ -752,8 +752,8 @@ pub fn set_alpha_test_of(e: &mut Engine, this: Ptr<NiDX9RenderState>, object: u3
 /// `thiscall(cache, first, second)`: both floats stored, and second minus first (`f64`, rounded where
 /// the exe stores it: this also runs on another game thread).
 pub fn set_range(e: &mut Engine, this: Ptr<NiDX9RenderState>, first: f32, second: f32) {
-    capture::own_set(e, this, NiDX9RenderState::fRangeFirst, first);
-    capture::own_set(e, this, NiDX9RenderState::fRangeSecond, second);
+    capture::own_set(e, this, NiDX9RenderState::fRangeFirst, x87_quiet(first));
+    capture::own_set(e, this, NiDX9RenderState::fRangeSecond, x87_quiet(second));
     let difference = narrow((x87_step(f64::from(second)) - f64::from(first)).value());
     capture::own_set(e, this, NiDX9RenderState::fRangeDifference, difference);
 }
