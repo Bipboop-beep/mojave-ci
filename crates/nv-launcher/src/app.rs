@@ -2737,6 +2737,27 @@ pub fn capture(c: &crate::Capture) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn refusal_leaves_the_question_pending_and_never_is_highlighted() {
+        let mut flow = ConsentFlow::default();
+        assert_eq!(flow.at_start(true, Consent::Unanswered), Kind::Refused);
+        assert_eq!(flow.at_start(false, Consent::Unanswered), Kind::Consent);
+        assert_eq!(flow.at_start(false, Consent::Unanswered), Kind::Start);
+        for available in [true, false] {
+            let question = question_screen(available);
+            assert_eq!(
+                question.entries,
+                [
+                    "Send them automatically",
+                    "Ask me each time",
+                    "Never send them",
+                    "Back"
+                ]
+            );
+            assert_eq!(question.highlighted, 2);
+        }
+    }
+
     fn place(game: Option<&str>, mods: bool) -> Place {
         Place {
             own: PathBuf::new(),
