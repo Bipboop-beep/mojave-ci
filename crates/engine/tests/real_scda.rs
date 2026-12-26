@@ -214,6 +214,14 @@ fn run_one(
 ) -> Outcome {
     let mut e = Engine::with_exe(exe).expect("checked installation");
     exe_startup::start(&mut e, start_allocator);
+    // FaceGen interns texture names while constructing NPCs.
+    e.call(0x00a5_b630, &[]);
+    // TES creates the data handler before loading forms.
+    let block = e.call(0x0040_1000, &[0x63c]).u32();
+    let handler = e.call(0x0045_d270, &[block]).u32();
+    e.mem.set_u32(0x011c_3f2c, handler);
+    // bLoadingFiles keeps TESForm from assigning dynamic IDs to records with plugin IDs.
+    e.mem.set_u8(handler + 0x620, 1);
     let types = form_types(&e);
     let mut fixture = Fixture {
         plugin,
@@ -275,6 +283,7 @@ fn run_one(
             _ => {}
         }
     }
+    e.mem.set_u8(handler + 0x620, 0);
     fill_list(&mut e, script + 0x44, &objects);
     fill_list(&mut e, script + 0x4c, &variables);
     // The quest's locals, as the quest keeps them (TESQuest +0x5c).
