@@ -39,7 +39,6 @@ pub static FIXES: &[Fix] = &[
     LOAD_STEPS,
     THREAD_HEAP,
     crate::half_loaded_move::FIX,
-    crate::grid_shift_wait::FIX,
     TEXTURE_READ_FIRST,
     PART_LOCK_BEFORE_FACE_GEN,
     crate::cell_entry_wait::FIX,
@@ -1260,18 +1259,18 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert!(choice.is_on(&crate::half_loaded_move::FIX));
-        assert!(!choice.is_on(&crate::grid_shift_wait::FIX));
+        assert!(!choice.is_on(&crate::cell_entry_wait::FIX));
         let choice = Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "1")])).unwrap();
         assert_eq!(choice.preset, Preset::Vanilla);
         assert!(choice.is_on(&crate::half_loaded_move::FIX));
-        assert!(!choice.is_on(&crate::grid_shift_wait::FIX));
+        assert!(!choice.is_on(&crate::cell_entry_wait::FIX));
         let choice = Choice::from_parts(
             None,
             env_of(&[("NV_PRESET", "fixes"), ("NV_HALF_LOADED_MOVE", "0")]),
         )
         .unwrap();
         assert!(!choice.is_on(&crate::half_loaded_move::FIX));
-        assert!(choice.is_on(&crate::grid_shift_wait::FIX));
+        assert!(choice.is_on(&crate::cell_entry_wait::FIX));
     }
 
     /// A script that records and was never told about the preset still measures the original; to
@@ -2507,7 +2506,7 @@ bSunShadowsCharacters=0
             &[],
         );
         assert!(on.is_on(&crate::half_loaded_move::FIX));
-        assert!(!on.is_on(&crate::grid_shift_wait::FIX));
+        assert!(!on.is_on(&crate::cell_entry_wait::FIX));
         // The variable wins over the line (it also makes the run a test, which then names its
         // preset).
         let pinned = with_ini(

@@ -194,7 +194,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bLoadSteps", "Smoother running between areas", "While you run between areas, loading is done in smaller steps each frame, so frame times jump less; far objects may appear a few frames later."),
     ("bThreadHeap", "Faster memory handling", "The game gets memory for its objects and texts faster: the pause menu opens sooner with mods and fights stutter less."),
     ("bHalfLoadedMove", "Fast running crash fix", "Running fast across areas no longer crashes the game when a character there changes how the game runs it while it is still loading."),
-    ("bGridShiftWait", "Very fast movement freeze fix", "Moving very fast across areas no longer freezes the game when an area finishes loading just as you cross into the next."),
     ("bTextureReadFirst", "Textures read ahead of drawing", "Texture files are read and unpacked first, so drawing does not wait for them."),
     ("bPartLockFaceGen", "Save loading hang fix", "Loading a save with people nearby no longer hangs on the loading screen while their faces are being made."),
     ("bCellEntryWait", "No pause entering new areas", "Entering a new outdoor area no longer pauses for the areas loaded ahead; they load in the background afterwards."),
@@ -1648,9 +1647,9 @@ mod tests {
                 .all(|n| !n.contains("Vulkan") && !n.contains("Metal")));
         }
         assert_eq!(List::More.notes_on(true)[1], "Direct3D 9 does not draw it.");
-        assert!(row("bGridShiftWait")
+        assert!(row("bCellEntryWait")
             .about()
-            .is_some_and(|t| t.contains("no longer freezes the game")));
+            .is_some_and(|t| t.contains("no longer pauses for the areas")));
         assert_eq!(Row::MenuFrameLimit.about(), None);
         for &(key, label, text) in PLAIN {
             for word in label.split_whitespace().chain(text.split_whitespace()) {

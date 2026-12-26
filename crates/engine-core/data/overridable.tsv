@@ -23,7 +23,7 @@
 004f0380	0	kNVSE
 00518f00	0	ITR
 00525b20	0	yUI
-005282d0	0	nv-rs grid shift waits only for running cell loads
+005282d0	0	out of MCI 1.0: nv-rs grid shift waits only for running cell loads
 005702e0	0	ITR
 00583560	2	nv-rs cell offsets for every plugin, nv-rs no distant water under the Strip
 005854f0	1	nv-rs cell offsets for every plugin
