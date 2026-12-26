@@ -182,6 +182,23 @@ fn last_error(e: &mut Engine) -> u32 {
     }
     e.kernel.last_error
 }
+/// `GetAsyncKeyState` for the keys plugins ask for beside the engine's Tab and Alt: down as in the
+/// keyboard state the game itself polled (`+0x18f8` of its controls, by scan code).
+fn key_state(e: &mut Engine, key: u32) -> u32 {
+    let codes: &[u32] = match key {
+        0x10 => &[0x2a, 0x36], // either Shift
+        0x53 => &[0x1f],       // S
+        0xa2 => &[0x1d],       // left Ctrl
+        _ => return eng(e, "GetAsyncKeyState", &[key]),
+    };
+    let controls = e.mem.u32(0x011f_35cc);
+    let down = |code: &u32| e.mem.u8(controls + 0x18f8 + code) & 0x80 != 0;
+    if controls != 0 && codes.iter().any(down) {
+        0x8000
+    } else {
+        0
+    }
+}
 /// The words of a `W` call with the path at argument `i` turned to the engine's code page, given to
 /// the `A` function.
 fn as_a(e: &mut Engine, name: &str, mut w: Vec<u32>, at: &[usize]) -> u32 {
@@ -1039,7 +1056,13 @@ fn handler(name: &str) -> Option<HostFn> {
             }
             run(e, w[0], &w[1..], 0, 0).map_or_else(|m| panic!("window procedure: {m}"), |r| r.eax)
         },
-        "GetForegroundWindow" => |e, _| e.mem.u32(0x011d_ea0c).max(1),
+        // The game's window, always: the engine tells the game nothing of a lost focus either. A
+        // plugin compares it with the handle the game keeps, and one mutes the game if they differ.
+        "GetForegroundWindow" => |e, _| {
+            let _guard = engine_core::real_threads::kernel_guard(e);
+            e.kernel.main_window
+        },
+        "GetAsyncKeyState" => |e, c| key_state(e, c.arg(e, 0)),
         "FormatMessageA" => |e, c| {
             let (f, to, n) = (c.arg(e, 0), c.arg(e, 4), c.arg(e, 5));
             let t = format!("error {}", c.arg(e, 2));
@@ -1059,4 +1082,45 @@ fn handler(name: &str) -> Option<HostFn> {
         },
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ask(e: &mut Engine, name: &str, word: u32) -> u32 {
+        let esp = e.mem.alloc(8);
+        e.mem.set_u32(esp + 4, word);
+        let name = name.to_owned();
+        handler(&name).expect("an answer of the bridge's own")(e, &Call { name, esp })
+    }
+
+    /// As itr-nvse asks (`100166b1`): it mutes the game while the window in front is not the handle
+    /// the game keeps (`+8` of its `Main`, `011dea0c`).
+    #[test]
+    fn the_window_in_front_is_the_games() {
+        let mut e = Engine::new();
+        e.map(0x011d_e000, 0x1000);
+        let main = e.mem.alloc(0x10);
+        e.kernel.main_window = 0x94;
+        e.mem.set_u32(main + 8, 0x94);
+        e.mem.set_u32(0x011d_ea0c, main);
+        assert_eq!(ask(&mut e, "GetForegroundWindow", 0), 0x94);
+    }
+
+    /// With the game's window in front, nvse_stewie_tweaks asks for left Ctrl, Shift and S.
+    #[test]
+    fn a_plugin_sees_the_keys_the_game_polled() {
+        let mut e = Engine::new();
+        e.map(0x011f_3000, 0x1000);
+        assert_eq!(ask(&mut e, "GetAsyncKeyState", 0xa2), 0);
+        let controls = e.mem.alloc(0x1c00);
+        e.mem.set_u32(0x011f_35cc, controls);
+        for (key, code) in [(0xa2, 0x1d), (0x10, 0x2a), (0x10, 0x36), (0x53, 0x1f)] {
+            assert_eq!(ask(&mut e, "GetAsyncKeyState", key), 0);
+            e.mem.set_u8(controls + 0x18f8 + code, 0x80);
+            assert_eq!(ask(&mut e, "GetAsyncKeyState", key), 0x8000);
+            e.mem.set_u8(controls + 0x18f8 + code, 0);
+        }
+    }
 }

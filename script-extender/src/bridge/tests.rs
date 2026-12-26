@@ -258,6 +258,10 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     let (mut e, imports, helper) = engine();
     let e = &mut e;
     a_mapping_leaves_the_file_where_it_stands(e);
+    // Tab is the engine's to answer, as every key the bridge has no answer for.
+    assert_eq!(windows(e, "GetAsyncKeyState", &[0x09]) & 0x8000, 0);
+    engine_platform::dinput::key(e, 0x0f, true);
+    assert_eq!(windows(e, "GetAsyncKeyState", &[0x09]) & 0x8000, 0x8000);
     many_threads_run_a_dll_s_code(e, &imports);
 
     // The parts above run without the counting, as for every player; the rest with it.
