@@ -36,6 +36,7 @@ pub mod mod_files;
 pub mod native_inflate;
 mod place_text;
 pub mod player_move;
+mod profile_contents;
 pub mod report_place;
 pub mod save_out;
 pub mod scene_light;
