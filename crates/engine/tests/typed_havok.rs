@@ -3773,6 +3773,51 @@ fn allocator(e: &mut Engine) -> u32 {
 }
 
 #[test]
+fn havok_calc_aabb_nan_lanes() {
+    // 00d26230 case 4. The last two ADDPS instructions have different destinations:
+    // the negated extent for the minimum and the transformed centre for the maximum.
+    let mut e = Engine::new_untyped_for_test();
+    motion_world(&mut e);
+    let transform = block(
+        &mut e,
+        0x40,
+        &[
+            0,
+            1,
+            2,
+            3,
+            0xffff_ffff,
+            0x8000_0000,
+            0x7fff_ffff,
+            0x3f80_0000,
+            0xbf80_0000,
+            0x3fc0_0000,
+            0x3f00_0000,
+            0x7fc0_0000,
+            0x7f80_0000,
+            1,
+            0x54,
+            0x55,
+        ],
+    );
+    let half = block(&mut e, 0x10, &[0x56, 0xffff_ffa9, 0xffff_ffaa, 0]);
+    let centre = block(&mut e, 0x10, &[0xffff_ffab, 0x3000_0000, 0x3000_0050, 0]);
+    let out = block(&mut e, 0x20, &[0; 8]);
+    bounds::calc_aabb(
+        &mut e,
+        Ptr::new(transform),
+        Ptr::new(half),
+        Ptr::new(centre),
+        1.5,
+        Ptr::new(out),
+    );
+    for lane in 0..4 {
+        assert_eq!(e.mem.u32(out + 4 * lane), 0xffff_ffa9);
+        assert_eq!(e.mem.u32(out + 0x10 + 4 * lane), 0xffff_ffab);
+    }
+}
+
+#[test]
 fn havok_calc_aabb() {
     // The box written over its own centre or apart; the floats.
     Diff::new(entry!(
