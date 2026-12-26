@@ -93,7 +93,7 @@ const WORD_AT_ZERO: u32 = 0x0055_9450;
 #[cfg(test)]
 const NODE_SELF: u32 = 0x0068_15c0;
 const LIST_ELEMENT_006317A0: u32 = 0x0063_17a0;
-const LIST_APPEND_005AE3D0: u32 = 0x005a_e3d0;
+const LIST_PREPEND_005AE3D0: u32 = 0x005a_e3d0;
 const LIST_REMOVE_00905330: u32 = 0x0090_5330;
 /// `ExtraDataList` methods (see `repairmenu.cpp`'s `RepairItem`).
 const EXTRA_LIST_CONSTRUCT: u32 = 0x0041_0360;
@@ -815,7 +815,7 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
         if !stacked {
             if count > 1 {
                 let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-                e.call(LIST_APPEND_005AE3D0, &args![lists, new_slot]);
+                e.call(LIST_PREPEND_005AE3D0, &args![lists, new_slot]);
             } else {
                 let old = e.mem.u32(old_slot);
                 e.call(EXTRA_SET_HEALTH, &args![old, x87_quiet_bits(fraction)]);
