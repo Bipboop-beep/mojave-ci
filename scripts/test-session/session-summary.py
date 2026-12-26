@@ -36,6 +36,53 @@ def times(label, ms):
     )
 
 
+def plugin_calls():
+    if not os.path.isfile(path("calls.tsv")):
+        return
+    intervals, totals = {}, {}
+    with open(path("calls.tsv"), errors="replace") as f:
+        header = next(f, "").split()
+        if header != "time_s frame plugin calls pieces windows_calls unknown unanswered faults gave_up".split():
+            out.append("No complete plugin counts. The column headings are missing or unexpected.")
+            return
+        for line in f:
+            fields = line.rstrip("\n").split("\t")
+            if not line.endswith("\n") or len(fields) != len(header):
+                continue
+            time, _, name, calls, _, _, *issues = fields
+            try:
+                counts = list(map(int, [calls, *issues]))
+            except ValueError:
+                continue
+            if time == "total":
+                totals[name] = counts
+            else:
+                previous = intervals.setdefault(name, [0] * len(counts))
+                intervals[name] = [a + b for a, b in zip(previous, counts)]
+
+    if not intervals and not totals:
+        out.append("No complete plugin counts were written.")
+        return
+    out.append(
+        "Calls from the game into plugins, and into game functions they changed "
+        "(0 does not mean idle: a plugin's start and calls from other plugins are not counted)"
+    )
+    if intervals.keys() - totals.keys():
+        out.append("  Added the per-second counts where final totals were missing. The last interval may be lost.")
+    labels = ("unanswered Windows calls", "faults", "operations abandoned")
+    by_plugin = intervals | totals
+    for name, (calls, unknown, *issues) in sorted(by_plugin.items()):
+        problems = [f"{label}: {n}" for label, n in zip(labels, issues) if n]
+        result = "problems: " + ", ".join(problems) if problems else "no problems reported"
+        if unknown:
+            result += f", {unknown} {'instruction' if unknown == 1 else 'instructions'} not translated"
+        if name == "(other DLLs)":
+            result += " (a DLL that could not be loaded counts here. See game.log for its name.)"
+        out.append(f"  {name}: {calls} {'call' if calls == 1 else 'calls'} from the game, {result}")
+    if any(row[1] for row in by_plugin.values()):
+        out.append("  Instructions that are not translated are normal in a healthy run. The run ends only if the game reaches one.")
+
+
 log = read("game.log") or read("start.log")
 session = dict(re.findall(r"^(\w[\w ]*): (.*)$", read("session.txt"), re.M))
 
@@ -143,6 +190,10 @@ said += [l for l in log.splitlines() if l.startswith("test session: ") and "of s
 if said:
     out.append("  The log says: " + " | ".join(said[:4] if len(said) < 9 else said[:4] + [f"and {len(said) - 4} more"]))
 
+try:
+    plugin_calls()
+except OSError as error:
+    out.append(f"The plugin counts cannot be read ({error.strerror}).")
 reports = os.listdir(path("reports")) if os.path.isdir(path("reports")) else []
 out.append(f"F12 reports: {len(reports)}.")
 status = session.get("status")

@@ -40,6 +40,51 @@ has "Recorded sound: 0:16 min"
 has "Silent: 0:04 to 0:16"
 has "THE SOUND WAS GONE AT THE END."
 
+if grep -qF "Calls from the game into plugins" "$t/out"; then fail "counts when off"; fi
+
+# Prefer final counts. If the run stopped during the totals, add the complete intervals
+# for each missing DLL. An incomplete last line is never a count.
+printf 'time_s\tframe\tplugin\tcalls\tpieces\twindows_calls\tunknown\tunanswered\tfaults\tgave_up\n' > "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "No complete plugin counts were written."
+printf '1.0\t10\tone.dll\t3\t0\t0\t0\t0\t0\t0\n2.0\t20\tone.dll\t4\t0\t0\t0\t0\t0\t0\n' >> "$s/calls.tsv"
+printf '2.0\t20\ttwo.dll\t0\t5\t7\t1\t2\t3\t4\n' >> "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "Added the per-second counts"
+has "one.dll: 7 calls from the game, no problems reported"
+has "two.dll: 0 calls from the game, problems: unanswered Windows calls: 2"
+has "faults: 3, operations abandoned: 4, 1 instruction not translated"
+printf 'total\t20\tone.dll\t9\t0\t0\t0\t0\t0\t0\ntotal\t20\ttwo.dll\t8\t5\t7\t1\t2\t3\t4' >> "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "one.dll: 9 calls"
+has "two.dll: 0 calls"
+has "Added the per-second counts"
+printf '\n' >> "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "two.dll: 8 calls"
+if grep -qF "Added the per-second" "$t/out"; then fail "ignored totals"; fi
+printf 'total\t20\tthree.dll\t1\t1\t0\t5\t0\t0\t0\n' >> "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "three.dll: 1 call from the game, no problems reported, 5 instructions not translated"
+has "0 does not mean idle"
+has "The run ends only if the game reaches one."
+printf 'total\t20\tshort.dll\t1\ntotal\t20\ttext.dll\t1\t0\t0\tx\t0\t0\t0\n' >> "$s/calls.tsv"
+printf 'total\t20\t(other DLLs)\t0\t0\t0\t0\t0\t0\t1\n' >> "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "three.dll: 1 call"
+has "a DLL that could not be loaded counts here"
+if grep -Eq 'short[.]dll|text[.]dll' "$t/out"; then fail "broken line counted"; fi
+printf 'time_s\tframe\tother\n1.0\t10\tone.dll\n' > "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "column headings are missing or unexpected"
+chmod 0 "$s/calls.tsv"
+if [ ! -r "$s/calls.tsv" ]; then
+  python3 -I "$here/session-summary.py" "$s" > "$t/out"
+  has "The plugin counts cannot be read"
+  has "F12 reports"
+fi
+rm "$s/calls.tsv"
+
 python3 -I "$here/session-replay.py" pack "$s" > "$t/out"
 has "Recording 01: frames 10 to 90."
 has "Recording 02 was still running when the game ended"
