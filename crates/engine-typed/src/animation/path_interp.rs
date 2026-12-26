@@ -1074,7 +1074,7 @@ pub fn construct(e: &mut Engine, this: Ptr, path: Ptr, percentage: Ptr) -> Ptr {
     e.mem.set_u32(at.wrapping_add(LAST_TIME), lowest);
     e.mem.set_u32(at.wrapping_add(LAST_PERCENT_INDEX), 0);
     e.mem.set_u32(at.wrapping_add(BANK_DIRECTION), 1);
-    e.mem.set_u32(at.wrapping_add(FOLLOW_AXIS), 0);
+    e.mem.set_u16(at.wrapping_add(FOLLOW_AXIS), 0);
     e.mem.set_u32(at.wrapping_add(PARTIAL_LENGTHS), 0);
     e.mem.set_u16(at.wrapping_add(FLAGS), 3);
     this

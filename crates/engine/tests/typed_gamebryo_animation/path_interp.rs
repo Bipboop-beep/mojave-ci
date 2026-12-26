@@ -863,6 +863,8 @@ fn path_interp_construct() {
             0
         };
         let this = block(e, 0x5c, &[0; 23]);
+        // 00a3f10d clears the 16-bit follow axis and leaves the next two bytes alone.
+        e.mem.set_u32(this + 0x30, 0x5ca7_1234);
         vec![this, path, percentage]
     })
     .run()
