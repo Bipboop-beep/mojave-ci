@@ -21,7 +21,7 @@ const LIST_CONSTRUCTOR: u32 = 0x0096_a2d0;
 const ITEM_OF: u32 = 0x0068_15c0;
 #[cfg(test)]
 const NEXT_NODE: u32 = 0x0072_6070;
-const APPEND: u32 = 0x005a_e3d0;
+const PREPEND: u32 = 0x005a_e3d0;
 const REMOVE: u32 = 0x0090_5330;
 
 // Translated from 00482c50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -70,7 +70,7 @@ pub fn fn_00482b00(e: &mut Engine, this: Ptr) -> Ptr {
     let mut node = this.addr().wrapping_add(4);
     while node != 0 && item_word(e, node) != 0 {
         let entry = item(e, node);
-        e.call(APPEND, &args![list, entry]);
+        e.call(PREPEND, &args![list, entry]);
         node = next(e, node);
     }
     let mut outer = list;
@@ -129,7 +129,7 @@ mod tests {
         e.register(LIST_CONSTRUCTOR, |_, a| a[0].into_ret());
         e.register(ITEM_OF, |_, a| a[0].into_ret());
         e.register(NEXT_NODE, |e, a| e.mem.u32(a[0] + 4).into_ret());
-        e.register(APPEND, |e, a| {
+        e.register(PREPEND, |e, a| {
             let mut node = a[0];
             if e.mem.u32(node) == 0 {
                 e.mem.set_u32(node, e.mem.u32(a[1]));
