@@ -605,6 +605,43 @@ pub fn load(folder: &std::path::Path, v: Volumes) -> (Vec<(Cue, Bank)>, Vec<Stri
 mod tests {
     use super::*;
 
+    #[test]
+    fn simultaneous_voices_start_newest_first_at_the_period_boundary() {
+        let mut m = mix().expect("resampler tables");
+        m.play_after(Cue::Single, 10);
+        m.play_after(Cue::Scroll, 10);
+        assert!(period(&mut m).iter().all(|v| v.to_bits() == 0));
+        assert_eq!(
+            m.waiting
+                .iter()
+                .map(|(at, p)| (*at, p.cue))
+                .collect::<Vec<_>>(),
+            [(480, Cue::Single), (480, Cue::Scroll)]
+        );
+        let out = period(&mut m);
+        assert_eq!(
+            m.playing.iter().map(|p| p.cue).collect::<Vec<_>>(),
+            [Cue::Scroll, Cue::Single]
+        );
+        assert_eq!(out[0].to_bits(), 0x3b16_b31b);
+        let mut immediate = mix().expect("resampler tables");
+        immediate.play(Cue::Single);
+        immediate.play(Cue::Scroll);
+        assert_eq!(
+            out.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            period(&mut immediate)
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>()
+        );
+        let mut stopped = mix().expect("resampler tables");
+        stopped.play_after(Cue::Single, 10);
+        stopped.stop();
+        for _ in 0..3 {
+            assert!(period(&mut stopped).iter().all(|v| v.to_bits() == 0));
+        }
+    }
+
     /// A made-up clip: `frames` frames of a 16-bit mono ramp at `rate`.
     fn clip(frames: usize, rate: u32) -> Clip {
         Clip {
