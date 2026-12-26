@@ -1125,7 +1125,7 @@ mod tests {
 
     /// `BSSimpleList` doubles over `{item, next}` nodes: empty when both
     /// words are 0; the head removal moves the next node into the head;
-    /// the append fills the first empty item or adds a node.
+    /// insertion moves the old head into a new node.
     fn lists(e: &mut Engine) {
         e.register(LIST_IS_EMPTY, |e, a| {
             u32::from(e.mem.u32(a[0]) == 0 && e.mem.u32(a[0] + 4) == 0).into_ret()
@@ -1144,17 +1144,17 @@ mod tests {
             Ret::default()
         });
         e.register(LIST_PREPEND, |e, a| {
-            let value = e.mem.u32(a[1]);
-            let mut node = a[0];
-            if e.mem.u32(node) != 0 {
-                while e.mem.u32(node + 4) != 0 {
-                    node = e.mem.u32(node + 4);
+            let head = a[0];
+            let item = e.mem.u32(a[1]);
+            if item != 0 {
+                if e.mem.u32(head) != 0 {
+                    let node = e.mem.alloc(8);
+                    let old = e.mem.u64(head);
+                    e.mem.set_u64(node, old);
+                    e.mem.set_u32(head + 4, node);
                 }
-                let fresh = e.mem.alloc(8);
-                e.mem.set_u32(node + 4, fresh);
-                node = fresh;
+                e.mem.set_u32(head, item);
             }
-            e.mem.set_u32(node, value);
             Ret::default()
         });
         e.register(LIST_COUNT, |e, a| {
@@ -1170,7 +1170,7 @@ mod tests {
 
     fn package(e: &mut Engine, avoided: &[u32]) -> Ptr {
         let this: Ptr = Ptr::new(e.mem.alloc(0xb0));
-        for reference in avoided {
+        for reference in avoided.iter().rev() {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), *reference);
                 e.call(LIST_PREPEND, &args![field(this, AVOID_LIST), slot]);
@@ -1295,17 +1295,10 @@ mod tests {
         e.call(0x009f_1310, &args![this, 0x11u32]);
         e.call(0x009f_1310, &args![this, 0x22u32]);
         e.call(0x009f_1310, &args![this, 0x11u32]);
-        assert_eq!(avoided(&e, this), vec![0x11, 0x22]);
+        assert_eq!(avoided(&e, this), vec![0x22, 0x11]);
 
         // Dropping the target's reference moves the target to the head.
-        quiet(
-            &mut e,
-            &[
-                LIST_REMOVE_VALUE,
-                SET_TARGET_REFERENCE,
-                SET_LOCATION_REFERENCE,
-            ],
-        );
+        quiet(&mut e, &[SET_TARGET_REFERENCE, SET_LOCATION_REFERENCE]);
         e.register(PACKAGE_TARGET, |_, _| word(0x0c00_0000));
         e.register(GET_TARGET_REFERENCE, |_, _| word(0x22));
         e.register(PACKAGE_LOCATION, |_, _| word(0x0c10_0000));
@@ -1625,7 +1618,7 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x009f_1e80, &args![this]);
         let log = e.call_log.take().unwrap();
-        assert_eq!(avoided(&e, this), vec![0x100, 0x101]);
+        assert_eq!(avoided(&e, this), vec![0x101, 0x100]);
         assert_eq!(e.mem.u32(field(this, REF_FLEE_TO)), 0x102);
         assert_eq!(e.mem.u32(field(this, TELEPORT_DOOR)), 0x103);
         let loaded: Vec<_> = calls(&log, LOAD_DATA_OLD)
@@ -1705,6 +1698,6 @@ mod tests {
         e.call(0x009f_24d0, &args![this, 0x0b00_0000u32]);
         assert_eq!(e.mem.u32(field(this, TELEPORT_DOOR)), 0x50);
         assert_eq!(e.mem.u32(field(this, REF_FLEE_TO)), 0x51);
-        assert_eq!(avoided(&e, this), vec![0x52, 0x53]);
+        assert_eq!(avoided(&e, this), vec![0x53, 0x52]);
     }
 }
