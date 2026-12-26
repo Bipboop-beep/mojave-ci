@@ -52,8 +52,11 @@ fn linear_point<R: Real>(e: &Engine, t: R, key: u32, next: u32) -> [u32; 3] {
 /// The cubic `point + t (tangent + t (a + t b))` of one key, with its point at +4 and its tangent
 /// and coefficients at `tangent`, `a` and `b`, every step stored as a float (the Bezier and TCB
 /// keys).
-fn cubic_point<R: Real>(e: &Engine, t: R, key: u32, tangent: u32, a: u32, b: u32) -> [u32; 3] {
-    let at = |offset: u32, i: u32| ld::<R>(e, key.wrapping_add(offset + 4 * i));
+fn cubic_point(e: &Engine, t: u32, key: u32, tangent: u32, a: u32, b: u32) -> [u32; 3] {
+    // FLD quiets the coefficient and ratio NaNs. Keep the x87 choice when
+    // two NaNs meet, at either precision, including the in-place path.
+    let t = Main24::load(t);
+    let at = |offset: u32, i: u32| ld::<Main24>(e, key.wrapping_add(offset + 4 * i));
     let lane = |i: u32| {
         let bt = round(at(b, i) * t);
         let sum = round(at(a, i) + bt);
@@ -74,12 +77,11 @@ pub(crate) fn interpolate<R: Real>(
     key: u32,
     next: u32,
 ) -> Option<[u32; 3]> {
-    let r = R::load(t);
     Some(match function {
         NO_INTERPOLATION => [0u32, 4, 8].map(|o| e.mem.u32(ZERO_POINT + o)),
-        LINEAR => linear_point(e, r, key, next),
-        BEZIER => cubic_point(e, r, key, 0x1c, 0x28, 0x34),
-        TCB => cubic_point(e, r, key, 0x28, 0x34, 0x40),
+        LINEAR => linear_point(e, R::load(t), key, next),
+        BEZIER => cubic_point(e, t, key, 0x1c, 0x28, 0x34),
+        TCB => cubic_point(e, t, key, 0x28, 0x34, 0x40),
         _ => return None,
     })
 }

@@ -765,6 +765,47 @@ fn anim_keys_pos_functions() {
 }
 
 #[test]
+fn cubic_position_nan_selection() {
+    use anim_keys::pos_keys::{bezier, tcb};
+
+    // GOG 00a27c80 and 00a2af70. The three lanes exercise a signalling
+    // coefficient, a larger negative payload and a tie with opposite signs.
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        for (tangent, interpolate) in [
+            (0x1c, bezier as fn(&mut Engine, f32, Ptr, Ptr, Ptr)),
+            (0x28, tcb),
+        ] {
+            for (ratio, expected) in [
+                (1.5, [0x7fc0_0007, 0xffc0_0008, 0x7fc0_0009]),
+                (
+                    f32::from_bits(0x7fc0_0003),
+                    [0x7fc0_0007, 0xffc0_0008, 0x7fc0_0009],
+                ),
+                (f32::from_bits(0x7f80_0123), [0x7fc0_0123; 3]),
+            ] {
+                let actual = under_word(word, |e| {
+                    let key = e.mem.alloc(0x50);
+                    let out = e.mem.alloc(12);
+                    for (offset, row) in [
+                        (4, [0x7fc0_0001, 0, 0xffc0_0009]),
+                        (tangent, [0, 0xffc0_0008, 0x7fc0_0009]),
+                        (tangent + 12, [0, 0x7fc0_0002, 0]),
+                        (tangent + 24, [0x7f80_0007, 0, 0]),
+                    ] {
+                        for (lane, bits) in (0u32..).zip(row) {
+                            e.mem.set_u32(key + offset + 4 * lane, bits);
+                        }
+                    }
+                    interpolate(e, ratio, Ptr::new(key), Ptr::new(0), Ptr::new(out));
+                    [0, 4, 8].map(|offset| e.mem.u32(out + offset))
+                });
+                assert_eq!(actual, expected, "{word:#06x} tangent={tangent:#x}");
+            }
+        }
+    }
+}
+
+#[test]
 fn anim_keys_rot_functions() {
     for (word, play) in BOTH {
         Diff::new(entry!(0x00a2_86e0, rot_keys::identity(f32, Ptr, Ptr, Ptr)))
