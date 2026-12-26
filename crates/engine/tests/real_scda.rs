@@ -184,7 +184,20 @@ impl Fixture<'_> {
             match self.types.get(&signature).copied() {
                 Some(kind) => {
                     let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        e.call(CREATE_FORM_OF_TYPE, &[kind]).u32()
+                        // TESDataHandler loads placed references and dialogue topics
+                        // through separate constructors outside CreateFormOfType.
+                        match &signature {
+                            b"REFR" | b"ACHR" | b"ACRE" => e.call(0x0056_4480, &[kind, 1]).u32(),
+                            b"DIAL" => {
+                                let block = e.call(0x0040_1000, &[0x48]).u32();
+                                if block == 0 {
+                                    0
+                                } else {
+                                    e.call(0x0061_8580, &[block, 0]).u32()
+                                }
+                            }
+                            _ => e.call(CREATE_FORM_OF_TYPE, &[kind]).u32(),
+                        }
                     }));
                     match made {
                         Ok(0) => {
@@ -233,10 +246,10 @@ impl Fixture<'_> {
         let Some(entry) = self.plugin.get(FormId(id)) else {
             return;
         };
-        if entry.header.kind.0 != *b"REFR" {
+        if !matches!(&entry.header.kind.0, b"REFR" | b"ACHR" | b"ACRE") {
             return;
         }
-        let reference = self.plugin.record(entry).expect("REFR");
+        let reference = self.plugin.record(entry).expect("placed reference");
         let Some(name) = subrecord(&reference, b"NAME") else {
             return;
         };
