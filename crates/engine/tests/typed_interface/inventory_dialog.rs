@@ -2916,7 +2916,7 @@ fn prepare_do_click_ignores_closed_states_and_recent_input(e: &mut Engine, stage
     args![this, 0i32, 0u32].to_vec()
 }
 
-fn prepare_do_click_on_a_challenge_topic_loads_the_challenged_screen(e: &mut Engine) -> Vec<u32> {
+fn clickable_topic(e: &mut Engine) -> (Ptr<DialogMenu>, u32, u32) {
     let (this, topic, _) = screen_engine(e);
     dialog_menu_stub(
         e,
@@ -2934,7 +2934,6 @@ fn prepare_do_click_on_a_challenge_topic_loads_the_challenged_screen(e: &mut Eng
     e.register_double(RADIO, |_, _| 1u32.into_ret());
     e.register_double(CREATE_MESSAGE, |_, a| (a[0] + 1).into_ret());
     let info = e.mem.alloc(0x50);
-    e.mem.set_u8(info + 0x25, 0x80);
     e.mem.set_u32(topic + 0x18, info);
     e.mem.set_u8(topic + 0x25, 1);
     e.set_global(0x011d_8f10, topic);
@@ -2942,6 +2941,12 @@ fn prepare_do_click_on_a_challenge_topic_loads_the_challenged_screen(e: &mut Eng
     e.set_global(0x011d_8f14, response);
     e.set(this, DialogMenu::eDialogState, 2);
     e.set_global(OPEN_MENU, this.addr());
+    (this, topic, info)
+}
+
+fn prepare_do_click_on_a_challenge_topic_loads_the_challenged_screen(e: &mut Engine) -> Vec<u32> {
+    let (this, _, info) = clickable_topic(e);
+    e.mem.set_u8(info + 0x25, 0x80);
     args![this, -1i32, 0x6600u32].to_vec()
 }
 
@@ -3279,7 +3284,36 @@ fn prepare_update_spreads_the_typing_sounds_of_a_prompt_line(e: &mut Engine) -> 
     args![0x5000u32].to_vec()
 }
 
-fn prepare_load_topics_list_builds_one_item_per_topic(e: &mut Engine) -> Vec<u32> {
+const SPEECH: u32 = 0x2b;
+
+fn attach_skill_prompt(e: &mut Engine, info: u32, skill: u32, current: u32, required: f64) {
+    e.register_double(GET_CLAMPED_ACTOR_VALUE, move |_, a| {
+        assert_eq!(a[1], skill);
+        current.into_ret()
+    });
+    e.register_double(CONDITION_VALUE, move |_, _| dialog_menu_st0(required));
+    e.register_double(CONDITIONS, |e, a| e.mem.u32(a[0] + 0x30).into_ret());
+    e.register_double(CONDITION_DATA, |_, a| a[0].into_ret());
+
+    let player = e.mem.alloc(0x100);
+    e.set_global(PLAYER_CHARACTER, player);
+    let prompt = e.mem.alloc(0x20);
+    e.mem.set_u32(info + 0x40, prompt);
+    e.mem.set_u8(prompt + 4, 0x55);
+    let condition = e.mem.alloc(8);
+    e.mem.set_u16(condition, 0xe);
+    e.mem.set_u32(condition + 4, skill);
+    let node = e.mem.alloc(8);
+    e.mem.set_u32(node, condition);
+    e.mem.set_u32(info + 0x30, node);
+}
+
+fn topics_with_skill_prompt(
+    e: &mut Engine,
+    skill: u32,
+    current: u32,
+    required: f64,
+) -> Ptr<DialogMenu> {
     dialog_menu_engine(e);
     dialog_menu_stub(
         e,
@@ -3298,11 +3332,6 @@ fn prepare_load_topics_list_builds_one_item_per_topic(e: &mut Engine) -> Vec<u32
     );
     e.register_double(TEXT_TO_TRAIT, |_, a| (a[0] & 0xfff).into_ret());
     e.register_double(TILE_GET_FLOAT, |_, _| dialog_menu_st0(30.0));
-    e.register_double(GET_CLAMPED_ACTOR_VALUE, |_, _| 40u32.into_ret());
-    e.register_double(CONDITION_VALUE, |_, _| dialog_menu_st0(50.0));
-    e.register_double(CONDITIONS, |e, a| e.mem.u32(a[0] + 0x30).into_ret());
-    e.register_double(CONDITION_DATA, |_, a| a[0].into_ret());
-
     e.register_double(TOPICS_FIRST_TOPIC, |e, _| {
         e.mem.set_u32(0x011d_8f20, 0);
         1u32.into_ret()
@@ -3327,20 +3356,10 @@ fn prepare_load_topics_list_builds_one_item_per_topic(e: &mut Engine) -> Vec<u32
     e.set(this, DialogMenu::pTopicManager, 0x6200);
     e.set_global(CURRENT_VALUE_TRAIT, 0x2d8u32);
     e.map(TIMER & !0xfff, 0x1000);
-    let player = e.mem.alloc(0x100);
-    e.set_global(PLAYER_CHARACTER, player);
     let first = e.mem.alloc(0x30);
     let first_info = e.mem.alloc(0x50);
-    let prompt = e.mem.alloc(0x20);
     e.mem.set_u32(first + 0x18, first_info);
-    e.mem.set_u32(first_info + 0x40, prompt);
-    e.mem.set_u8(prompt + 4, 0x55);
-    let condition = e.mem.alloc(8);
-    e.mem.set_u16(condition, 0xe);
-    e.mem.set_u32(condition + 4, 0x20);
-    let node = e.mem.alloc(8);
-    e.mem.set_u32(node, condition);
-    e.mem.set_u32(first_info + 0x30, node);
+    attach_skill_prompt(e, first_info, skill, current, required);
     e.mem.set_u8(first + 0x25, 1);
     let second = e.mem.alloc(0x30);
     let second_info = e.mem.alloc(0x50);
@@ -3348,7 +3367,7 @@ fn prepare_load_topics_list_builds_one_item_per_topic(e: &mut Engine) -> Vec<u32
     e.mem.set_u32(second, 0x0101_2222);
     e.mem.set_u32(0x011d_8f24, first);
     e.mem.set_u32(0x011d_8f28, second);
-    args![this].to_vec()
+    this
 }
 
 fn prepare_do_idle_does_nothing_while_paused_and_moves_services_on(
@@ -4295,6 +4314,42 @@ fn interaction_list_box_int_add_item() {
     .assert_same();
 }
 
+// DoClick saves and clears the topic byte at +0x25 before checking the skill.
+// Only the below-threshold stat depends on the previous value.
+#[test]
+fn speech_choice_counts_a_failure_once_but_always_counts_success() {
+    use std::{cell::RefCell, rc::Rc};
+
+    for typed in [false, true] {
+        for speech in [29, 30] {
+            let mut e = Engine::new_untyped_for_test();
+            let (menu, topic, info) = clickable_topic(&mut e);
+            attach_skill_prompt(&mut e, info, SPEECH, speech, 30.0);
+            let stats = Rc::new(RefCell::new(Vec::new()));
+            let seen = stats.clone();
+            e.register_double(MISC_STAT_INCREMENT, move |_, a| {
+                seen.borrow_mut().push(a[0]);
+                Ret::default()
+            });
+
+            for click in 1..=2 {
+                e.set(menu, DialogMenu::eDialogState, 2);
+                if typed {
+                    inventory_dialog::dialog_menu_do_click(&mut e, menu, -1, 0x6600);
+                } else {
+                    e.call(0x0076_24f0, &args![menu, -1i32, 0x6600u32]);
+                }
+                assert_eq!(e.mem.u8(topic + 0x25), 0);
+                if speech == 29 {
+                    assert_eq!(*stats.borrow(), [0x1f]);
+                } else {
+                    assert_eq!(*stats.borrow(), [0x0c, 0x0c][..click]);
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn interaction_dialog_menu_do_click() {
     Diff::new(entry!(
@@ -4452,6 +4507,53 @@ fn interaction_computers_menu_animating_text_manager_update() {
     .assert_same();
 }
 
+// Doc Mitchell offers a different Speech line at 30. Check the menu's part:
+// which numbers it formats and whether it marks the choice as below the threshold.
+#[test]
+fn speech_prompt_at_doc_mitchells_threshold() {
+    use std::{cell::RefCell, rc::Rc};
+
+    const BELOW: u32 = 0x0107_2850;
+    const ENOUGH: u32 = 0x0104_700c;
+
+    for (speech, typed) in [(29, false), (30, false), (29, true), (30, true)] {
+        let mut e = Engine::new_untyped_for_test();
+        let menu = topics_with_skill_prompt(&mut e, SPEECH, speech, 30.0);
+        // Give each topic a distinct tile so marking the second one also fails.
+        const FIRST_TILE: u32 = 0x7000;
+        e.register_double(0x0076_4430, |_, a| (FIRST_TILE + a[1]).into_ret());
+        let formats = Rc::new(RefCell::new(Vec::new()));
+        let seen = formats.clone();
+        e.register_double(FORMAT, move |_, a| {
+            match a[2] {
+                BELOW => seen.borrow_mut().push((BELOW, Some(a[4]), a[5])),
+                ENOUGH => seen.borrow_mut().push((ENOUGH, None, a[4])),
+                _ => {}
+            }
+            Ret::default()
+        });
+        let flags = Rc::new(RefCell::new(Vec::new()));
+        let seen = flags.clone();
+        e.register_double(TILE_FLAG_SETTER, move |_, a| {
+            seen.borrow_mut().push((a[0], a[1]));
+            Ret::default()
+        });
+
+        if typed {
+            inventory_dialog::dialog_menu_load_topics_list(&mut e, menu);
+        } else {
+            e.call(0x0076_38b0, &args![menu]);
+        }
+        if speech == 29 {
+            assert_eq!(*formats.borrow(), [(BELOW, Some(29), 30)]);
+            assert_eq!(*flags.borrow(), [(FIRST_TILE, 1)]);
+        } else {
+            assert_eq!(*formats.borrow(), [(ENOUGH, None, 30)]);
+            assert!(flags.borrow().is_empty());
+        }
+    }
+}
+
 #[test]
 fn interaction_dialog_menu_load_topics_list() {
     Diff::new(entry!(
@@ -4462,7 +4564,7 @@ fn interaction_dialog_menu_load_topics_list() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .setup(|e, _| prepare_load_topics_list_builds_one_item_per_topic(e))
+    .setup(|e, _| args![topics_with_skill_prompt(e, 0x20, 40, 50.0)].to_vec())
     .run()
     .assert_same();
 }
