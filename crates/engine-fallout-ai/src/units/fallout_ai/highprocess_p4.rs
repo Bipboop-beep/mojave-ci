@@ -20,7 +20,7 @@ use engine_core::x87::x87_step;
 /// (`00401030`, cdecl).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// Appends the item whose address is passed: `(list, &item)` (`005ae3d0`).
+/// Prepends the item whose address is passed: `(list, &item)` (`005ae3d0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// Removes the first node's item by moving the second node's content into the
 /// head and freeing the second node (`0063f7b0`, `this` is the head node).
@@ -109,7 +109,7 @@ fn detection_state(e: &mut Engine, this: Ptr, actor: u32, which: u32) -> u32 {
     .u32()
 }
 
-/// Appends `item` to `list` (the list function takes the item's address).
+/// Prepends `item` to `list` (the list function takes the item's address).
 fn list_append(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
@@ -117,7 +117,7 @@ fn list_append(e: &mut Engine, list: u32, item: u32) {
     });
 }
 
-/// [`list_append`] with the caller's local `slot` holding the item.
+/// [`list_prepend`] with the caller's local `slot` holding the item.
 fn list_append_at(e: &mut Engine, list: u32, item: u32, slot: u32) {
     e.mem.set_u32(slot, item);
     e.call(LIST_APPEND, &args![list, slot]);
@@ -240,7 +240,7 @@ pub fn high_process_get_who_detects_me(e: &mut Engine, this: Ptr, _unused_0: u32
 
 // Translated from 008f62b0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `HighProcess::InsertIntoDetectionList` (Xbox PDB): builds a
-/// `DetectionState` for `actor` and appends it to the thread list (+0x268;
+/// `DetectionState` for `actor` and prepends it to the thread list (+0x268;
 /// `bEvaluated` is cleared) when `detects_me` is 0, else to the temporary
 /// actors-who-detect-me list (+0x26c). It records the detection level word
 /// (+4), the line-of-sight byte (+0x1e), `iLevel` (+8), `b360view` (+0x1c)
@@ -296,7 +296,7 @@ pub fn high_process_insert_into_detection_list(
 /// Unnamed in the engine map: merges the two detection lists gathered by a
 /// detection pass into the process's lists. Each state of the thread list
 /// (+0x268) is copied (`008d6fc0`) into the `DetectionState` that
-/// `GetDetectionState(actor, 0)` finds, or into a new one appended to
+/// `GetDetectionState(actor, 0)` finds, or into a new one prepended to
 /// `pDetectedActorList` (+0x25c); the thread state is then freed and the list
 /// emptied. If any state was merged, `owner`'s virtual slot `0x428` is called
 /// and, when it returns an object, `008f6630(object, 1)` runs. The temporary
@@ -3058,7 +3058,7 @@ fn buffer_load_form_id_into(e: &mut Engine, buffer: u32, destination: u32) {
     e.call(BUFFER_LOAD_FORM_ID_OV2, &args![buffer, destination]);
 }
 
-/// Reads a counted run of form IDs and appends each to `list` (a node
+/// Reads a counted run of form IDs and prepends each to `list` (a node
 /// address or the pointer the process keeps).
 fn buffer_load_form_id_run(e: &mut Engine, buffer: u32, list: u32, slot: u32) {
     let count = e.call(BUFFER_LOAD_SIZED_VALUE, &args![buffer]).u32();
@@ -3071,7 +3071,7 @@ fn buffer_load_form_id_run(e: &mut Engine, buffer: u32, list: u32, slot: u32) {
 
 /// Reads a counted run of items: for each, an object of `size` bytes is
 /// allocated and built by `constructor` (a null allocation stays null),
-/// loaded by `loader(item, buffer)` and appended to `list`.
+/// loaded by `loader(item, buffer)` and prepended to `list`.
 fn buffer_load_item_run(
     e: &mut Engine,
     buffer: u32,
@@ -6358,7 +6358,7 @@ pub fn high_process_should_run_player_detection(e: &mut Engine, this: Ptr, actor
 
 // Translated from 008ffe50 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `HighProcess::ReactToCombatSituation` (Xbox PDB): decides whether `a`
-/// should join a fight `b` is in, and when it does appends a new
+/// should join a fight `b` is in, and when it does prepends a new
 /// `StartCombatStates` (actor `b`, group from `b`'s slot `0x3f8`, flag byte
 /// +0xd = 1) to `SpectatorList` (+0x28c). Nothing is queued when `a` would
 /// help `b` already (`GetShouldHelp`) or would attack `b`'s target
@@ -6909,7 +6909,7 @@ pub fn high_process_update_followers(e: &mut Engine, _this: Ptr, actor: u32, hou
 /// spell list (`0048d150(base + 0x7c)`) is expanded for `actor`
 /// (`0050c1d0`) and each resulting spell whose type (slot `0x18` of its
 /// +0x18 sub-object) is not 4, and, for type 1, only when `flag` is set,
-/// is appended to a list created on first use and stored at +0x3b4. The
+/// is prepended to a list created on first use and stored at +0x3b4. The
 /// expansion lists are emptied and freed. C++ exception unwinding is not
 /// translated.
 pub fn high_process_get_leveled_spells(e: &mut Engine, this: Ptr, actor: u32, flag: u8) -> Ptr {
