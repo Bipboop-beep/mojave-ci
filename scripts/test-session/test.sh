@@ -48,6 +48,10 @@ printf 'time_s\tframe\tplugin\tcalls\tpieces\twindows_calls\tunknown\tunanswered
 python3 -I "$here/session-summary.py" "$s" > "$t/out"
 has "No complete plugin counts were written."
 printf '1.0\t10\tone.dll\t3\t0\t0\t0\t0\t0\t0\n2.0\t20\tone.dll\t4\t0\t0\t0\t0\t0\t0\n' >> "$s/calls.tsv"
+printf 'total\t20\t(other DLLs)\t5\t0\t0\t0\t1\t0\t0\n' >> "$s/calls.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "Calls from the game into plugins"
+if grep -q "not translated\|could not be loaded" "$t/out"; then fail "a sentence without its number"; fi
 printf '2.0\t20\ttwo.dll\t0\t5\t7\t1\t2\t3\t4\n' >> "$s/calls.tsv"
 python3 -I "$here/session-summary.py" "$s" > "$t/out"
 has "Added the per-second counts"
@@ -83,7 +87,7 @@ if [ ! -r "$s/calls.tsv" ]; then
   has "The plugin counts cannot be read"
   has "F12 reports"
 fi
-rm "$s/calls.tsv"
+rm -f "$s/calls.tsv"
 
 python3 -I "$here/session-replay.py" pack "$s" > "$t/out"
 has "Recording 01: frames 10 to 90."

@@ -76,7 +76,7 @@ def plugin_calls():
         result = "problems: " + ", ".join(problems) if problems else "no problems reported"
         if unknown:
             result += f", {unknown} {'instruction' if unknown == 1 else 'instructions'} not translated"
-        if name == "(other DLLs)":
+        if name == "(other DLLs)" and issues[-1]:
             result += " (a DLL that could not be loaded counts here. See game.log for its name.)"
         out.append(f"  {name}: {calls} {'call' if calls == 1 else 'calls'} from the game, {result}")
     if any(row[1] for row in by_plugin.values()):
