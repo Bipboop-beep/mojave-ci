@@ -308,7 +308,7 @@ pub(crate) const LIST_COUNT: u32 = 0x005a_e380;
 pub(crate) const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 /// `thiscall` on the list head: prepends the item whose *cell address* is
 /// passed.
-pub(crate) const LIST_APPEND: u32 = 0x005a_e3d0;
+pub(crate) const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// Destructor of the list head.
 pub(crate) const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 /// Scalar deleting destructor of a heap list (`this, 1`).
@@ -1170,10 +1170,10 @@ pub(crate) fn player(e: &Engine) -> u32 {
 
 /// Prepends `element` to the list head `list`: `005ae3d0` takes the address of
 /// a cell holding the element (the game's stack local).
-pub(crate) fn list_append(e: &mut Engine, list: Ptr, element: u32) {
+pub(crate) fn list_prepend(e: &mut Engine, list: Ptr, element: u32) {
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), element);
-        e.call(LIST_APPEND, &args![list, cell]);
+        e.call(LIST_PREPEND, &args![list, cell]);
     });
 }
 
@@ -1426,14 +1426,14 @@ pub fn fn_005b4e90(e: &mut Engine, a: ScriptArgs) -> bool {
             }
         }
         if item != 0 {
-            list_append(e, list, item);
+            list_prepend(e, list, item);
         } else if form_type(e, form) == 0x55 {
             let mut node = e.call(FORM_LIST_ITEMS, &args![form]).u32();
             while node != 0 && !list_is_empty(e, node) {
                 let element = node_item(e, node);
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
                 if e.vcall(element, 0xe4, &args![]).bool() {
-                    list_append(e, list, element);
+                    list_prepend(e, list, element);
                 }
             }
         }
@@ -6473,7 +6473,7 @@ mod tests {
             e.mem.set_u32(a[0] + 4, 0);
             Ret::default()
         });
-        e.register(LIST_APPEND, |e, a| {
+        e.register(LIST_PREPEND, |e, a| {
             let item = e.mem.u32(a[1]);
             if item != 0 {
                 let head = a[0];
