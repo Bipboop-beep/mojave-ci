@@ -14993,6 +14993,36 @@ mod tests {
     }
 
     #[test]
+    fn load_keeps_the_first_master_selected_when_the_second_is_missing() {
+        // An unselected master, its child and a later selected file.
+        let mut l = loader_setup(&[1, 4, 4]);
+        let (master, child) = (l.files[0], l.files[1]);
+        l.e.register_double(FILE_INDEX_COUNT, |_, _| ret(3));
+        l.e.register_double(FILE_GET_INDEX_FILE, move |_, a| {
+            ret(if a[1] == 1 { master } else { 0 })
+        });
+        l.e.register_double(FILE_GET_MASTER_NAME, |_, _| ret(0x7000));
+        start_log(&mut l.e);
+        assert!(!load(&mut l, 0));
+
+        let e = &mut l.e;
+        assert_eq!(calls(e, FILE_SET_FLAG_BIT_2), vec![vec![master, 1]]);
+        assert_eq!(e.mem.u32(master + 0x3e8), 5);
+        assert_eq!(
+            calls(e, FILE_GET_INDEX_FILE),
+            vec![vec![child, 1], vec![child, 2]]
+        );
+        assert_eq!(
+            calls(e, FILE_GET_MASTER_NAME),
+            vec![vec![child, 2], vec![child, 2]]
+        );
+        assert_eq!(calls(e, FILE_OPEN_HEADER), vec![vec![child]]);
+        assert!(calls(e, FILE_OPEN).is_empty());
+        assert!(!e.get(l.this, TESDataHandler::bSaveLoad));
+        assert_eq!(calls(e, SCOPE_LEAVE).len(), 1);
+    }
+
+    #[test]
     fn load_selects_the_masters_of_a_selected_file() {
         let mut l = loader_setup(&[4]);
         let master = file_named(&mut l.e, "Master.esm");
