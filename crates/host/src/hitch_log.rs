@@ -1669,6 +1669,226 @@ mod tests {
         }
     }
 
+    /// Every counter with a number of its own: a swapped label, order, unit or counter changes this line.
+    #[test]
+    fn a_line_with_every_counter_names_each_once_in_order() {
+        use engine_platform::stream_hitch::{Call, Count as S};
+        let mut f = frame();
+        for (i, n) in f.game.iter_mut().enumerate() {
+            *n = (i as u64 + 101) * 1_000_003;
+        }
+        for (i, n) in f.stream.iter_mut().enumerate() {
+            *n = (i as u64 + 301) * 1_000_003;
+        }
+        f.stream[S::RenderBusyNs as usize] = 9_000_000_000;
+        f.longest_wait = (77_000_000, WaitKind::Reply, 0x0040_1000);
+        f.largest_read = (3 << 20, "Update.bsa".into());
+        f.longest_task = (55_000_000, 0x0101_6a4c);
+        f.longest_calls = [
+            Some((Call::Poll, 12_000_000)),
+            Some((Call::Submit, 11_000_000)),
+        ];
+        f.hibernating = 42;
+        assert_eq!(
+            f.line(),
+            "hitch: 64.0 ms big (typical 11.9) frame 15431 at 312.4 s, GoodspringsWorld? WastelandNV \
+             (0x000da726) grid (-19, 1); stages ms: update 40.1, before draw 0.2, culling and set-up 3.1, world \
+             draw 6.0, after world 1.2, present 2.3, after present 11.0, frame tail 0.0, host between frames \
+             0.0, unmeasured 0.1; work: 101000303 files opened on main, 98.2 MB read on main in 105.0 ms, \
+             largest read 3.0 MB of Update.bsa, 102000306 files opened by other threads, 99.2 MB read by other \
+             threads, main waited for other threads 113.0 ms (114000342x), for locks they held 111.0 ms \
+             (112000336x), for the kernel lock 107.0 ms (108000324x), for the device lock 109.0 ms \
+             (110000330x), slept 115.0 ms (116000348x), longest wait 77.0 ms (for a render-thread reply at \
+             00401000), waited in Present 301.0 ms, the render thread waited 310.0 ms for the window's frame, \
+             309.0 for the queue thread (whose present call took 311.0), the render thread on the game's \
+             commands 9000.0 ms (its own work 6127.0, submits 319.0, uploads 320.0, resources made 321.0, polls \
+             322.0, GPU waits 323.0, waits for its other threads 324.0, encoders finished 325.0), idle work \
+             317.0 ms, waiting for the drawing side 318.0 ms, the queue thread on its jobs 326.0 ms (submits \
+             327.0, uploads 328.0, resources made 329.0, polls 330.0, GPU waits 331.0, waits for its other \
+             threads 332.0, encoders finished 333.0), the longest call a poll on the render thread 12.0 ms, a \
+             submit on the queue thread 11.0 ms, for render-thread replies 302.0 ms (303000909x), for room in \
+             the render queue 304.0 ms, 305000915 pipelines made (306.0 ms), 307000921 shader modules made \
+             (308.0 ms), 312000936 sun-shadow caster pipelines made (313.0 ms), 314000942 sun-shadow caster \
+             pipelines made on threads of their own (315.0 ms), main's memory blocks 121,000,363 allocated, \
+             122,000,366 freed, main in the heap 166.0 ms, other threads' 123,000,369 allocated, 124,000,372 \
+             freed, 125000375 textures created, 126000378 surfaces created, 127000381 buffers created, \
+             128000384 shaders created, 123.0 MB uploaded to textures, 124.0 MB uploaded to buffers, 131000393 \
+             sound buffers made (125.9 MB), 133000399 sounds opened for decoding, 134000402 cells attached, \
+             135000405 cells detached, 136000408 cells unloaded, finished 142000426 background loads on main in \
+             141.0 ms (the longest 55.0 ms, type 01016a4c), the model loader's drain 147.0 ms, the model \
+             loader's walk 148.0 ms, grid update 146.0 ms, grid shift parts ms: cancel 149.0, textures 150.0, \
+             shift 151.0, Havok 152.0, load 153.0, terrain 154.0, grid load parts ms: cells 159.0, Havok drop \
+             160.0, pass 161.0, references 162.0, 3D update 163.0, grid cell parts ms: cell find 155.0, land \
+             157.0, water 158.0, 156000468 grid cells made, 164000492 queued Havok bodies added on main in \
+             165.0 ms, cell attach 143.0 ms, cell detach 144.0 ms, cell unload 145.0 ms, memory handed back at \
+             the frame's end 137.0 ms, 169000507 references given their 3D, the physics update 170.0 ms \
+             (171000513 steps), 172000516 Havok reference changes on main took the global lock (waited 173.0 \
+             ms), main waited 174.0 ms for the Havok world lock, scripts 175.0 ms (176000528 runs), interface \
+             tiles 167000501 made, 168000504 destroyed, 42 hibernating, a save, a load, 140000420 scripts \
+             compiled; likely cause: saved the game; loaded a game; waited 907 ms for the render thread (it \
+             waited for the queue thread 324 ms, the GPU 323 ms, the drawing side 318 ms, the window's next \
+             frame 310 ms, the queue thread's last frame 309 ms; busy with the game's commands 6127 ms, \
+             encoders finished 325 ms, polls 322 ms, resources made 321 ms, uploads 320 ms, submits 319 ms, \
+             idle work 317 ms; the longest call: a poll on the render thread 12.0 ms, a submit on the queue \
+             thread 11.0 ms); made 305000915 pipelines, 312000936 sun-shadow caster pipelines and 307000921 \
+             shader modules (927 ms); attached 134000402 and detached 135000405 cells"
+        );
+    }
+
+    /// The limits of the cause: work counts from a quarter of the frame's excess or from 5 ms, the two largest are
+    /// said, and the longest stage is added while less than half of the excess is explained.
+    #[test]
+    fn the_cause_keeps_its_limits() {
+        let cause = |ms: f64, work: &[(Count, u64)]| {
+            let mut f = frame();
+            f.ms = ms;
+            f.typical = 10.0;
+            f.stages = Some([ms, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+            for &(count, n) in work {
+                f.game[count as usize] = n;
+            }
+            f.cause()
+        };
+        // 8 ms too long: 2 ms are a quarter.
+        assert_eq!(
+            cause(18.0, &[(Count::ScriptNsMain, 2_000_000)]),
+            "2 ms running scripts; the update took 18 ms"
+        );
+        assert_eq!(
+            cause(18.0, &[(Count::ScriptNsMain, 1_900_000)]),
+            "the update took 18 ms with no one-off work counted"
+        );
+        // 40 ms too long: 5 ms are named although a quarter is 10, and 20 ms explain enough.
+        assert_eq!(
+            cause(50.0, &[(Count::ScriptNsMain, 5_000_000)]),
+            "5 ms running scripts; the update took 50 ms"
+        );
+        assert_eq!(
+            cause(50.0, &[(Count::ScriptNsMain, 4_900_000)]),
+            "the update took 50 ms with no one-off work counted"
+        );
+        assert_eq!(
+            cause(50.0, &[(Count::ScriptNsMain, 20_000_000)]),
+            "20 ms running scripts"
+        );
+        assert_eq!(
+            cause(50.0, &[(Count::ScriptNsMain, 19_000_000)]),
+            "19 ms running scripts; the update took 50 ms"
+        );
+        assert_eq!(
+            cause(
+                50.0,
+                &[
+                    (Count::ScriptNsMain, 11_000_000),
+                    (Count::HavokNsMain, 13_000_000),
+                    (Count::CellAttachNs, 12_000_000),
+                ]
+            ),
+            "13 ms in the physics update; 12 ms attaching cells"
+        );
+        // Memory blocks count from 2,000, at 0.4 us each, or from 5 ms measured in the heap.
+        assert_eq!(
+            cause(12.0, &[(Count::FreesMain, 2_000)]),
+            "freed 2,000 memory blocks; the update took 12 ms"
+        );
+        assert_eq!(
+            cause(12.0, &[(Count::FreesMain, 1_999)]),
+            "the update took 12 ms with no one-off work counted"
+        );
+        assert_eq!(
+            cause(
+                12.0,
+                &[(Count::FreesMain, 1), (Count::HeapNsMain, 5_000_000)]
+            ),
+            "freed 1 memory blocks (5 ms in the heap)"
+        );
+    }
+
+    /// The limits in the line: 0.1 ms for a time in the work list, 2 ms for a split, 1 MB for the size's unit.
+    #[test]
+    fn the_line_keeps_its_limits() {
+        let mut f = frame();
+        f.game[Count::SleepNs as usize] = 99_999;
+        assert!(!f.line().contains("slept"), "{}", f.line());
+        f.game[Count::SleepNs as usize] = 100_000;
+        assert!(
+            f.line().contains("; work: slept 0.1 ms (0x);"),
+            "{}",
+            f.line()
+        );
+        f.tail = Some(engine_core::stage_time::Tail::default());
+        f.host_gap = Some(engine_core::stage_time::HostGap::default());
+        f.stages = Some([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 2.0]);
+        let l = f.line();
+        assert!(
+            l.contains("; frame tail parts ms: ; host between frames parts ms: ;"),
+            "{l}"
+        );
+        assert_eq!(bytes(1), "1 KB");
+        assert_eq!(bytes((1 << 20) - 1), "1024 KB");
+        assert_eq!(bytes(1 << 20), "1.0 MB");
+        assert_eq!(thousands(1_000), "1,000");
+    }
+
+    /// Each stage comes from its own columns, in the order the line names them.
+    #[test]
+    fn every_stage_has_its_own_columns() {
+        let v: Vec<(f64, u64)> = (0..engine_core::stage_time::COLUMNS)
+            .map(|i| (f64::from(1u32 << (i % 20)) * 1000.0, 1))
+            .collect();
+        assert_eq!(
+            stages_of(&v),
+            [1.0, 2.0, 8.0, 16.0, 96.0, 128.0, 768.0, 8192.0, 16384.0]
+        );
+        assert_eq!(stages_of(&[]), [0.0; 9]);
+    }
+
+    #[test]
+    fn waits_messages_and_holders_have_their_words() {
+        use WaitKind::*;
+        assert_eq!(
+            [None, KernelLock, DeviceLock, Section, Object, Sleep, Present, Reply, QueueFull]
+                .map(wait_words),
+            [
+                "nothing",
+                "the kernel lock",
+                "the device lock",
+                "a lock another game thread held",
+                "another game thread",
+                "a sleep",
+                "Present",
+                "a render-thread reply",
+                "room in the render queue",
+            ]
+        );
+        assert_eq!(
+            [0x0006, 0x0012, 0x0200, 0x0401].map(message_name),
+            ["WM_ACTIVATE", "WM_QUIT", "WM_MOUSEMOVE", "message 0x0401"]
+        );
+        let holder = |cpu_ns, render_wait| {
+            holder_words(&engine_core::hitch::LockHolder {
+                thread: 4,
+                call: 0x00fd_f080,
+                wait_ns: 2_000_000,
+                measured_ns: 1_000_000,
+                cpu_ns: Some(cpu_ns),
+                render_wait,
+                ..Default::default()
+            })
+        };
+        // Half of the time on the processor is working.
+        assert_eq!(
+            holder(500_000, 2),
+            "game thread 4 in the platform call at 00fdf080, main waited 2.0 ms; it ran 0.5 of the last 1.0 ms \
+             waited (working under the lock); it was waiting in Present for the frames in flight"
+        );
+        assert_eq!(
+            holder(499_999, 3),
+            "game thread 4 in the platform call at 00fdf080, main waited 2.0 ms; it ran 0.5 of the last 1.0 ms \
+             waited (mostly off the processor); it was waiting for room in the render queue"
+        );
+    }
+
     /// The background-load and cell timers are written in the work list with the longest task's type.
     #[test]
     fn the_load_finish_and_cell_timers_are_written() {
