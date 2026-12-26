@@ -515,7 +515,6 @@ pub fn apply_choices(fallout_ini: &str, settings: Option<&Settings>) -> (String,
         }
         let value = match variable {
             "NV_PRESET" => line("Preset").and(switch(variable)),
-            "NV_FRAME_LIMIT" => line("FrameLimit").and(switch(variable)),
             "NV_MENU_FRAME_LIMIT" => line("MenuFrameLimit").and(switch(variable)),
             "NV_BORDERLESS" => settings
                 .borderless()
@@ -652,7 +651,7 @@ pub fn switches(
                     })
                     .map_or(default.to_string(), str::to_ascii_lowercase),
             ),
-            "iFrameLimit" | "iMenuFrameLimit" => Some(
+            "iMenuFrameLimit" => Some(
                 value
                     .filter(|v| v.parse::<u32>().is_ok())
                     .unwrap_or(default)
@@ -813,7 +812,7 @@ mod tests {
     #[test]
     fn a_file_with_some_of_the_sections_gets_the_rest() {
         // One hand-made section at the end of the file, one key in it.
-        let hand = format!("{MADE_UP}\r\n[mojave-ci Display]\r\niFrameLimit=60\r\n");
+        let hand = format!("{MADE_UP}\r\n[mojave-ci Display]\r\niMenuFrameLimit=60\r\n");
         let seeded = with_sections(&hand).unwrap();
         assert!(!seeded.fresh);
         let out = &seeded.text;
@@ -830,10 +829,9 @@ mod tests {
         // The section's own missing keys under it, each with its note, then the other sections
         // as the block has them, an empty line before each.
         let display_rest = format!(
-            "{}{}{}{}{}{}{}{}{}{}",
+            "{}{}{}{}{}{}{}{}{}",
             with_note("bBorderless"),
             with_note("sRenderer"),
-            with_note("iMenuFrameLimit"),
             with_note("bShowFrameRate"),
             with_note("bAmbientOcclusion"),
             with_note("fAmbientOcclusionStrength"),
@@ -844,24 +842,28 @@ mod tests {
         );
         assert!(
             display_rest.starts_with("; 1 = the game's window")
-                && display_rest.contains("\r\n; Most frames a second in menus")
+                && display_rest.contains("\r\n; 1 = the frame rate shown")
         );
         let general = &block[block.find("[mojave-ci General]").unwrap()
             ..block.find("[mojave-ci Display]").unwrap()];
         let threads_on = &block[block.find("[mojave-ci Threads]").unwrap()..];
         assert_eq!(rest, format!("{display_rest}\r\n{general}{threads_on}"));
         let mut keys = seeded.added.clone();
-        keys.push("iFrameLimit");
+        keys.push("iMenuFrameLimit");
         keys.sort_unstable();
         let mut all = all_keys();
         all.sort_unstable();
         assert_eq!(keys, all, "each key of the block once");
         assert_eq!(
-            ini_value(out, "mojave-ci Display", "iFrameLimit"),
+            ini_value(out, "mojave-ci Display", "iMenuFrameLimit"),
             Some("60")
         );
         for (section, key, _, default) in rows().filter(|r| r.0 != FIXES_SECTION) {
-            let want = if key == "iFrameLimit" { "60" } else { default };
+            let want = if key == "iMenuFrameLimit" {
+                "60"
+            } else {
+                default
+            };
             assert_eq!(ini_value(out, section, key), Some(want), "{key}");
         }
         assert_eq!(
@@ -906,17 +908,20 @@ mod tests {
     /// added twice, a key is set where it stands, and the game's reader reads what was written.
     #[test]
     fn a_lone_cr_file_with_our_sections() {
-        let cr = "[General]\rx=1\r[mojave-ci Display]\riFrameLimit=60\r";
+        let cr = "[General]\rx=1\r[mojave-ci Display]\riMenuFrameLimit=60\r";
         assert!(has_sections(cr));
-        assert!(has_key(cr, "mojave-ci Display", "iFrameLimit"));
+        assert!(has_key(cr, "mojave-ci Display", "iMenuFrameLimit"));
         let seeded = with_sections(cr).unwrap();
         assert!(!seeded.fresh);
-        assert!(!seeded.added.contains(&"iFrameLimit"), "not added twice");
+        assert!(
+            !seeded.added.contains(&"iMenuFrameLimit"),
+            "not added twice"
+        );
         let out = &seeded.text;
         assert!(out.starts_with(cr), "what was there stays first");
-        assert_eq!(out.matches("iFrameLimit=").count(), 1);
+        assert_eq!(out.matches("iMenuFrameLimit=").count(), 1);
         assert_eq!(
-            ini_value(out, "mojave-ci Display", "iFrameLimit"),
+            ini_value(out, "mojave-ci Display", "iMenuFrameLimit"),
             Some("60")
         );
         assert_eq!(
@@ -924,15 +929,15 @@ mod tests {
             *out,
             "nothing more to add"
         );
-        let set = set_key(cr, "mojave-ci Display", "iFrameLimit", "144");
+        let set = set_key(cr, "mojave-ci Display", "iMenuFrameLimit", "144");
         assert_eq!(
             set,
-            "[General]\rx=1\r[mojave-ci Display]\riFrameLimit=144\r"
+            "[General]\rx=1\r[mojave-ci Display]\riMenuFrameLimit=144\r"
         );
         let added = set_key(cr, "mojave-ci Display", "bBorderless", "0");
         assert_eq!(
             added,
-            "[General]\rx=1\r[mojave-ci Display]\rbBorderless=0\r\niFrameLimit=60\r"
+            "[General]\rx=1\r[mojave-ci Display]\rbBorderless=0\r\niMenuFrameLimit=60\r"
         );
         assert_eq!(
             ini_value(&added, "mojave-ci Display", "bBorderless"),
@@ -1101,7 +1106,11 @@ mod tests {
         let get = |s: &str, k: &str| ini_value(&out, s, k);
         assert_eq!(get("mojave-ci General", "sPreset"), Some("vanilla"));
         assert_eq!(get("mojave-ci Display", "bBorderless"), Some("1"));
-        assert_eq!(get("mojave-ci Display", "iFrameLimit"), Some("90"));
+        assert_eq!(
+            get("mojave-ci Display", "iFrameLimit"),
+            None,
+            "gone: not written"
+        );
         assert_eq!(get("mojave-ci Display", "iMenuFrameLimit"), Some("120"));
         assert_eq!(get("mojave-ci Threads", "bSteppedThreads"), Some("1"));
         assert_eq!(get("mojave-ci Threads", "bRenderThread"), Some("0"));
@@ -1126,8 +1135,11 @@ mod tests {
             ini_value(&fresh, "mojave-ci Display", "bBorderless"),
             Some("1")
         );
-        let (out, _) = apply_choices(&fresh, Some(&Settings::parse("FrameLimit=90\n")));
-        assert_eq!(out, fresh.replace("iFrameLimit=0", "iFrameLimit=90"));
+        let (out, _) = apply_choices(&fresh, Some(&Settings::parse("MenuFrameLimit=90\n")));
+        assert_eq!(
+            out,
+            fresh.replace("iMenuFrameLimit=120", "iMenuFrameLimit=90")
+        );
         let (out, _) = apply_choices(&fresh, Some(&Settings::parse("Borderless=0\n")));
         assert_eq!(out, fresh.replace("bBorderless=1", "bBorderless=0"));
         assert_ne!(out, fresh);
@@ -1188,7 +1200,8 @@ mod tests {
     }
 
     /// While a settings.ini exists it wins, line by line, over a file that already has the
-    /// sections: the rule the Settings screen follows too. What it does not name stays the file's.
+    /// sections: the rule the Settings screen follows too. What it does not name stays the file's,
+    /// and so does the frame limit in play, which is gone: neither file's old value moves.
     #[test]
     fn settings_ini_wins_over_a_file_that_has_the_sections() {
         let had = "[mojave-ci General]\r\nsPreset=fixes\r\n[mojave-ci Display]\r\nbBorderless=0\r\niFrameLimit=30\r\niMenuFrameLimit=45\r\n[mojave-ci Threads]\r\nbSteppedThreads=1\r\n";
@@ -1197,12 +1210,12 @@ mod tests {
         let (out, _) = apply_choices(had, Some(&settings));
         assert_eq!(
             out,
-            "[mojave-ci General]\r\nsPreset=vanilla\r\n[mojave-ci Display]\r\nbBorderless=1\r\niFrameLimit=90\r\niMenuFrameLimit=45\r\n[mojave-ci Threads]\r\nbRenderThread=0\r\nbSteppedThreads=1\r\n"
+            "[mojave-ci General]\r\nsPreset=vanilla\r\n[mojave-ci Display]\r\nbBorderless=1\r\niFrameLimit=30\r\niMenuFrameLimit=45\r\n[mojave-ci Threads]\r\nbRenderThread=0\r\nbSteppedThreads=1\r\n"
         );
         // No Borderless line: the player's 0 stays; with no settings.ini at all nothing changes,
         // an empty key included (the game reads it as its default).
-        let (out, _) = apply_choices(had, Some(&Settings::parse("FrameLimit=90\n")));
-        assert_eq!(out, had.replace("iFrameLimit=30", "iFrameLimit=90"));
+        let (out, _) = apply_choices(had, Some(&Settings::parse("MenuFrameLimit=90\n")));
+        assert_eq!(out, had.replace("iMenuFrameLimit=45", "iMenuFrameLimit=90"));
         assert_eq!(apply_choices(had, None).0, had);
         let empty = "[mojave-ci Display]\r\nbBorderless=\r\n";
         assert_eq!(apply_choices(empty, None).0, empty);
@@ -1221,7 +1234,7 @@ mod tests {
         for no_choice in [
             "",
             "[General]\r\nx=1\r\n",
-            "[mojave-ci Display]\r\niFrameLimit=60\r\n",
+            "[mojave-ci Display]\r\niMenuFrameLimit=60\r\n",
             "[mojave-ci Display]\r\n;bBorderless=0\r\n",
             "[mojave-ci Display]\r\nbBorderless=\r\n",
             "[mojave-ci Display]\r\nbBorderless=yes\r\n",
@@ -1235,7 +1248,7 @@ mod tests {
             "borderless is the default (the maintainer, 2026-11-09)"
         );
         // A key the player commented out is theirs: left as it is, every byte.
-        let off = "[mojave-ci Display]\r\n;bBorderless=0\r\niFrameLimit=60\r\n";
+        let off = "[mojave-ci Display]\r\n;bBorderless=0\r\niMenuFrameLimit=60\r\n";
         assert_eq!(apply_choices(off, None).0, off);
         let seeded = with_sections(off).unwrap();
         assert!(!seeded.added.contains(&"bBorderless"));
@@ -1252,7 +1265,7 @@ mod tests {
         };
         let wide = "\u{ff}\u{fe}[\0G\0e\0n\0e\0r\0a\0l\0]\0";
         let settings = Settings::parse(
-            "Borderless=0\nPreset=vanilla\nFrameLimit=60\nNV_THREADS=stepped\nNV_HALF_LOADED_MOVE=0\n",
+            "Borderless=0\nPreset=vanilla\nMenuFrameLimit=60\nNV_THREADS=stepped\nNV_HALF_LOADED_MOVE=0\n",
         );
         for text in [wide, "", "[General]\r\nx=1\r\n"] {
             let play = switches(text, Some(&settings), |name| name == "NV_PRESET");
@@ -1264,8 +1277,7 @@ mod tests {
                     ("NV_PRESET", "vanilla"),
                     ("NV_BORDERLESS", "0"),
                     ("NV_D3D9", "wgpu"),
-                    ("NV_FRAME_LIMIT", "60"),
-                    ("NV_MENU_FRAME_LIMIT", "120"),
+                    ("NV_MENU_FRAME_LIMIT", "60"),
                     ("NV_SHOW_FPS", "0"),
                     ("NV_AO", "0"),
                     ("NV_AO_STRENGTH", "0.7"),
@@ -1288,7 +1300,6 @@ mod tests {
                 ("NV_PRESET", "fixes"),
                 ("NV_BORDERLESS", "1"),
                 ("NV_D3D9", "wgpu"),
-                ("NV_FRAME_LIMIT", "0"),
                 ("NV_MENU_FRAME_LIMIT", "120"),
                 ("NV_SHOW_FPS", "0"),
                 ("NV_AO", "0"),
@@ -1379,12 +1390,11 @@ mod tests {
     /// passes the file's choices on and leaves what was set before as it is.
     #[test]
     fn the_games_variables_follow_the_file_only_in_a_test() {
-        let ini = "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Display]\nbBorderless=0\niFrameLimit=90\niMenuFrameLimit=bad\nfAmbientOcclusionStrength=0.9\n[mojave-ci Threads]\nbSteppedThreads=1\n[mojave-ci Fixes]\n;bHalfLoadedMove=1\nbScriptsAfterAITasks=0\nbTopicIndex=2\n";
+        let ini = "[mojave-ci General]\nsPreset=vanilla\n[mojave-ci Display]\nbBorderless=0\niFrameLimit=30\niMenuFrameLimit=90\nbShowFrameRate=bad\nfAmbientOcclusionStrength=0.9\n[mojave-ci Threads]\nbSteppedThreads=1\n[mojave-ci Fixes]\n;bHalfLoadedMove=1\nbScriptsAfterAITasks=0\nbTopicIndex=2\n";
         let fourteen = [
             "NV_PRESET",
             "NV_BORDERLESS",
             "NV_D3D9",
-            "NV_FRAME_LIMIT",
             "NV_MENU_FRAME_LIMIT",
             "NV_SHOW_FPS",
             "NV_AO",
@@ -1428,8 +1438,7 @@ mod tests {
                 ("NV_PRESET", "vanilla"),
                 ("NV_BORDERLESS", "0"),
                 ("NV_D3D9", "wgpu"),
-                ("NV_FRAME_LIMIT", "90"),
-                ("NV_MENU_FRAME_LIMIT", "120"),
+                ("NV_MENU_FRAME_LIMIT", "90"),
                 ("NV_SHOW_FPS", "0"),
                 ("NV_AO", "0"),
                 ("NV_AO_STRENGTH", "0.9"),
@@ -1443,15 +1452,16 @@ mod tests {
                 ("NV_SCRIPTS_AFTER_AI_TASKS", "0"),
             ])
         );
-        // A file that says nothing: a play run's values, so the test plays like the player's game.
-        let plain = switches("[General]\nx=1\n", None, |name| name == "NV_SHOT");
+        // A file that says nothing usable: a play run's values, so the test plays like the
+        // player's game.
+        let nothing = "[General]\nx=1\n[mojave-ci Display]\niMenuFrameLimit=bad\n";
+        let plain = switches(nothing, None, |name| name == "NV_SHOT");
         assert_eq!(
             plain.passed,
             pairs(&[
                 ("NV_PRESET", "fixes"),
                 ("NV_BORDERLESS", "1"),
                 ("NV_D3D9", "wgpu"),
-                ("NV_FRAME_LIMIT", "0"),
                 ("NV_MENU_FRAME_LIMIT", "120"),
                 ("NV_SHOW_FPS", "0"),
                 ("NV_AO", "0"),
@@ -1482,8 +1492,7 @@ mod tests {
             pairs(&[
                 ("NV_BORDERLESS", "0"),
                 ("NV_D3D9", "wgpu"),
-                ("NV_FRAME_LIMIT", "90"),
-                ("NV_MENU_FRAME_LIMIT", "120"),
+                ("NV_MENU_FRAME_LIMIT", "90"),
                 ("NV_SHOW_FPS", "0"),
                 ("NV_AO", "0"),
                 ("NV_AO_STRENGTH", "0.9"),

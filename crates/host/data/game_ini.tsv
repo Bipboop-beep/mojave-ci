@@ -8,8 +8,7 @@
 mojave-ci General	sPreset	NV_PRESET	fixes	fixes = MCI's fixes on (recommended); vanilla = exactly the original game's behaviour.
 mojave-ci Display	bBorderless	NV_BORDERLESS	1	1 = the game's window has no frame and fills the screen (the default); 0 = the window as the game makes it.
 mojave-ci Display	sRenderer	NV_D3D9	vulkan	vulkan = the game drawn on Vulkan (the default; Direct3D 12 on a graphics card without Vulkan); d3d9 = drawn by Direct3D 9, as the original draws it (the fallback).
-mojave-ci Display	iFrameLimit	NV_FRAME_LIMIT	0	Most frames a second in play, with the fixes' uncapped frame rate; 0 = no limit.
-mojave-ci Display	iMenuFrameLimit	NV_MENU_FRAME_LIMIT	120	Most frames a second in menus (main menu, Pip-Boy, dialogue, inventory, pause); 0 = no limit of their own.
+mojave-ci Display	iMenuFrameLimit	NV_MENU_FRAME_LIMIT	120	Frames a second at which the text in the launcher's own screens types (the launcher only: the game's menus and the game itself are not limited by it); 0 = as at 120.
 mojave-ci Display	bShowFrameRate	NV_SHOW_FPS	0	1 = the frame rate shown in the top-right corner from the start; 0 = hidden until F11 (the default). F11 in the game shows or hides it (Vulkan only; F11 is then the counter's and cannot be bound in the game or by mods).
 mojave-ci Display	bAmbientOcclusion	NV_AO	0	1 = new lighting: ambient occlusion, a soft shade in corners, creases and where things meet the ground (Vulkan only; costs a little speed); 0 = the original's lighting (the default). This is how a game starts: Shift+F11 in the game switches the new lighting while playing (both parts, the sun shadows alone, this alone, neither).
 mojave-ci Display	fAmbientOcclusionStrength	NV_AO_STRENGTH	0.7	How strong the ambient occlusion's shade is, from 0.1 (faint) to 1.0 (all of it); 0.7 is the default. Used whenever the ambient occlusion is on (bAmbientOcclusion=1, or switched on in the game with Shift+F11).

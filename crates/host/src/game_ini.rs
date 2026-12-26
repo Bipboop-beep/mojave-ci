@@ -76,7 +76,6 @@ pub struct Keys {
     pub preset: Option<Preset>,
     pub borderless: Option<bool>,
     pub renderer: Option<Renderer>,
-    pub frame_limit: Option<u32>,
     pub menu_frame_limit: Option<u32>,
     /// `bShowFrameRate`: the frame-rate counter shown from the start (`d3d9_wgpu::frame_rate`).
     pub show_frame_rate: Option<bool>,
@@ -127,10 +126,6 @@ impl Keys {
                 "sRenderer" => {
                     keys.renderer = Renderer::parse(raw);
                     keys.renderer.is_some()
-                }
-                "iFrameLimit" => {
-                    keys.frame_limit = raw.parse().ok();
-                    keys.frame_limit.is_some()
                 }
                 "iMenuFrameLimit" => {
                     keys.menu_frame_limit = raw.parse().ok();
@@ -358,7 +353,6 @@ mod tests {
                 "sPreset",
                 "bBorderless",
                 "sRenderer",
-                "iFrameLimit",
                 "iMenuFrameLimit",
                 "bShowFrameRate",
                 "bAmbientOcclusion",
@@ -382,7 +376,6 @@ mod tests {
         assert_eq!(keys.preset, Some(Preset::Fixes));
         assert_eq!(keys.borderless, Some(crate::fixes::PLAY_BORDERLESS));
         assert_eq!(keys.renderer, Some(crate::fixes::PLAY_RENDERER));
-        assert_eq!(keys.frame_limit, Some(0));
         assert_eq!(
             keys.menu_frame_limit,
             Some(crate::fixes::DEFAULT_MENU_FRAME_LIMIT)
@@ -475,10 +468,10 @@ mod tests {
     #[test]
     fn values_are_found_as_the_games_reader_finds_them() {
         let text =
-            "[mojave-ci Display]\n;iFrameLimit=30\n  IFRAMELIMIT = \"60\" \niFrameLimit=90\n\
-                    [General]\niFrameLimit=10\n[ MOJAVE-CI display ]\nbBorderless=1\n";
+            "[mojave-ci Display]\n;iMenuFrameLimit=30\n  IMENUFRAMELIMIT = \"60\" \niMenuFrameLimit=90\n\
+                    [General]\niMenuFrameLimit=10\n[ MOJAVE-CI display ]\nbBorderless=1\n";
         assert_eq!(
-            value(text, "mojave-ci Display", "iFrameLimit").as_deref(),
+            value(text, "mojave-ci Display", "iMenuFrameLimit").as_deref(),
             Some("60")
         );
         // Only the first section of a name counts (Windows, measured 2026-11-09): the key in the
@@ -487,13 +480,16 @@ mod tests {
             value(text, "mojave-ci Display", "bBorderless").as_deref(),
             None
         );
-        assert_eq!(value(text, "General", "iFrameLimit").as_deref(), Some("10"));
         assert_eq!(
-            value(text, "mojave-ci Display", ";iFrameLimit").as_deref(),
+            value(text, "General", "iMenuFrameLimit").as_deref(),
+            Some("10")
+        );
+        assert_eq!(
+            value(text, "mojave-ci Display", ";iMenuFrameLimit").as_deref(),
             Some("30")
         );
         assert_eq!(
-            value(text, "mojave-ci Threads", "iFrameLimit").as_deref(),
+            value(text, "mojave-ci Threads", "iMenuFrameLimit").as_deref(),
             None
         );
     }
@@ -533,18 +529,18 @@ mod tests {
     /// `[A]\rx=1\ry=2\r` reads y as 2).
     #[test]
     fn single_quotes_and_a_lone_cr_read_as_the_game_reads_them() {
-        let text = "[mojave-ci Display]\r\nsRenderer='vulkan'\r\niFrameLimit=\"144'\r\n";
+        let text = "[mojave-ci Display]\r\nsRenderer='vulkan'\r\niMenuFrameLimit=\"144'\r\n";
         assert_eq!(
             value(text, "mojave-ci Display", "sRenderer").as_deref(),
             Some("vulkan")
         );
         assert_eq!(
-            value(text, "mojave-ci Display", "iFrameLimit").as_deref(),
+            value(text, "mojave-ci Display", "iMenuFrameLimit").as_deref(),
             Some("\"144'")
         );
         assert_eq!(value("[A]\rx=1\ry=2\r", "A", "y").as_deref(), Some("2"));
-        let keys = Keys::read("[mojave-ci Display]\riFrameLimit='60'\r");
-        assert_eq!(keys.frame_limit, Some(60));
+        let keys = Keys::read("[mojave-ci Display]\riMenuFrameLimit='60'\r");
+        assert_eq!(keys.menu_frame_limit, Some(60));
     }
 
     /// Windows' answers on a file with a repeated section name (measure/ini/repeated-sections.md,
@@ -566,24 +562,24 @@ mod tests {
         assert_eq!(value("[A]\r\n[A]\r\nx=1\r\n", "A", "x").as_deref(), None);
     }
 
-    /// Unknown keys, original keys and notes are passed over; a value we can't use leaves the
-    /// default and is named once.
+    /// Unknown keys (the frame limit in play, which is gone, among them), original keys and notes
+    /// are passed over; a value we can't use leaves the default and is named once.
     #[test]
     fn unknown_keys_pass_and_bad_values_fall_back() {
         let text = "[mojave-ci General]\nsPreset=Vanilla\nsSomethingNew=1\n\
-                    [mojave-ci Display]\niFrameLimit=fast\nbBorderless=yes\niMenuFrameLimit=\n\
+                    [mojave-ci Display]\niFrameLimit=slow\niMenuFrameLimit=fast\nbBorderless=yes\nbShowFrameRate=\n\
                     [mojave-ci Fixes]\n;bHalfLoadedMove=0\nbScriptsAfterAITasks=0\nbTopicIndex=2\n\
                     [General]\nbUseThreadedAI=1\n";
         let keys = Keys::read(text);
         assert_eq!(keys.preset, Some(Preset::Vanilla));
-        assert_eq!(keys.frame_limit, None);
+        assert_eq!(keys.show_frame_rate, None);
         assert_eq!(keys.borderless, None);
         assert_eq!(keys.menu_frame_limit, None);
         assert_eq!(keys.fixes, [("NV_SCRIPTS_AFTER_AI_TASKS", false)]);
         assert_eq!(
             keys.bad_line().unwrap(),
             "Fallout.ini's MCI settings: not used, the default instead: \
-             bBorderless=yes, iFrameLimit=fast, bTopicIndex=2"
+             bBorderless=yes, iMenuFrameLimit=fast, bTopicIndex=2"
         );
         assert_eq!(
             Keys::read("[General]\nsLanguage=ENGLISH\n"),

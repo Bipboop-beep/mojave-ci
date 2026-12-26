@@ -1005,7 +1005,7 @@ pub fn may_choose(typed: &str, has_entries: bool, highlighted_started: bool) -> 
     !typed.trim().is_empty() || !has_entries || highlighted_started
 }
 
-/// The player's "Frame rate limit in menus" in frames a second (0: no limit), which the game's
+/// The player's "Launcher text frame rate" in frames a second (0: no limit), which the game's
 /// terminal types on ([`pacing`]), as the Settings screen shows it (a change saved for Play to
 /// move into the game's files counts already); the play profile's own file when that cannot be
 /// read; the row's default when neither has it.
@@ -3930,17 +3930,17 @@ mod tests {
     fn the_settings_lists_open_choose_and_go_back() {
         let shown = settings::Files::default();
         let main = settings_entries(settings::List::Main, &shown, true, Consent::Ask);
-        assert_eq!(main.len(), 17);
+        assert_eq!(main.len(), 16);
         // The game's own renderer by its system's name: Vulkan, Metal on macOS.
         assert_eq!(
             main[0],
             format!("Renderer: {}", short(settings::OWN_RENDERER))
         );
-        assert_eq!(main[12], "Launcher sounds: On");
+        assert_eq!(main[11], "Launcher sounds: On");
         assert_eq!(main[CRASH_ROW_INDEX], "Crash reports: Ask each time");
-        assert_eq!(main[14], "New lighting and more");
-        assert_eq!(main[15], "Fixes one by one");
-        assert_eq!(main[16], BACK);
+        assert_eq!(main[13], "New lighting and more");
+        assert_eq!(main[14], "Fixes one by one");
+        assert_eq!(main[15], BACK);
         for list in SUBLISTS {
             assert_eq!(main[sublist_entry(list)], list.name());
             assert_eq!(
@@ -3975,7 +3975,7 @@ mod tests {
         assert_eq!(settings_entry_from(&main_list), 0);
         assert_eq!(settings_entry_from(&Mode::Refused), 0);
         assert_eq!(
-            settings_entries(settings::List::Main, &shown, false, Consent::Never)[12],
+            settings_entries(settings::List::Main, &shown, false, Consent::Never)[11],
             "Launcher sounds: Off"
         );
         // Enter on the crash reports row opens its screens (never answers on one press).
@@ -3985,7 +3985,7 @@ mod tests {
         );
         // Enter on the sounds row turns them on or off at once.
         assert_eq!(
-            on_enter(Kind::Settings, "", 12, &main[12]),
+            on_enter(Kind::Settings, "", 11, &main[11]),
             Act::ToggleSounds
         );
         assert_eq!(on_enter(Kind::Start, "", 1, SETTINGS), Act::OpenSettings);
@@ -4578,7 +4578,7 @@ mod tests {
         assert!(!s
             .welcome
             .iter()
-            .any(|l| l.contains("bHalfLoadedMove") || l.contains("iFrameLimit")));
+            .any(|l| l.contains("bHalfLoadedMove") || l.contains("iMenuFrameLimit")));
         assert_eq!(s.entries, ["Off", "On", BACK]);
         assert_eq!(s.highlighted, 0);
     }

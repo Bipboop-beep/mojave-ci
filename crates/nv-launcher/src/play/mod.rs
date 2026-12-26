@@ -1582,12 +1582,10 @@ fn play(
             .to_string()
     };
     package.log(&format!(
-        "starting the game on {}; Fallout.ini: preset {}, renderer {}, frame limit {}, menu frame limit {}; log {}",
+        "starting the game on {}; Fallout.ini: preset {}, renderer {}; log {}",
         data_argument.display(),
         key("mojave-ci General", "sPreset"),
         key("mojave-ci Display", "sRenderer"),
-        key("mojave-ci Display", "iFrameLimit"),
-        key("mojave-ci Display", "iMenuFrameLimit"),
         log_path.display()
     ));
     let started = std::time::SystemTime::now();
@@ -1693,13 +1691,12 @@ fn play(
 
 /// The game's variables for the player's options on its command ([`game_ini::switches`]).
 ///
-/// In play the fifteen that would beat the profile's `Fallout.ini` are taken out, not even one left
-/// from Play.exe's own environment. When a variable set before the start makes the run a test,
+/// In play the fourteen that would beat the profile's `Fallout.ini` are taken out, not even one
+/// left from Play.exe's own environment. When a variable set before the start makes the run a test,
 /// which never reads the file, nothing is taken out and the file's choices are passed on, so the
 /// run plays like the player's game; the line for the log says which variable did it, what was
-/// passed and what was kept. When the played profile's file has none of our sections, the
-/// player's choices (settings.ini's, else the play defaults) are passed in play too, and the
-/// line says so.
+/// passed and what was kept. When the played profile's file has none of our sections, the player's
+/// choices (settings.ini's, else the play defaults) are passed in play too, and the line says so.
 fn pass_switches(command: &mut Command, switches: &game_ini::Switches) -> Option<String> {
     for name in &switches.removed {
         command.env_remove(name);
@@ -2619,7 +2616,7 @@ mod tests {
     #[test]
     fn a_file_with_one_hand_made_section_gets_the_rest_of_the_block() {
         let player =
-            b"[General]\r\nsTestName=Hand\r\n\r\n[mojave-ci Display]\r\niFrameLimit=60\r\n";
+            b"[General]\r\nsTestName=Hand\r\n\r\n[mojave-ci Display]\r\niFrameLimit=75\r\niMenuFrameLimit=60\r\n";
         let files = Files::new("seed-hand", Some(player));
         files.start().unwrap();
         for profile in 0..2 {
@@ -2627,7 +2624,7 @@ mod tests {
             assert!(ini.starts_with(&text_of(player)), "{ini}");
             let get = |s: &str, k: &str| settings::ini_value(&ini, s, k).map(str::to_string);
             assert_eq!(
-                get("mojave-ci Display", "iFrameLimit").as_deref(),
+                get("mojave-ci Display", "iMenuFrameLimit").as_deref(),
                 Some("60")
             );
             assert_eq!(
@@ -2635,8 +2632,8 @@ mod tests {
                 Some("1")
             );
             assert_eq!(
-                get("mojave-ci Display", "iMenuFrameLimit").as_deref(),
-                Some("120")
+                get("mojave-ci Display", "sRenderer").as_deref(),
+                Some("vulkan")
             );
             assert_eq!(
                 get("mojave-ci General", "sPreset").as_deref(),
@@ -2672,12 +2669,13 @@ mod tests {
         let old_prefs = "[Display]\r\niSize W=800\r\niSize H=600\r\n";
         std::fs::write(game.fallout_ini(), old_ini).unwrap();
         std::fs::write(&game.prefs, old_prefs).unwrap();
-        settings_screen(&files, "FrameLimit=60");
+        settings_screen(&files, "MenuFrameLimit=60");
         assert_eq!(files.ini(0), old_ini);
         assert_eq!(files.prefs(0), old_prefs);
         let written = std::fs::read_to_string(&files.package.settings).unwrap();
         assert!(
-            written.contains("\r\nFrameLimit=60\r\n") && written.contains("\r\nBorderless=1\r\n"),
+            written.contains("\r\nMenuFrameLimit=60\r\n")
+                && written.contains("\r\nBorderless=1\r\n"),
             "{written}"
         );
         files.start().unwrap();
@@ -2690,7 +2688,7 @@ mod tests {
             );
             let get = |s: &str, k: &str| settings::ini_value(&ini, s, k).map(str::to_string);
             assert_eq!(
-                get("mojave-ci Display", "iFrameLimit").as_deref(),
+                get("mojave-ci Display", "iMenuFrameLimit").as_deref(),
                 Some("60")
             );
             assert_eq!(
@@ -2705,12 +2703,12 @@ mod tests {
         }
         assert!(!files.package.settings.exists());
         // From here on the Settings screen edits the files.
-        settings_screen(&files, "FrameLimit=90");
+        settings_screen(&files, "MenuFrameLimit=90");
         assert!(!files.package.settings.exists());
         for profile in 0..2 {
             let ini = text_of(&files.ini(profile));
             assert_eq!(
-                settings::ini_value(&ini, "mojave-ci Display", "iFrameLimit"),
+                settings::ini_value(&ini, "mojave-ci Display", "iMenuFrameLimit"),
                 Some("90")
             );
         }
@@ -2724,7 +2722,7 @@ mod tests {
         let files = Files::new("seed-nothing", None);
         std::fs::remove_file(files.game.join("Fallout_default.ini")).unwrap();
         std::fs::create_dir_all(&files.package.userdata).unwrap();
-        std::fs::write(&files.package.settings, "FrameLimit=60\r\n").unwrap();
+        std::fs::write(&files.package.settings, "MenuFrameLimit=60\r\n").unwrap();
         files.start().unwrap();
         let [game, mods] = files.profiles();
         assert!(!game.fallout_ini().exists() && !mods.fallout_ini().exists());
@@ -2742,7 +2740,7 @@ mod tests {
             let ini = text_of(&files.ini(profile));
             assert!(ini.ends_with(&text_of(player)));
             assert_eq!(
-                settings::ini_value(&ini, "mojave-ci Display", "iFrameLimit"),
+                settings::ini_value(&ini, "mojave-ci Display", "iMenuFrameLimit"),
                 Some("60")
             );
         }
@@ -2778,7 +2776,7 @@ mod tests {
         );
         let files = Files::new("seed-utf16", Some(&player));
         std::fs::create_dir_all(&files.package.userdata).unwrap();
-        std::fs::write(&files.package.settings, "FrameLimit=60\r\n").unwrap();
+        std::fs::write(&files.package.settings, "MenuFrameLimit=60\r\n").unwrap();
         files.start().unwrap();
         assert_eq!(files.ini(0), player);
         assert_eq!(files.ini(1), player);
@@ -2834,8 +2832,9 @@ mod tests {
                 Some("0")
             );
             assert_eq!(
-                get("mojave-ci Display", "iFrameLimit").as_deref(),
-                Some("60")
+                get("mojave-ci Display", "iFrameLimit"),
+                None,
+                "gone: not moved in"
             );
             assert_eq!(
                 get("mojave-ci Display", "iMenuFrameLimit").as_deref(),
@@ -2853,7 +2852,7 @@ mod tests {
         }
         // Next start: nothing moves again; a key the player edits in the file stays.
         let [game, _] = files.profiles();
-        let edited = text_of(&files.ini(0)).replace("iFrameLimit=60", "iFrameLimit=144");
+        let edited = text_of(&files.ini(0)).replace("iMenuFrameLimit=0", "iMenuFrameLimit=144");
         std::fs::write(game.fallout_ini(), bytes_of(&edited)).unwrap();
         let before = files.prefs(0);
         files.start().unwrap();
@@ -2885,11 +2884,15 @@ mod tests {
         let [game, mods] = files.profiles();
         for profile in [&game, &mods] {
             let ini = text_of(&std::fs::read(profile.fallout_ini()).unwrap())
-                .replace("iMenuFrameLimit=120", "iMenuFrameLimit=45")
-                .replace("iFrameLimit=0", "iFrameLimit=30");
+                .replace("bShowFrameRate=0", "bShowFrameRate=1")
+                .replace("iMenuFrameLimit=120", "iMenuFrameLimit=30");
             std::fs::write(profile.fallout_ini(), bytes_of(&ini)).unwrap();
         }
-        std::fs::write(&files.package.settings, "FrameLimit=60\r\nBorderless=0\r\n").unwrap();
+        std::fs::write(
+            &files.package.settings,
+            "MenuFrameLimit=60\r\nBorderless=0\r\n",
+        )
+        .unwrap();
         let before = (files.ini(0), files.ini(1));
         // The Settings screen, saving what it shows: settings.ini over the files, into settings.ini.
         save_as_shown(&files);
@@ -2900,9 +2903,9 @@ mod tests {
         );
         let written = std::fs::read_to_string(&files.package.settings).unwrap();
         for line in [
-            "FrameLimit=60",
+            "MenuFrameLimit=60",
             "Borderless=0",
-            "MenuFrameLimit=45",
+            "NV_SHOW_FPS=1",
             "Preset=fixes",
         ] {
             assert!(
@@ -2915,7 +2918,7 @@ mod tests {
             let ini = text_of(&files.ini(profile));
             let get = |s: &str, k: &str| settings::ini_value(&ini, s, k).map(str::to_string);
             assert_eq!(
-                get("mojave-ci Display", "iFrameLimit").as_deref(),
+                get("mojave-ci Display", "iMenuFrameLimit").as_deref(),
                 Some("60")
             );
             assert_eq!(
@@ -2923,8 +2926,8 @@ mod tests {
                 Some("0")
             );
             assert_eq!(
-                get("mojave-ci Display", "iMenuFrameLimit").as_deref(),
-                Some("45")
+                get("mojave-ci Display", "bShowFrameRate").as_deref(),
+                Some("1")
             );
         }
         assert!(!files.package.settings.exists());
@@ -2939,7 +2942,7 @@ mod tests {
         use std::os::windows::fs::OpenOptionsExt;
         let files = Files::new("rename-fails", None);
         std::fs::create_dir_all(&files.package.userdata).unwrap();
-        std::fs::write(&files.package.settings, "FrameLimit=60\r\n").unwrap();
+        std::fs::write(&files.package.settings, "MenuFrameLimit=60\r\n").unwrap();
         // Readable by others, not to be renamed or deleted while this is open.
         let held = std::fs::OpenOptions::new()
             .read(true)
@@ -2957,21 +2960,25 @@ mod tests {
             files.log()
         );
         let frame_limit = |p: usize| {
-            settings::ini_value(&text_of(&files.ini(p)), "mojave-ci Display", "iFrameLimit")
-                .map(str::to_string)
+            settings::ini_value(
+                &text_of(&files.ini(p)),
+                "mojave-ci Display",
+                "iMenuFrameLimit",
+            )
+            .map(str::to_string)
         };
         assert_eq!(frame_limit(0).as_deref(), Some("60"));
         assert_eq!(frame_limit(1).as_deref(), Some("60"));
         // The Settings screen, meanwhile, writes settings.ini, not the files.
         drop(held);
-        settings_screen(&files, "MenuFrameLimit=90");
+        settings_screen(&files, "NV_SHOW_FPS=1");
         let written = std::fs::read_to_string(&files.package.settings).unwrap();
         assert!(
-            written.contains("\r\nFrameLimit=60\r\n")
-                && written.contains("\r\nMenuFrameLimit=90\r\n")
+            written.contains("\r\nMenuFrameLimit=60\r\n")
+                && written.contains("\r\nNV_SHOW_FPS=1\r\n")
         );
         let [game, _] = files.profiles();
-        let edited = text_of(&files.ini(0)).replace("iFrameLimit=60", "iFrameLimit=144");
+        let edited = text_of(&files.ini(0)).replace("iMenuFrameLimit=60", "iMenuFrameLimit=144");
         std::fs::write(game.fallout_ini(), bytes_of(&edited)).unwrap();
         files.start().unwrap();
         assert_eq!(
@@ -2989,11 +2996,11 @@ mod tests {
     fn a_second_migration_keeps_the_first_moved_file() {
         let files = Files::new("migrate-twice", None);
         std::fs::create_dir_all(&files.package.userdata).unwrap();
-        std::fs::write(&files.package.settings, "FrameLimit=60\r\n").unwrap();
+        std::fs::write(&files.package.settings, "MenuFrameLimit=60\r\n").unwrap();
         files.start().unwrap();
-        std::fs::write(&files.package.settings, "FrameLimit=90\r\n").unwrap();
+        std::fs::write(&files.package.settings, "MenuFrameLimit=90\r\n").unwrap();
         files.start().unwrap();
-        std::fs::write(&files.package.settings, "FrameLimit=120\r\n").unwrap();
+        std::fs::write(&files.package.settings, "MenuFrameLimit=120\r\n").unwrap();
         files.start().unwrap();
         assert_eq!(
             files.migrated(),
@@ -3004,11 +3011,11 @@ mod tests {
             ]
         );
         let read = |name: &str| std::fs::read_to_string(files.package.userdata.join(name)).unwrap();
-        assert_eq!(read("settings.ini.migrated"), "FrameLimit=60\r\n");
-        assert_eq!(read("settings.ini.migrated.2"), "FrameLimit=90\r\n");
+        assert_eq!(read("settings.ini.migrated"), "MenuFrameLimit=60\r\n");
+        assert_eq!(read("settings.ini.migrated.2"), "MenuFrameLimit=90\r\n");
         let ini = text_of(&files.ini(1));
         assert_eq!(
-            settings::ini_value(&ini, "mojave-ci Display", "iFrameLimit"),
+            settings::ini_value(&ini, "mojave-ci Display", "iMenuFrameLimit"),
             Some("120")
         );
         assert!(files
@@ -3017,16 +3024,15 @@ mod tests {
     }
 
     /// The variables on the game's own command (`pass_switches` on a `Command`, as `play` makes
-    /// it). In play the fifteen are taken out and nothing else is said; with a test variable set
+    /// it). In play the fourteen are taken out and nothing else is said; with a test variable set
     /// before Play.exe, the file's choices are set on the command, nothing is taken out, the one
     /// set before is left to come through as it was, and the log line names all of it.
     #[test]
     fn the_games_command_gets_the_files_choices_only_in_a_test() {
-        let fifteen = [
+        let fourteen = [
             "NV_PRESET",
             "NV_BORDERLESS",
             "NV_D3D9",
-            "NV_FRAME_LIMIT",
             "NV_MENU_FRAME_LIMIT",
             "NV_SHOW_FPS",
             "NV_AO",
@@ -3041,7 +3047,7 @@ mod tests {
         ];
         let ini = text_of(&our_block("\r\n"))
             .replace("sPreset=fixes", "sPreset=vanilla")
-            .replace("iFrameLimit=0", "iFrameLimit=90")
+            .replace("iMenuFrameLimit=120", "iMenuFrameLimit=90")
             .replace(";bScriptsAfterAITasks=1", "bScriptsAfterAITasks=0");
         let envs = |command: &Command| -> Vec<(String, Option<String>)> {
             command
@@ -3058,7 +3064,7 @@ mod tests {
         play.env("NV_SETTINGS", "settings.ini");
         let line = pass_switches(&mut play, &game_ini::switches(&ini, None, |_| false));
         assert_eq!(line, None);
-        let mut want: Vec<(String, Option<String>)> = fifteen
+        let mut want: Vec<(String, Option<String>)> = fourteen
             .iter()
             .map(|name| (name.to_string(), None))
             .collect();
@@ -3077,8 +3083,7 @@ mod tests {
             ("NV_PRESET", "vanilla"),
             ("NV_BORDERLESS", "1"),
             ("NV_D3D9", "wgpu"),
-            ("NV_FRAME_LIMIT", "90"),
-            ("NV_MENU_FRAME_LIMIT", "120"),
+            ("NV_MENU_FRAME_LIMIT", "90"),
             ("NV_SHOW_FPS", "0"),
             ("NV_AO", "0"),
             ("NV_AO_STRENGTH", "0.7"),
@@ -3103,7 +3108,9 @@ mod tests {
             "{line}"
         );
         assert!(
-            line.contains("NV_PRESET=vanilla, NV_BORDERLESS=1, NV_D3D9=wgpu, NV_FRAME_LIMIT=90"),
+            line.contains(
+                "NV_PRESET=vanilla, NV_BORDERLESS=1, NV_D3D9=wgpu, NV_MENU_FRAME_LIMIT=90"
+            ),
             "{line}"
         );
         assert!(line.ends_with("kept as they were: NV_THREADS"), "{line}");
@@ -3211,17 +3218,18 @@ mod tests {
         let files = Files::new("settings-shapes", None);
         files.start().unwrap();
         let [game, mods] = files.profiles();
-        let ini = text_of(&our_block("\n")).replace("\niFrameLimit=0\n", "\n;iFrameLimit=0\n")
+        let ini = text_of(&our_block("\n"))
+            .replace("\niMenuFrameLimit=120\n", "\n;iMenuFrameLimit=120\n")
             + "[General]\nsTestName=Caf\u{e9}\n";
         for profile in [&game, &mods] {
             std::fs::write(profile.fallout_ini(), bytes_of(&ini)).unwrap();
         }
         let prefs_before = (files.prefs(0), files.prefs(1));
-        settings_screen(&files, "VSync=Off;FrameLimit=60;NV_RENDER_THREAD=0");
+        settings_screen(&files, "VSync=Off;MenuFrameLimit=60;NV_RENDER_THREAD=0");
         let mut want = ini.clone();
         for (section, key, value) in [
             ("Display", "iPresentInterval", "0"),
-            ("mojave-ci Display", "iFrameLimit", "60"),
+            ("mojave-ci Display", "iMenuFrameLimit", "60"),
             ("mojave-ci Threads", "bRenderThread", "0"),
         ] {
             want = game_ini::set_key(&want, section, key, value);
@@ -3252,7 +3260,7 @@ mod tests {
             .share_mode(1 | 2)
             .open(game.fallout_ini())
             .unwrap();
-        let errors = choose_settings(&files, "FrameLimit=60")
+        let errors = choose_settings(&files, "MenuFrameLimit=60")
             .unwrap_err()
             .to_string();
         // The screen's "Not saved:" note names the file.
@@ -3267,13 +3275,13 @@ mod tests {
             part.push(".part");
             assert!(!Path::new(&part).exists(), "no .part left");
         }
-        settings_screen(&files, "FrameLimit=60");
+        settings_screen(&files, "MenuFrameLimit=60");
         for profile in 0..2 {
             assert_eq!(
                 settings::ini_value(
                     &text_of(&files.ini(profile)),
                     "mojave-ci Display",
-                    "iFrameLimit"
+                    "iMenuFrameLimit"
                 ),
                 Some("60")
             );
@@ -3297,7 +3305,7 @@ mod tests {
         std::fs::create_dir_all(&files.package.userdata).unwrap();
         std::fs::write(
             &files.package.settings,
-            "NV_THREADS=stepped\r\nFrameLimit=60\r\nNV_SOMETHING=1\r\n",
+            "NV_THREADS=stepped\r\nMenuFrameLimit=60\r\nNV_SOMETHING=1\r\n",
         )
         .unwrap();
         files.start().unwrap();
@@ -3335,8 +3343,7 @@ mod tests {
             ("NV_PRESET", "fixes"),
             ("NV_BORDERLESS", "1"),
             ("NV_D3D9", "wgpu"),
-            ("NV_FRAME_LIMIT", "60"),
-            ("NV_MENU_FRAME_LIMIT", "120"),
+            ("NV_MENU_FRAME_LIMIT", "60"),
             ("NV_SHOW_FPS", "0"),
             ("NV_AO", "0"),
             ("NV_AO_STRENGTH", "0.7"),
@@ -3359,7 +3366,8 @@ mod tests {
         assert_eq!(files.ini(0), player);
         let written = std::fs::read_to_string(&files.package.settings).unwrap();
         assert!(
-            written.contains("\r\nBorderless=0\r\n") && written.contains("\r\nFrameLimit=60\r\n")
+            written.contains("\r\nBorderless=0\r\n")
+                && written.contains("\r\nMenuFrameLimit=60\r\n")
         );
         let [game, _] = files.profiles();
         std::fs::remove_file(&game.prefs).unwrap();
@@ -3405,18 +3413,18 @@ mod tests {
         let [_, mods] = files.profiles();
         std::fs::remove_file(mods.fallout_ini()).unwrap();
         let game_before = files.ini(0);
-        settings_screen(&files, "FrameLimit=90");
+        settings_screen(&files, "MenuFrameLimit=90");
         assert_eq!(files.ini(0), game_before, "not edited in place");
         assert!(std::fs::read_to_string(&files.package.settings)
             .unwrap()
-            .contains("\r\nFrameLimit=90\r\n"));
+            .contains("\r\nMenuFrameLimit=90\r\n"));
         files.start().unwrap();
         for profile in 0..2 {
             assert_eq!(
                 settings::ini_value(
                     &text_of(&files.ini(profile)),
                     "mojave-ci Display",
-                    "iFrameLimit"
+                    "iMenuFrameLimit"
                 ),
                 Some("90")
             );
@@ -3439,7 +3447,7 @@ mod tests {
             .share_mode(0)
             .open(game.fallout_ini())
             .unwrap();
-        let errors = choose_settings(&files, "FrameLimit=60")
+        let errors = choose_settings(&files, "MenuFrameLimit=60")
             .unwrap_err()
             .to_string();
         drop(held);
@@ -3486,11 +3494,12 @@ mod tests {
         let files = Files::new("settings-first", None);
         settings_screen(
             &files,
-            "Preset=vanilla;FrameLimit=60;NV_RENDER_THREAD=0;NV_SHOW_FPS=1",
+            "Preset=vanilla;MenuFrameLimit=60;NV_RENDER_THREAD=0;NV_SHOW_FPS=1",
         );
         let written = std::fs::read_to_string(&files.package.settings).unwrap();
         assert!(
-            written.contains("\r\nPreset=vanilla\r\n") && written.contains("\r\nFrameLimit=60\r\n")
+            written.contains("\r\nPreset=vanilla\r\n")
+                && written.contains("\r\nMenuFrameLimit=60\r\n")
         );
         files.start().unwrap();
         let ini = text_of(&files.ini(1));
@@ -3499,7 +3508,7 @@ mod tests {
             Some("vanilla")
         );
         assert_eq!(
-            settings::ini_value(&ini, "mojave-ci Display", "iFrameLimit"),
+            settings::ini_value(&ini, "mojave-ci Display", "iMenuFrameLimit"),
             Some("60")
         );
         assert_eq!(
@@ -3532,7 +3541,7 @@ mod tests {
         std::fs::set_permissions(mods.fallout_ini(), p).unwrap();
         settings_screen(
             &files,
-            "Borderless=0;Preset=vanilla;FrameLimit=144;VSync=Off;Resolution=1280x720;AntiAliasing=Off;NV_SHOW_FPS=1;NV_THREADS=stepped",
+            "Borderless=0;Preset=vanilla;MenuFrameLimit=144;VSync=Off;Resolution=1280x720;AntiAliasing=Off;NV_SHOW_FPS=1;NV_THREADS=stepped",
         );
         for (profile, (ini, prefs)) in before.iter().enumerate() {
             // The same lines as Play.exe's own set_key makes, everything else as it was.
@@ -3541,7 +3550,7 @@ mod tests {
                 ("mojave-ci Display", "bBorderless", "0"),
                 ("Display", "iPresentInterval", "0"),
                 ("mojave-ci General", "sPreset", "vanilla"),
-                ("mojave-ci Display", "iFrameLimit", "144"),
+                ("mojave-ci Display", "iMenuFrameLimit", "144"),
                 ("mojave-ci Display", "bShowFrameRate", "1"),
                 ("mojave-ci Threads", "bSteppedThreads", "1"),
             ] {

@@ -467,11 +467,9 @@ impl Preset {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
     pub preset: Preset,
-    /// Frames a second at most, 0 for no limit (`iFrameLimit`). Read from the player's settings,
-    /// and nothing uses it: the original's own limit is its sleep, which every run keeps.
-    pub frame_limit: u32,
-    /// Frames a second at most in a menu, 0 for no limit of its own (`iMenuFrameLimit`): as
-    /// [`Choice::frame_limit`], read and not used.
+    /// The launcher's own screens' frames a second (`iMenuFrameLimit`). Read from the player's
+    /// settings, and nothing here uses it: the game's own limit is its sleep, which every run
+    /// keeps.
     pub menu_frame_limit: u32,
     /// Fixes one environment variable turned on or off, by [`Fix::env`].
     overrides: Vec<(&'static str, bool)>,
@@ -563,7 +561,6 @@ impl Choice {
     pub fn vanilla() -> Choice {
         Choice {
             preset: Preset::Vanilla,
-            frame_limit: 0,
             menu_frame_limit: DEFAULT_MENU_FRAME_LIMIT,
             overrides: Vec::new(),
             threads: "stepped".to_string(),
@@ -585,7 +582,7 @@ impl Choice {
 
     /// The choice from the run's `Fallout.ini` ([`crate::game_ini::path`], its `[mojave-ci ...]`
     /// sections), the settings file ([`settings_file`], the fallback until it is migrated) and the
-    /// environment, which wins: `NV_PRESET=vanilla|fixes`, `NV_FRAME_LIMIT=n`,
+    /// environment, which wins: `NV_PRESET=vanilla|fixes`,
     /// `NV_MENU_FRAME_LIMIT=n`, `NV_THREADS`, `NV_RENDER_THREAD`, `NV_BORDERLESS` and each
     /// [`Fix::env`]. A settings file or variable it can't read stops the start with a message, so
     /// a misspelt pin never runs the wrong game; a `Fallout.ini` value it can't use leaves the
@@ -729,7 +726,6 @@ impl Choice {
         };
         let mut choice = Choice {
             preset: Preset::Fixes,
-            frame_limit: 0,
             menu_frame_limit: DEFAULT_MENU_FRAME_LIMIT,
             overrides: Vec::new(),
             threads: PLAY_THREADS.to_string(),
@@ -771,11 +767,6 @@ impl Choice {
                 if env("NV_PRESET").is_none() && ini.preset.is_none() {
                     choice.preset = parse_preset(value, "settings.ini's Preset")?;
                 }
-            } else if key.eq_ignore_ascii_case("FrameLimit") {
-                if env("NV_FRAME_LIMIT").is_some() || ini.frame_limit.is_some() {
-                    continue;
-                }
-                choice.frame_limit = parse_limit(value, "settings.ini's FrameLimit")?;
             } else if key.eq_ignore_ascii_case("MenuFrameLimit") {
                 // An empty line is the default, as the launcher reads it.
                 if env("NV_MENU_FRAME_LIMIT").is_some()
@@ -790,9 +781,6 @@ impl Choice {
         if let Some(preset) = ini.preset {
             choice.preset = preset;
         }
-        if let Some(limit) = ini.frame_limit {
-            choice.frame_limit = limit;
-        }
         if let Some(limit) = ini.menu_frame_limit {
             choice.menu_frame_limit = limit;
         }
@@ -801,9 +789,6 @@ impl Choice {
         }
         if let Some(on) = ini.render_thread {
             choice.render_thread = on;
-        }
-        if let Some(value) = env("NV_FRAME_LIMIT") {
-            choice.frame_limit = parse_limit(&value, "NV_FRAME_LIMIT")?;
         }
         if let Some(value) = env("NV_MENU_FRAME_LIMIT") {
             choice.menu_frame_limit = parse_limit(&value, "NV_MENU_FRAME_LIMIT")?;
@@ -1247,7 +1232,7 @@ pub(crate) mod tests {
     fn nothing_set_is_the_fixes_preset() {
         let choice = Choice::from_parts(None, no_env).unwrap();
         assert_eq!(choice.preset, Preset::Fixes);
-        assert_eq!(choice.frame_limit, 0);
+        assert_eq!(choice.menu_frame_limit, DEFAULT_MENU_FRAME_LIMIT);
         assert!(FIXES
             .iter()
             .all(|f| choice.is_on(f) != OFF_IN_EVERY_PRESET.contains(&f.env)));
@@ -1255,21 +1240,21 @@ pub(crate) mod tests {
 
     #[test]
     fn the_settings_file_picks_vanilla_and_the_environment_wins() {
-        let text = "# written by the launcher\nBorderless=1\nPreset=Vanilla\nFrameLimit=120\n";
+        let text = "# written by the launcher\nBorderless=1\nPreset=Vanilla\nMenuFrameLimit=90\n";
         let choice = Choice::from_parts(Some(text), no_env).unwrap();
         assert_eq!(choice.preset, Preset::Vanilla);
-        assert_eq!(choice.frame_limit, 120);
+        assert_eq!(choice.menu_frame_limit, 90);
         assert!(FIXES.iter().all(|f| !choice.is_on(f)));
 
         let choice = Choice::from_parts(Some(text), env_of(&[("NV_PRESET", "fixes")])).unwrap();
         assert_eq!(choice.preset, Preset::Fixes);
         let choice = Choice::from_parts(
             Some("Preset=fixes"),
-            env_of(&[("NV_PRESET", "vanilla"), ("NV_FRAME_LIMIT", "60")]),
+            env_of(&[("NV_PRESET", "vanilla"), ("NV_MENU_FRAME_LIMIT", "60")]),
         )
         .unwrap();
         assert_eq!(choice.preset, Preset::Vanilla);
-        assert_eq!(choice.frame_limit, 60);
+        assert_eq!(choice.menu_frame_limit, 60);
     }
 
     /// `#` and `;` lines don't count, and neither does anything else the settings file holds.
@@ -1285,8 +1270,8 @@ pub(crate) mod tests {
     fn a_misspelt_setting_stops_the_start() {
         assert!(Choice::from_parts(None, env_of(&[("NV_PRESET", "vanila")])).is_err());
         assert!(Choice::from_parts(Some("Preset=none"), no_env).is_err());
-        assert!(Choice::from_parts(Some("FrameLimit=fast"), no_env).is_err());
-        assert!(Choice::from_parts(None, env_of(&[("NV_FRAME_LIMIT", "-1")])).is_err());
+        assert!(Choice::from_parts(Some("MenuFrameLimit=fast"), no_env).is_err());
+        assert!(Choice::from_parts(None, env_of(&[("NV_MENU_FRAME_LIMIT", "-1")])).is_err());
         assert!(Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "yes")])).is_err());
     }
 
@@ -1503,19 +1488,19 @@ pub(crate) mod tests {
     #[test]
     fn an_explicit_preset_beats_a_settings_file() {
         let choice = Choice::from_parts(
-            Some("Preset=banana\nFrameLimit=fast\n"),
-            env_of(&[("NV_PRESET", "vanilla"), ("NV_FRAME_LIMIT", "90")]),
+            Some("Preset=banana\nMenuFrameLimit=fast\n"),
+            env_of(&[("NV_PRESET", "vanilla"), ("NV_MENU_FRAME_LIMIT", "90")]),
         )
         .unwrap();
         assert_eq!(choice.preset, Preset::Vanilla);
-        assert_eq!(choice.frame_limit, 90);
+        assert_eq!(choice.menu_frame_limit, 90);
         let choice =
             Choice::from_parts(Some("Preset=vanilla"), env_of(&[("NV_PRESET", "fixes")])).unwrap();
         assert_eq!(choice.preset, Preset::Fixes);
     }
 
     /// Menus at 120 unless the file or the environment says otherwise; the start-up line names
-    /// neither limit, since nothing uses them.
+    /// no limit, since nothing here uses it.
     #[test]
     fn the_menu_frame_limit_is_read() {
         let limit = |text: Option<&str>, pairs: &'static [(&'static str, &'static str)]| {
@@ -1551,7 +1536,7 @@ pub(crate) mod tests {
             "Preset vanilla: no fix on; threads stepped"
         );
         assert!(FIXES.iter().all(|f| !Choice::vanilla().is_on(f)));
-        let choice = Choice::from_parts(Some("FrameLimit=90"), no_env).unwrap();
+        let choice = Choice::from_parts(Some("MenuFrameLimit=90"), no_env).unwrap();
         let line = choice.describe();
         assert!(line.starts_with("Preset fixes: "), "{line}");
         assert!(
@@ -1699,7 +1684,7 @@ pub(crate) mod tests {
 
     const PLAYER_INI: &str = "[General]\nsLanguage=ENGLISH\n\
         [mojave-ci General]\nsPreset=vanilla\n\
-        [mojave-ci Display]\nbBorderless=1\niFrameLimit=90\niMenuFrameLimit=60\n\
+        [mojave-ci Display]\nbBorderless=1\niMenuFrameLimit=60\n\
         [mojave-ci Threads]\nbSteppedThreads=1\nbRenderThread=0\n";
 
     /// A launcher's play run (its `NV_SETTINGS`) with these variables too.
@@ -1737,7 +1722,7 @@ pub(crate) mod tests {
         ));
         assert!(!reads(&[], false));
         assert!(!reads(&[("NV_PRESET", "fixes")], false));
-        assert!(!reads(&[("NV_FRAME_LIMIT", "60")], false));
+        assert!(!reads(&[("NV_MENU_FRAME_LIMIT", "60")], false));
         assert!(!reads(&[("NV_THREADS", "real")], false));
         assert!(!reads(&[("NV_RENDER_THREAD", "1")], false));
         assert!(!reads(&[("NV_D3D9", "real"), ("NV_SOUND", "out")], false));
@@ -1848,13 +1833,13 @@ pub(crate) mod tests {
                 Box::leak(vec![("NV_SETTINGS", "x"), (name, "1")].into_boxed_slice());
             let (line, choice) = run(pairs);
             assert!(line.is_some(), "{name}");
-            assert_eq!(line.is_some(), choice.frame_limit != 90, "{name}");
+            assert_eq!(line.is_some(), choice.menu_frame_limit != 60, "{name}");
             if FIXES.iter().any(|f| f.env == name) {
                 assert!(line.unwrap().contains("[mojave-ci Fixes]"), "{name}");
             }
         }
         let (line, choice) = run(&[("NV_SETTINGS", "x")]);
-        assert_eq!((line, choice.frame_limit), (None, 90));
+        assert_eq!((line, choice.menu_frame_limit), (None, 60));
         assert_eq!(note(&[("NV_SETTINGS", "x")]), None);
         assert_eq!(
             note(&[
@@ -1898,7 +1883,6 @@ pub(crate) mod tests {
         let choice = with_ini(None, PLAYER_INI, &[]);
         assert_eq!(choice.preset, Preset::Vanilla);
         assert_eq!(choice.borderless, Some(true));
-        assert_eq!(choice.frame_limit, 90);
         assert_eq!(choice.menu_frame_limit, 60);
         assert_eq!(choice.threads, "stepped");
         assert!(!choice.render_thread);
@@ -2226,16 +2210,25 @@ bSunShadowsCharacters=0
     /// Lowest to highest: default, preset, settings.ini (the fallback), Fallout.ini, environment.
     #[test]
     fn the_environment_beats_fallout_ini_which_beats_settings_ini() {
-        let settings = "Preset=fixes\nFrameLimit=30\nMenuFrameLimit=45\n";
+        let settings = "Preset=fixes\nMenuFrameLimit=45\n";
         let choice = with_ini(Some(settings), PLAYER_INI, &[]);
         assert_eq!(choice.preset, Preset::Vanilla);
-        assert_eq!((choice.frame_limit, choice.menu_frame_limit), (90, 60));
+        assert_eq!(choice.menu_frame_limit, 60);
         // settings.ini still decides what Fallout.ini doesn't say.
-        let choice = with_ini(Some(settings), "[mojave-ci Display]\niFrameLimit=90\n", &[]);
+        let choice = with_ini(
+            Some(settings),
+            "[mojave-ci Threads]\nbRenderThread=0\n",
+            &[],
+        );
         assert_eq!(choice.preset, Preset::Fixes);
-        assert_eq!((choice.frame_limit, choice.menu_frame_limit), (90, 45));
+        assert!(!choice.render_thread);
+        assert_eq!(choice.menu_frame_limit, 45);
         // A settings.ini line Fallout.ini overrides isn't read, so it can't stop the start.
-        let choice = with_ini(Some("Preset=banana\nFrameLimit=fast\n"), PLAYER_INI, &[]);
+        let choice = with_ini(
+            Some("Preset=banana\nMenuFrameLimit=fast\n"),
+            PLAYER_INI,
+            &[],
+        );
         assert_eq!(choice.preset, Preset::Vanilla);
         // The environment over the file, key by key.
         let choice = with_ini(
@@ -2243,7 +2236,6 @@ bSunShadowsCharacters=0
             PLAYER_INI,
             &[
                 ("NV_PRESET", "fixes"),
-                ("NV_FRAME_LIMIT", "144"),
                 ("NV_MENU_FRAME_LIMIT", "0"),
                 ("NV_THREADS", "real"),
                 ("NV_RENDER_THREAD", "1"),
@@ -2251,7 +2243,7 @@ bSunShadowsCharacters=0
             ],
         );
         assert_eq!(choice.preset, Preset::Fixes);
-        assert_eq!((choice.frame_limit, choice.menu_frame_limit), (144, 0));
+        assert_eq!(choice.menu_frame_limit, 0);
         assert_eq!(choice.threads, "real");
         assert!(choice.render_thread);
         assert_eq!(choice.borderless, Some(false));
@@ -2425,7 +2417,7 @@ bSunShadowsCharacters=0
         for ini in [
             "",
             "[General]\nsLanguage=ENGLISH\n",
-            "[mojave-ci Display]\niFrameLimit=60\n",
+            "[mojave-ci Display]\niMenuFrameLimit=60\n",
             "[mojave-ci Display]\n;bBorderless=0\n",
             "[mojave-ci Display]\nbBorderless=\n",
             "[Display]\nbBorderless=0\n",
@@ -2457,7 +2449,7 @@ bSunShadowsCharacters=0
             &[],
             &[("NV_SAVE_OUT", "x")],
             &[("NV_D3D9", "real"), ("NV_SOUND", "out")],
-            &[("NV_PRESET", "fixes"), ("NV_FRAME_LIMIT", "60")],
+            &[("NV_PRESET", "fixes"), ("NV_MENU_FRAME_LIMIT", "60")],
             &[("NV_THREADS", "real"), ("NV_RENDER_THREAD", "1")],
         ];
         for pairs in scripted {
@@ -2579,12 +2571,12 @@ bSunShadowsCharacters=0
         let with = with_ini(None, &ini, &[("NV_HALF_LOADED_MOVE", "1")]);
         assert_eq!(with.preset, Preset::Vanilla);
         assert!(!with.is_on(&SCRIPTS_AFTER_AI_TASKS));
-        assert_eq!(with.frame_limit, 0);
+        assert_eq!(with.menu_frame_limit, DEFAULT_MENU_FRAME_LIMIT);
         assert_eq!(with.threads, "stepped");
         // The launcher's own variables don't.
         let play = with_ini(None, &ini, &[("NV_SAVE_OUT", "x"), ("NV_D3D9", "real")]);
         assert_eq!(play.preset, Preset::Vanilla);
-        assert_eq!(play.frame_limit, 90);
+        assert_eq!(play.menu_frame_limit, 60);
         assert!(play.is_on(&crate::half_loaded_move::FIX));
     }
 

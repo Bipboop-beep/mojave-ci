@@ -1,4 +1,4 @@
-//! The Settings screen's rows, with no window in them. The main list: the twelve rows of the old
+//! The Settings screen's rows, with no window in them. The main list: the eleven rows of the old
 //! Settings.cmd (its distribution/Settings.ps1) by the same names, choices, defaults and keys (the
 //! census in the launcher track's notes). Every other key of the host's table (`crates/host/data/
 //! game_ini.tsv`) is a row of its own, made from the table's line, so a key added there shows
@@ -80,12 +80,11 @@ pub enum Row {
     Anisotropy,
     VSync,
     GameFixes,
-    FrameLimit,
     MenuFrameLimit,
     FrameRateCounter,
     GameThreads,
     DrawingThread,
-    /// A key of the host's table that none of the twelve reads: on or off for a `b` key, a number
+    /// A key of the host's table that none of the eleven reads: on or off for a `b` key, a number
     /// for an `f` key, its own value otherwise.
     Key(&'static Key),
 }
@@ -94,7 +93,7 @@ pub enum Row {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
     Main,
-    /// The table's keys outside the fix rows that none of the twelve reads: the new lighting and
+    /// The table's keys outside the fix rows that none of the eleven reads: the new lighting and
     /// the background row.
     More,
     /// The table's fix rows, every one.
@@ -235,8 +234,8 @@ fn without_note(value: &str) -> &str {
     value.split(" (").next().unwrap_or(value)
 }
 
-/// Whether a word names a key or a value (`bIOWait`, `iFrameLimit`, `NV_IO_WAIT`, `x=1`): never in
-/// a text a player reads.
+/// Whether a word names a key or a value (`bIOWait`, `iMenuFrameLimit`, `NV_IO_WAIT`, `x=1`): never
+/// in a text a player reads.
 fn is_jargon(word: &str) -> bool {
     let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '=');
     let mut c = w.chars();
@@ -375,7 +374,7 @@ fn labels() -> &'static [String] {
 }
 
 /// Rows that do something only while another row has one value: the row's key, the other row's
-/// key (one of the twelve's, or a table row's) and the value it must show. The new lighting is
+/// key (one of the eleven's, or a table row's) and the value it must show. The new lighting is
 /// drawn by the game's own renderer only, its strength and the sun rows used only with their
 /// switch on (host `fixes::Choice`); the shaders are made ready by the real Direct3D 9 renderer
 /// only.
@@ -392,13 +391,12 @@ const NEEDS: [(&str, &str, &str); 9] = [
 ];
 
 impl Row {
-    /// One of the twelve's key in the host's table, for the ones that write one.
+    /// One of the eleven's key in the host's table, for the ones that write one.
     fn table_key(self) -> Option<&'static str> {
         Some(match self {
             Row::Renderer => "sRenderer",
             Row::DisplayMode => "bBorderless",
             Row::GameFixes => "sPreset",
-            Row::FrameLimit => "iFrameLimit",
             Row::MenuFrameLimit => "iMenuFrameLimit",
             Row::FrameRateCounter => "bShowFrameRate",
             Row::GameThreads => "bSteppedThreads",
@@ -407,7 +405,7 @@ impl Row {
         })
     }
 
-    /// The row that reads a key of the host's table: one of the twelve, else the key's own row.
+    /// The row that reads a key of the host's table: one of the eleven, else the key's own row.
     pub fn of(key: &str) -> Option<Row> {
         ROWS.iter()
             .copied()
@@ -570,7 +568,7 @@ pub const OWN_RENDERER: &str = if cfg!(windows) {
 pub const DIRECT3D_9: &str = "Direct3D 9 (the original's)";
 
 /// The rows in Settings.ps1's order.
-pub const ROWS: [Row; 12] = [
+pub const ROWS: [Row; 11] = [
     Row::Renderer,
     Row::DisplayMode,
     Row::Resolution,
@@ -578,7 +576,6 @@ pub const ROWS: [Row; 12] = [
     Row::Anisotropy,
     Row::VSync,
     Row::GameFixes,
-    Row::FrameLimit,
     Row::MenuFrameLimit,
     Row::FrameRateCounter,
     Row::GameThreads,
@@ -622,8 +619,7 @@ impl Row {
             Row::Anisotropy => "Anisotropic filtering",
             Row::VSync => "V-sync",
             Row::GameFixes => "Game fixes",
-            Row::FrameLimit => "Frame rate limit",
-            Row::MenuFrameLimit => "Frame rate limit in menus",
+            Row::MenuFrameLimit => "Launcher text frame rate",
             Row::FrameRateCounter => "Frame rate counter",
             Row::GameThreads => "Game threads",
             Row::DrawingThread => "Drawing thread",
@@ -747,7 +743,6 @@ impl Row {
             Row::Anisotropy => &[OWN, "Off", "2x", "4x", "8x", "15x"],
             Row::VSync => &[OWN, "On", "Off"],
             Row::GameFixes => &["Fixes (recommended)", "Vanilla (the original game)"],
-            Row::FrameLimit => &["No limit", "60", "90", "120", "144", "165", "240"],
             Row::MenuFrameLimit => &["No limit", "30", "60", "90", "120", "144", "165", "240"],
             Row::FrameRateCounter => &["Hidden (F11 shows it)", "Shown (F11 hides it)"],
             Row::GameThreads => &["Side by side (recommended)", "One at a time (slower)"],
@@ -841,10 +836,6 @@ impl Row {
                     "Fixes (recommended)".into()
                 }
             }
-            Row::FrameLimit => match ours(files, "mojave-ci Display", "iFrameLimit").as_str() {
-                "0" => "No limit".into(),
-                v => v.into(),
-            },
             Row::MenuFrameLimit => {
                 match ours(files, "mojave-ci Display", "iMenuFrameLimit").as_str() {
                     "0" => "No limit".into(),
@@ -946,18 +937,13 @@ impl Row {
                     "fixes"
                 },
             ),
-            Row::FrameLimit | Row::MenuFrameLimit => {
-                let key = if self == Row::FrameLimit {
-                    "iFrameLimit"
-                } else {
-                    "iMenuFrameLimit"
-                };
+            Row::MenuFrameLimit => {
                 let value = if choice == "No limit" {
                     "0".to_string()
                 } else {
                     first(choice)
                 };
-                ini("mojave-ci Display", key, &value)
+                ini("mojave-ci Display", "iMenuFrameLimit", &value)
             }
             Row::FrameRateCounter => ini(
                 "mojave-ci Display",
@@ -1051,7 +1037,6 @@ mod tests {
                 OWN,
                 OWN,
                 "Fixes (recommended)",
-                "No limit",
                 "120",
                 "Hidden (F11 shows it)",
                 "Side by side (recommended)",
@@ -1064,7 +1049,7 @@ mod tests {
     #[test]
     fn a_change_writes_its_own_keys_only() {
         let f = files(
-            "[Display]\r\niPresentInterval=1\r\n[mojave-ci Display]\r\n;note\r\nsRenderer=vulkan\r\niFrameLimit=0\r\n",
+            "[Display]\r\niPresentInterval=1\r\n[mojave-ci Display]\r\n;note\r\nsRenderer=vulkan\r\niMenuFrameLimit=120\r\n",
             "[Display]\r\niSize W=1920\r\niSize H=1080\r\niMultiSample=4\r\n",
         );
         let r = Row::Renderer.apply(&f, DIRECT3D_9);
@@ -1074,8 +1059,11 @@ mod tests {
             assert_eq!(r, f, "no Direct3D 9 off Windows");
         }
         assert_eq!(r.prefs, f.prefs);
-        let r = Row::FrameLimit.apply(&f, "144");
-        assert_eq!(r.ini, f.ini.replace("iFrameLimit=0", "iFrameLimit=144"));
+        let r = Row::MenuFrameLimit.apply(&f, "144");
+        assert_eq!(
+            r.ini,
+            f.ini.replace("iMenuFrameLimit=120", "iMenuFrameLimit=144")
+        );
         let r = Row::VSync.apply(&f, "Off");
         assert_eq!(
             r.ini,
@@ -1101,10 +1089,10 @@ mod tests {
     #[test]
     fn a_hand_written_value_is_a_choice() {
         let f = files(
-            "[mojave-ci Display]\nsRenderer=VULKAN\niFrameLimit=75\n",
+            "[mojave-ci Display]\nsRenderer=VULKAN\niMenuFrameLimit=75\n",
             "[Display]\niSize W=1366\niSize H=768\n",
         );
-        assert!(Row::FrameLimit
+        assert!(Row::MenuFrameLimit
             .choices(&f, (2560, 1440))
             .contains(&"75".to_string()));
         let res = Row::Resolution.choices(&f, (2560, 1440));
@@ -1173,7 +1161,7 @@ mod tests {
         Row::of(key).unwrap_or_else(|| panic!("{key} is not in the host's table"))
     }
 
-    /// Every line of the host's table is one row, in one list: one of the twelve reads it, or
+    /// Every line of the host's table is one row, in one list: one of the eleven reads it, or
     /// it is a fix row (Fixes one by one), or it is in New lighting and more, in the table's
     /// order; only a key that does nothing in play is left out, and off Windows a key that
     /// changes nothing there. The launcher's own lists name only keys the table has.
@@ -1656,7 +1644,7 @@ mod tests {
         assert!(row("bGridShiftWait")
             .about()
             .is_some_and(|t| t.contains("no longer freezes the game")));
-        assert_eq!(Row::FrameLimit.about(), None);
+        assert_eq!(Row::MenuFrameLimit.about(), None);
         for &(key, label, text) in PLAIN {
             for word in label.split_whitespace().chain(text.split_whitespace()) {
                 assert!(!is_jargon(word), "{key}: {word}");
@@ -1723,6 +1711,6 @@ mod tests {
                 .as_deref(),
             Some("NV_HALF_LOADED_MOVE=0")
         );
-        assert_eq!(Row::FrameLimit.pending_line(&fixes, true), None);
+        assert_eq!(Row::MenuFrameLimit.pending_line(&fixes, true), None);
     }
 }

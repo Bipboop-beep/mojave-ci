@@ -2,11 +2,11 @@
 //! player's options moved into the game's `Fallout.ini`, and the launcher's Settings screen writes
 //! until a profile is made ready. Play.exe moves
 //! it into the profiles' files once (`game_ini.rs`) and renames it `settings.ini.migrated`.
-//! `Preset`, `FrameLimit` and `MenuFrameLimit` are checked as the game would read them
+//! `Preset` and `MenuFrameLimit` are checked as the game would read them
 //! ([`Settings::game_switches`]); names the launcher doesn't know are passed over.
 use std::collections::BTreeMap;
 
-/// Menus' frames a second at most with no `MenuFrameLimit=` line: the game's default.
+/// The launcher's own screens' frames a second with no `MenuFrameLimit=` line.
 const MENU_FRAME_LIMIT: u32 = 120;
 
 /// The file's text as the game decodes it (host `fixes.rs`): a UTF-8 byte order mark dropped,
@@ -113,7 +113,7 @@ impl Settings {
         }
     }
 
-    /// A setting by its name compared without case, as the game reads `Preset` and `FrameLimit`.
+    /// A setting by its name compared without case, as the game reads `Preset`.
     fn get_any_case(&self, name: &str) -> Option<&str> {
         self.0
             .iter()
@@ -121,23 +121,17 @@ impl Settings {
             .map(|(_, v)| v.as_str())
     }
 
-    /// The game's fixes preset and frame limits as its switches, `NV_PRESET` (`fixes` or `vanilla`),
-    /// `NV_FRAME_LIMIT` and `NV_MENU_FRAME_LIMIT` (frames a second, 0 for no limit), from
-    /// `Preset=`, `FrameLimit=` and `MenuFrameLimit=`: the fixes, no limit and menus at 120 (the
-    /// game's own default, host `fixes.rs`) when a line is missing or empty. A value the game
-    /// wouldn't take is an error the player reads, never a silent default.
-    pub fn game_switches(&self) -> Result<[(&'static str, String); 3], String> {
+    /// The game's fixes preset and the launcher screens' frame limit as switches, `NV_PRESET`
+    /// (`fixes` or `vanilla`) and `NV_MENU_FRAME_LIMIT` (frames a second, 0 for no limit), from
+    /// `Preset=` and `MenuFrameLimit=`: the fixes and 120 (the default, host `fixes.rs`) when a
+    /// line is missing or empty. A value the game wouldn't take is an error the player reads,
+    /// never a silent default. An old `FrameLimit=` line sets nothing.
+    pub fn game_switches(&self) -> Result<[(&'static str, String); 2], String> {
         let preset = match self.get_any_case("Preset").map(str::trim) {
             None | Some("") => "fixes".to_string(),
             Some(v) if v.eq_ignore_ascii_case("fixes") => "fixes".to_string(),
             Some(v) if v.eq_ignore_ascii_case("vanilla") => "vanilla".to_string(),
             Some(v) => return Err(format!("Preset={v} (it can be fixes or vanilla)")),
-        };
-        let limit = match self.get_any_case("FrameLimit").map(str::trim) {
-            None | Some("") => 0,
-            Some(v) => v
-                .parse::<u32>()
-                .map_err(|_| format!("FrameLimit={v} (it can be a number, 0 for no limit)"))?,
         };
         let menu = match self.get_any_case("MenuFrameLimit").map(str::trim) {
             None | Some("") => MENU_FRAME_LIMIT,
@@ -147,7 +141,6 @@ impl Settings {
         };
         Ok([
             ("NV_PRESET", preset),
-            ("NV_FRAME_LIMIT", limit.to_string()),
             ("NV_MENU_FRAME_LIMIT", menu.to_string()),
         ])
     }
@@ -237,12 +230,12 @@ mod tests {
     #[test]
     fn a_key_is_found_as_the_game_finds_it() {
         let ini =
-            " [ MOJAVE-CI display ]\n ;iFrameLimit=9\n IFRAMELIMIT = \"5\" \n[Other]\niFrameLimit=7\n";
+            " [ MOJAVE-CI display ]\n ;iMenuFrameLimit=9\n IMENUFRAMELIMIT = \"5\" \n[Other]\niMenuFrameLimit=7\n";
         assert_eq!(
-            ini_value(ini, "mojave-ci Display", "iFrameLimit"),
+            ini_value(ini, "mojave-ci Display", "iMenuFrameLimit"),
             Some("5")
         );
-        assert_eq!(ini_value(ini, "Other", "iFrameLimit"), Some("7"));
+        assert_eq!(ini_value(ini, "Other", "iMenuFrameLimit"), Some("7"));
         assert_eq!(ini_value(ini, "mojave-ci Display", "bBorderless"), None);
         // A repeated section name: only the first section counts, as Windows reads it
         // (measure/ini/repeated-sections.md); an empty first one hides the later one too.
@@ -314,63 +307,57 @@ mod tests {
         Settings::parse(text).game_switches().map(Vec::from)
     }
 
-    fn pair(preset: &str, limit: &str) -> Vec<(&'static str, String)> {
-        with_menu(preset, limit, "120")
-    }
-
-    fn with_menu(preset: &str, limit: &str, menu: &str) -> Vec<(&'static str, String)> {
+    fn pair(preset: &str, menu: &str) -> Vec<(&'static str, String)> {
         vec![
             ("NV_PRESET", preset.to_string()),
-            ("NV_FRAME_LIMIT", limit.to_string()),
             ("NV_MENU_FRAME_LIMIT", menu.to_string()),
         ]
     }
 
     #[test]
     fn the_menu_frame_limit_becomes_the_games_switch() {
-        assert_eq!(
-            switches("MenuFrameLimit=\n"),
-            Ok(with_menu("fixes", "0", "120"))
-        );
-        assert_eq!(
-            switches("FrameLimit=144\nMenuFrameLimit=60\n"),
-            Ok(with_menu("fixes", "144", "60"))
-        );
-        assert_eq!(
-            switches("menuframelimit = 0\n"),
-            Ok(with_menu("fixes", "0", "0"))
-        );
+        assert_eq!(switches("MenuFrameLimit=\n"), Ok(pair("fixes", "120")));
+        assert_eq!(switches("MenuFrameLimit=60\n"), Ok(pair("fixes", "60")));
+        assert_eq!(switches("menuframelimit = 0\n"), Ok(pair("fixes", "0")));
         let e = switches("MenuFrameLimit=fast\n").unwrap_err();
         assert!(e.contains("MenuFrameLimit=fast"), "{e}");
     }
 
     #[test]
     fn preset_and_frame_limit_become_the_games_switches() {
-        // Nothing chosen, or an empty line: the fixes and no limit.
-        assert_eq!(switches(""), Ok(pair("fixes", "0")));
-        assert_eq!(switches("Preset=\nFrameLimit=\n"), Ok(pair("fixes", "0")));
+        // Nothing chosen, or an empty line: the fixes and the default.
+        assert_eq!(switches(""), Ok(pair("fixes", "120")));
+        assert_eq!(
+            switches("Preset=\nMenuFrameLimit=\n"),
+            Ok(pair("fixes", "120"))
+        );
+        // The frame limit in play is gone: its old line sets nothing and stops nothing.
+        assert_eq!(
+            switches("FrameLimit=144\nFrameLimit=fast\n"),
+            Ok(pair("fixes", "120"))
+        );
         // What the Settings screen writes.
         assert_eq!(
-            switches("Preset=vanilla\nFrameLimit=144\n"),
+            switches("Preset=vanilla\nMenuFrameLimit=144\n"),
             Ok(pair("vanilla", "144"))
         );
         assert_eq!(
-            switches("Preset=fixes\nFrameLimit=0\n"),
+            switches("Preset=fixes\nMenuFrameLimit=0\n"),
             Ok(pair("fixes", "0"))
         );
         // Written by hand: case and spaces as the game takes them.
         assert_eq!(
-            switches("preset = Vanilla \nframelimit= 60\n"),
+            switches("preset = Vanilla \nmenuframelimit= 60\n"),
             Ok(pair("vanilla", "60"))
         );
         // A value the game would refuse stops here, with the line named.
         let e = switches("Preset=vanila\n").unwrap_err();
         assert!(e.contains("Preset=vanila"), "{e}");
-        let e = switches("FrameLimit=60fps\n").unwrap_err();
-        assert!(e.contains("FrameLimit=60fps"), "{e}");
-        assert!(switches("FrameLimit=-1\n").is_err());
+        let e = switches("MenuFrameLimit=60fps\n").unwrap_err();
+        assert!(e.contains("MenuFrameLimit=60fps"), "{e}");
+        assert!(switches("MenuFrameLimit=-1\n").is_err());
         // A stale NV_FIXES line chooses nothing: the preset stays the fixes.
-        assert_eq!(switches("NV_FIXES=vanilla\n"), Ok(pair("fixes", "0")));
+        assert_eq!(switches("NV_FIXES=vanilla\n"), Ok(pair("fixes", "120")));
     }
 
     #[test]
@@ -455,7 +442,8 @@ mod tests {
     fn the_last_line_of_a_name_wins_whatever_its_case() {
         let s = Settings::parse("Preset=fixes\npreset=vanilla\n");
         assert_eq!(s.game_switches().unwrap()[0].1, "vanilla");
-        let s = Settings::parse("preset=vanila\nPreset=fixes\nFrameLimit=60\nframelimit=0\n");
+        let s =
+            Settings::parse("preset=vanila\nPreset=fixes\nMenuFrameLimit=60\nmenuframelimit=0\n");
         let sw = s.game_switches().unwrap();
         assert_eq!((sw[0].1.as_str(), sw[1].1.as_str()), ("fixes", "0"));
     }

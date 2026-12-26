@@ -167,7 +167,6 @@ pub fn settings_lines(files: &Files) -> Vec<(&'static str, String)> {
             "Preset",
             pick(Row::GameFixes, "Vanilla", "vanilla", "fixes"),
         ),
-        ("FrameLimit", limit(Row::FrameLimit)),
         ("MenuFrameLimit", limit(Row::MenuFrameLimit)),
         (
             "NV_SHOW_FPS",
@@ -215,7 +214,6 @@ pub fn choice_for(name: &str, value: &str) -> Option<(Row, String)> {
             "Vanilla (the original game)",
             "Fixes (recommended)",
         ),
-        "FrameLimit" => limit(Row::FrameLimit),
         "MenuFrameLimit" => limit(Row::MenuFrameLimit),
         "NV_SHOW_FPS" => two(
             Row::FrameRateCounter,
@@ -240,7 +238,7 @@ pub fn choice_for(name: &str, value: &str) -> Option<(Row, String)> {
 }
 
 /// The names Settings.ps1 knew: a settings.ini line by another name is kept as it is.
-const KNOWN: [&str; 12] = [
+const KNOWN: [&str; 11] = [
     "Renderer",
     "Borderless",
     "Resolution",
@@ -248,7 +246,6 @@ const KNOWN: [&str; 12] = [
     "Anisotropy",
     "VSync",
     "Preset",
-    "FrameLimit",
     "MenuFrameLimit",
     "NV_SHOW_FPS",
     "NV_THREADS",
@@ -256,12 +253,7 @@ const KNOWN: [&str; 12] = [
 ];
 
 /// Lines Settings.ps1 dropped: switches the game makes itself from the lines above.
-const DROPPED: [&str; 4] = [
-    "NV_PRESET",
-    "NV_FRAME_LIMIT",
-    "NV_MENU_FRAME_LIMIT",
-    "NV_FIXES",
-];
+const DROPPED: [&str; 3] = ["NV_PRESET", "NV_MENU_FRAME_LIMIT", "NV_FIXES"];
 
 impl Profiles {
     pub fn at(own: &Path) -> Profiles {
@@ -479,7 +471,7 @@ fn is_one_of(name: &str, names: &[&str]) -> bool {
     names.iter().any(|n| n.eq_ignore_ascii_case(name))
 }
 
-/// settings.ini's name for one of the twelve rows.
+/// settings.ini's name for one of the eleven rows.
 fn name_of(row: Row) -> Option<&'static str> {
     crate::settings::ROWS
         .iter()
@@ -515,7 +507,7 @@ mod tests {
         dir
     }
 
-    const SECTIONS: &str = "[Display]\r\niPresentInterval=1\r\n[mojave-ci Display]\r\n;the renderer\r\nsRenderer=vulkan\r\niFrameLimit=0\r\n[mojave-ci General]\r\nsPreset=fixes\r\n";
+    const SECTIONS: &str = "[Display]\r\niPresentInterval=1\r\n[mojave-ci Display]\r\n;the renderer\r\nsRenderer=vulkan\r\niMenuFrameLimit=120\r\n[mojave-ci General]\r\nsPreset=fixes\r\n";
     const PREFS: &str = "[Display]\r\niSize W=1920\r\niSize H=1080\r\niMultiSample=4\r\n";
 
     /// Both profiles made ready, by Windows' rule (one shared settings.ini; Play.exe makes both
@@ -538,17 +530,20 @@ mod tests {
         let own = scratch("both");
         let p = ready(&own);
         assert!(p.in_files().unwrap());
-        p.save(Row::FrameLimit, "144").unwrap();
+        p.save(Row::MenuFrameLimit, "144").unwrap();
         p.save(Row::Resolution, "2560x1440").unwrap();
         for dir in &p.dirs {
             let ini = std::fs::read_to_string(dir.join("Fallout.ini")).unwrap();
-            assert_eq!(ini, SECTIONS.replace("iFrameLimit=0", "iFrameLimit=144"));
+            assert_eq!(
+                ini,
+                SECTIONS.replace("iMenuFrameLimit=120", "iMenuFrameLimit=144")
+            );
             let prefs = std::fs::read_to_string(dir.join("FalloutPrefs.ini")).unwrap();
             assert_eq!(prefs, PREFS.replace("1920", "2560").replace("1080", "1440"));
             assert!(!dir.join("Fallout.ini.part").exists());
         }
         let shown = p.shown().unwrap();
-        assert_eq!(Row::FrameLimit.current(&shown), "144");
+        assert_eq!(Row::MenuFrameLimit.current(&shown), "144");
         // "Game's setting" writes nothing.
         p.save(Row::AntiAliasing, OWN).unwrap();
         let prefs = std::fs::read_to_string(p.dirs[1].join("FalloutPrefs.ini")).unwrap();
@@ -662,12 +657,12 @@ mod tests {
         let p = ready(&own);
         std::fs::write(p.dirs[1].join("Fallout.ini"), "[General]\r\n").unwrap();
         assert!(!p.in_files().unwrap());
-        p.save(Row::FrameLimit, "144").unwrap();
+        p.save(Row::MenuFrameLimit, "144").unwrap();
         let text = std::fs::read_to_string(&p.pending).unwrap();
         let lines: Vec<&str> = text.lines().collect();
         assert!(lines[0].starts_with('#'));
-        assert_eq!(lines.len(), 13, "{text}");
-        assert!(lines.contains(&"FrameLimit=144"), "{text}");
+        assert_eq!(lines.len(), 12, "{text}");
+        assert!(lines.contains(&"MenuFrameLimit=144"), "{text}");
         assert!(lines.contains(&"Renderer=vulkan"), "{text}");
         assert!(lines.contains(&"NV_THREADS=real"), "{text}");
         assert_eq!(
@@ -680,11 +675,11 @@ mod tests {
         with_other.push_str("SomethingElse=7\r\nNV_PRESET=vanilla\r\n");
         std::fs::write(&p.pending, &with_other).unwrap();
         assert!(!p.in_files().unwrap());
-        assert_eq!(Row::FrameLimit.current(&p.shown().unwrap()), "144");
+        assert_eq!(Row::MenuFrameLimit.current(&p.shown().unwrap()), "144");
         p.save(Row::GameFixes, "Vanilla (the original game)")
             .unwrap();
         let text = std::fs::read_to_string(&p.pending).unwrap();
-        assert!(text.contains("Preset=vanilla\r\n") && text.contains("FrameLimit=144\r\n"));
+        assert!(text.contains("Preset=vanilla\r\n") && text.contains("MenuFrameLimit=144\r\n"));
         assert!(text.contains("SomethingElse=7"), "{text}");
         assert!(!text.contains("NV_PRESET"), "{text}");
         std::fs::remove_dir_all(&own).unwrap();
@@ -713,7 +708,7 @@ mod tests {
         std::fs::remove_file(&ini).unwrap();
         std::fs::create_dir_all(&ini).unwrap();
         let before = std::fs::read(p.dirs[1].join("Fallout.ini")).unwrap();
-        let e = p.save(Row::FrameLimit, "60").unwrap_err();
+        let e = p.save(Row::MenuFrameLimit, "60").unwrap_err();
         assert!(e.to_string().contains("Fallout.ini"), "{e}");
         assert_eq!(
             std::fs::read(p.dirs[1].join("Fallout.ini")).unwrap(),
@@ -735,13 +730,13 @@ mod tests {
         std::fs::write(p.dirs[0].join("Fallout.ini"), SECTIONS).unwrap();
         std::fs::write(p.dirs[0].join("FalloutPrefs.ini"), PREFS).unwrap();
         assert!(!p.in_files().unwrap());
-        p.save(Row::FrameLimit, "90").unwrap();
+        p.save(Row::MenuFrameLimit, "90").unwrap();
         p.save(Row::of("bAmbientOcclusion").unwrap(), "On").unwrap();
         let game = std::fs::read_to_string(p.dirs[0].join("Fallout.ini")).unwrap();
-        assert!(game.contains("iFrameLimit=90"), "{game}");
+        assert!(game.contains("iMenuFrameLimit=90"), "{game}");
         assert!(game.contains("bAmbientOcclusion=1"), "{game}");
         let mods = std::fs::read_to_string(own.join("mods").join("settings.ini")).unwrap();
-        assert!(mods.contains("\r\nFrameLimit=90\r\n"), "{mods}");
+        assert!(mods.contains("\r\nMenuFrameLimit=90\r\n"), "{mods}");
         assert!(mods.contains("\r\nNV_AO=1\r\n"), "{mods}");
         assert!(!p.pending.exists(), "no shared settings.ini");
         assert!(!own.join("game").join("settings.ini").exists());
@@ -754,7 +749,7 @@ mod tests {
             Some("1")
         );
         assert_eq!(
-            get("mojave-ci Display", "iFrameLimit").as_deref(),
+            get("mojave-ci Display", "iMenuFrameLimit").as_deref(),
             Some("90")
         );
         // The mods profile made ready (its first start moved the file in): in place from then on.
@@ -762,10 +757,10 @@ mod tests {
         std::fs::write(p.dirs[1].join("Fallout.ini"), SECTIONS).unwrap();
         std::fs::remove_file(own.join("mods").join("settings.ini")).unwrap();
         assert!(p.in_files().unwrap());
-        p.save(Row::FrameLimit, "120").unwrap();
+        p.save(Row::MenuFrameLimit, "165").unwrap();
         for dir in &p.dirs {
             let ini = std::fs::read_to_string(dir.join("Fallout.ini")).unwrap();
-            assert!(ini.contains("iFrameLimit=120"), "{ini}");
+            assert!(ini.contains("iMenuFrameLimit=165"), "{ini}");
         }
         std::fs::remove_dir_all(&own).unwrap();
     }
@@ -848,11 +843,11 @@ mod tests {
         std::fs::create_dir_all(&p.dirs[0]).unwrap();
         let held = SECTIONS.replace("sRenderer=vulkan", "sRenderer=d3d9");
         std::fs::write(p.dirs[0].join("Fallout.ini"), &held).unwrap();
-        p.save(Row::FrameLimit, "60").unwrap();
+        p.save(Row::MenuFrameLimit, "60").unwrap();
         let mods = std::fs::read_to_string(own.join("mods").join("settings.ini")).unwrap();
         assert!(mods.contains("\r\nRenderer=vulkan\r\n"), "{mods}");
         assert!(!mods.contains("d3d9"), "{mods}");
-        assert!(mods.contains("\r\nFrameLimit=60\r\n"), "{mods}");
+        assert!(mods.contains("\r\nMenuFrameLimit=60\r\n"), "{mods}");
         std::fs::remove_dir_all(&own).unwrap();
     }
 
@@ -865,10 +860,10 @@ mod tests {
         let own = scratch("split");
         let p = per_profile(&own);
         std::fs::write(&p.pending, "Preset=vanilla\r\nOther=1\r\n").unwrap();
-        p.save(Row::FrameLimit, "60").unwrap();
+        p.save(Row::MenuFrameLimit, "60").unwrap();
         for name in ["game", "mods"] {
             let text = std::fs::read_to_string(own.join(name).join("settings.ini")).unwrap();
-            assert!(text.contains("\r\nFrameLimit=60\r\n"), "{name}: {text}");
+            assert!(text.contains("\r\nMenuFrameLimit=60\r\n"), "{name}: {text}");
             assert!(text.contains("\r\nPreset=vanilla\r\n"), "{name}: {text}");
             assert!(text.contains("\r\nOther=1\r\n"), "{name}: {text}");
         }
@@ -877,13 +872,14 @@ mod tests {
         // Again, with both own files there: the shared file's lines win line by line (as play.sh
         // and the screen let it win), the own files' lines of other names stay.
         std::fs::write(&p.pending, "preset=fixes\r\n").unwrap();
-        p.save(Row::MenuFrameLimit, "90").unwrap();
+        p.save(Row::FrameRateCounter, "Shown (F11 hides it)")
+            .unwrap();
         for name in ["game", "mods"] {
             let text = std::fs::read_to_string(own.join(name).join("settings.ini")).unwrap();
             assert!(text.contains("\r\nPreset=fixes\r\n"), "{name}: {text}");
             assert!(!text.contains("vanilla"), "{name}: {text}");
-            assert!(text.contains("\r\nMenuFrameLimit=90\r\n"), "{name}: {text}");
-            assert!(text.contains("\r\nFrameLimit=60\r\n"), "{name}: {text}");
+            assert!(text.contains("\r\nNV_SHOW_FPS=1\r\n"), "{name}: {text}");
+            assert!(text.contains("\r\nMenuFrameLimit=60\r\n"), "{name}: {text}");
             assert!(text.contains("\r\nOther=1\r\n"), "{name}: {text}");
         }
         assert!(!p.pending.exists());
@@ -891,22 +887,22 @@ mod tests {
     }
 
     /// settings.ini's names are matched without case, as the game reads them: a hand-written
-    /// `framelimit=` or `renderer=` line is replaced by the choice, not kept after it to win.
+    /// `menuframelimit=` or `renderer=` line is replaced by the choice, not kept after it to win.
     #[test]
     fn settings_ini_names_are_matched_without_case() {
         let own = scratch("case");
         let mut p = Profiles::at(&own);
         p.own_pending = None;
-        let hand = "framelimit=45\r\nrenderer=vulkan\r\nnv_preset=vanilla\r\nOther=1\r\n";
+        let hand = "menuframelimit=45\r\nrenderer=vulkan\r\nnv_preset=vanilla\r\nOther=1\r\n";
         std::fs::write(&p.pending, hand).unwrap();
-        p.save(Row::FrameLimit, "60").unwrap();
+        p.save(Row::MenuFrameLimit, "60").unwrap();
         let text = std::fs::read_to_string(&p.pending).unwrap();
-        assert!(!text.contains("framelimit=45"), "{text}");
+        assert!(!text.contains("menuframelimit=45"), "{text}");
         assert!(!text.contains("renderer=vulkan"), "{text}");
         assert!(!text.contains("nv_preset"), "{text}");
-        assert!(text.contains("\r\nFrameLimit=60\r\n"), "{text}");
+        assert!(text.contains("\r\nMenuFrameLimit=60\r\n"), "{text}");
         assert!(text.contains("\r\nOther=1\r\n"), "{text}");
-        assert_eq!(Row::FrameLimit.current(&p.shown().unwrap()), "60");
+        assert_eq!(Row::MenuFrameLimit.current(&p.shown().unwrap()), "60");
         std::fs::remove_dir_all(&own).unwrap();
     }
 
@@ -918,20 +914,63 @@ mod tests {
         let own = scratch("bad-line");
         let mut p = Profiles::at(&own);
         p.own_pending = None;
-        let text = "Preset=vanilla\r\nFrameLimit=abc\r\nMenuFrameLimit=60\r\n";
+        let text = "Preset=vanilla\r\nMenuFrameLimit=abc\r\nNV_SHOW_FPS=1\r\n";
         std::fs::write(&p.pending, text).unwrap();
         let shown = p.shown().unwrap();
         assert_eq!(
             Row::GameFixes.current(&shown),
             "Vanilla (the original game)"
         );
-        assert_eq!(Row::MenuFrameLimit.current(&shown), "60");
+        assert_eq!(
+            Row::FrameRateCounter.current(&shown),
+            "Shown (F11 hides it)"
+        );
         p.save(Row::VSync, "Off").unwrap();
         let text = std::fs::read_to_string(&p.pending).unwrap();
         assert!(text.contains("\r\nPreset=vanilla\r\n"), "{text}");
-        assert!(text.contains("\r\nMenuFrameLimit=60\r\n"), "{text}");
+        assert!(text.contains("\r\nNV_SHOW_FPS=1\r\n"), "{text}");
         assert!(!text.contains("abc"), "{text}");
         assert!(Settings::parse(&text).game_switches().is_ok(), "{text}");
+        std::fs::remove_dir_all(&own).unwrap();
+    }
+
+    /// The frame limit in play is gone from the Settings screen. A value a player's file still has
+    /// stays as it is, whatever row is saved, and no save writes one where there is none.
+    #[test]
+    fn an_old_frame_limit_in_play_is_left_alone_and_never_written() {
+        let own = scratch("old-limit");
+        let mut p = ready(&own);
+        let old = SECTIONS.replace("sRenderer=vulkan", "iFrameLimit=75\r\nsRenderer=vulkan");
+        std::fs::write(p.dirs[0].join("Fallout.ini"), &old).unwrap();
+        let save_all = |p: &Profiles| {
+            for row in crate::settings::ROWS {
+                p.save(row, &row.current(&p.shown().unwrap())).unwrap();
+            }
+            p.save(Row::MenuFrameLimit, "144").unwrap();
+        };
+        save_all(&p);
+        let ini = |n: usize| std::fs::read_to_string(p.dirs[n].join("Fallout.ini")).unwrap();
+        assert_eq!(ini(0).matches("\r\niFrameLimit=75\r\n").count(), 1);
+        assert_eq!(ini(0).matches("iFrameLimit").count(), 1);
+        assert!(!ini(1).contains("iFrameLimit"), "{}", ini(1));
+        // The same for settings.ini, before the files are ready.
+        p.dirs = [own.join("a"), own.join("b")];
+        for (start, lines) in [("", 0), ("FrameLimit=75\r\nNV_FRAME_LIMIT=75\r\n", 1)] {
+            std::fs::write(&p.pending, start).unwrap();
+            save_all(&p);
+            let text = std::fs::read_to_string(&p.pending).unwrap();
+            assert_eq!(text.matches("\r\nFrameLimit=").count(), lines, "{text}");
+            assert_eq!(
+                text.matches("\r\nFrameLimit=75\r\n").count(),
+                lines,
+                "{text}"
+            );
+            assert_eq!(
+                text.matches("\r\nNV_FRAME_LIMIT=75\r\n").count(),
+                lines,
+                "{text}"
+            );
+        }
         std::fs::remove_dir_all(&own).unwrap();
     }
 
@@ -969,7 +1008,7 @@ mod tests {
                 .collect()
         };
         let before = read_all();
-        assert!(p.save(Row::FrameLimit, "60").is_err());
+        assert!(p.save(Row::MenuFrameLimit, "60").is_err());
         assert_eq!(read_all(), before);
         assert!(!p.dirs[1].join("Fallout.ini.part").exists());
         std::fs::remove_dir_all(&own).unwrap();
@@ -990,7 +1029,6 @@ mod tests {
         assert_eq!(get("AntiAliasing"), "4x");
         assert_eq!(get("VSync"), "On");
         assert_eq!(get("Preset"), "fixes");
-        assert_eq!(get("FrameLimit"), "0");
         assert_eq!(get("MenuFrameLimit"), "120");
         assert_eq!(get("NV_THREADS"), "real");
         assert_eq!(get("NV_RENDER_THREAD"), "1");
