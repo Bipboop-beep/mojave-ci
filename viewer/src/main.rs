@@ -3,9 +3,9 @@
 //! The player's own FalloutNV.exe (1.4.0.525) is mapped and the game's translated code
 //! (`crates/engine`, through `crates/host`) runs its `WinMain` as the main thread; this program
 //! only finds the installation, starts the host, gives the game's frames their turn and ends
-//! when the game's `main` ends. The game draws in its own window through the real Direct3D 9
-//! (`NV_D3D9=real`, docs/adr/0008) and plays its sound through DirectSound (`NV_SOUND=out`);
-//! the host reads the keyboard and the mouse from that window.
+//! when the game's `main` ends. The launchers default to wgpu (`NV_D3D9=wgpu`). Direct3D 9
+//! (`NV_D3D9=real`) requires Windows. The game plays sound through DirectSound (`NV_SOUND=out`).
+//! The host reads the keyboard and mouse from the game's window.
 //!
 //! Until 2026-11-03 this was also a hand-written reimplementation of the game drawn with Bevy;
 //! that layer was removed (docs/adr/0011-old-layer-removed.md).
