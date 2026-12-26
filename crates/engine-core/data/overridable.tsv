@@ -4,7 +4,8 @@
 # and asks to lower the number when one goes), and what overrides it. Sources: the plugins' literal
 # jumps at translated function entries, a lower bound (named constants and run-time addresses are
 # missed), the wrap reached only through a vtable word (0095d3f0), nv-rs's own fixes
-# preset (crates/host/src/fixes.rs), and the four fixes-preset guards the audit left.
+# preset (crates/host/src/fixes.rs), and the four fixes-preset guards the audit left. `out of MCI 1.0: `
+# before the name of a fix says that this version does not have it; its row stays for a later one.
 0041af70	0	YUP,xNVSE
 00446b50	1	nv-rs cell entry waits for its own cell
 00448cc0	0	nv-rs loads finished in small steps
@@ -50,23 +51,23 @@
 00651b50	0	nv-rs part lock left before face-gen loads
 0068f320	0	ITR
 006dd6f0	0	nv-rs crash and leak fixes
-007006c0	1	nv-rs screen fades cover wide screens
+007006c0	0	out of MCI 1.0: nv-rs screen fades cover wide screens
 007052f0	0	xNVSE
-00756490	1	nv-rs crash and leak fixes
-0075eac0	1	nv-rs crash and leak fixes
-0076bfe0	0	nv-rs crash and leak fixes
-00772c30	1	nv-rs crash and leak fixes
-00772d10	1	nv-rs crash and leak fixes
-0077f420	1	nv-rs crash and leak fixes
-0077f490	1	nv-rs crash and leak fixes
-00780140	1	nv-rs crash and leak fixes
-00780c50	1	nv-rs crash and leak fixes
-00780d60	1	nv-rs crash and leak fixes
+00756490	0	out of MCI 1.0: nv-rs crash and leak fixes
+0075eac0	0	out of MCI 1.0: nv-rs crash and leak fixes
+0076bfe0	0	out of MCI 1.0: nv-rs crash and leak fixes
+00772c30	0	out of MCI 1.0: nv-rs crash and leak fixes
+00772d10	0	out of MCI 1.0: nv-rs crash and leak fixes
+0077f420	0	out of MCI 1.0: nv-rs crash and leak fixes
+0077f490	0	out of MCI 1.0: nv-rs crash and leak fixes
+00780140	0	out of MCI 1.0: nv-rs crash and leak fixes
+00780c50	0	out of MCI 1.0: nv-rs crash and leak fixes
+00780d60	0	out of MCI 1.0: nv-rs crash and leak fixes
 007838a0	1	nv-rs mod fit worn question
-007acb60	0	nv-rs facial hair by race folder
-007adce0	0	nv-rs facial hair by race folder
-007b4b50	0	nv-rs facial hair by race folder
-007cb7d0	1	nv-rs the pause backdrop covers the screen
+007acb60	0	out of MCI 1.0: nv-rs facial hair by race folder
+007adce0	0	out of MCI 1.0: nv-rs facial hair by race folder
+007b4b50	0	out of MCI 1.0: nv-rs facial hair by race folder
+007cb7d0	0	out of MCI 1.0: nv-rs the pause backdrop covers the screen
 008492b0	1	nv-rs half-loaded actor's level change
 00866770	0	HeapReplacer
 00866d10	0	HeapReplacer
@@ -77,23 +78,23 @@
 0086e650	0	script or frame function
 0086ff70	0	script or frame function
 008705d0	0	nv-rs scripts after the AI tasks
-008706b0	1	nv-rs smooth physics drawing
+008706b0	0	out of MCI 1.0: nv-rs smooth physics drawing
 00881d30	1	nv-rs half-loaded actor's level change
 00882b90	1	nv-rs half-loaded actor's level change
 00883240	1	nv-rs half-loaded actor's level change
 00883800	1	nv-rs half-loaded actor's level change
 008a06c0	0	ITR
 008b39f0	0	ITR
-008c1f80	1	nv-rs crash and leak fixes
+008c1f80	0	out of MCI 1.0: nv-rs crash and leak fixes
 008d4e80	0	ITR
 00903180	0	kNVSE
 00932a00	0	nv-rs half-loaded actor's level change
 00932b70	1	nv-rs half-loaded actor's level change
-009334b0	1	nv-rs the player keeps the high process
+009334b0	0	out of MCI 1.0: nv-rs the player keeps the high process
 0095d3f0	0	xNVSE (the player's reload: a wrap reached through PlayerCharacter's vtable word 0108ae28)
-0095f6c0	1	nv-rs dragged bodies by time
-00960520	1	nv-rs dragged bodies by time
-009613c0	1	nv-rs dragged bodies by time
+0095f6c0	0	out of MCI 1.0: nv-rs dragged bodies by time
+00960520	0	out of MCI 1.0: nv-rs dragged bodies by time
+009613c0	0	out of MCI 1.0: nv-rs dragged bodies by time
 00980110	0	ITR
 009801b0	0	ITR
 00981520	0	ITR
@@ -120,17 +121,17 @@
 00a5fe30	1	nv-rs texture files read before the renderer's lock
 00a61890	0	nv-rs crash and leak fixes
 00a61a60	0	nv-rs crash and leak fixes
-00aa14d0	0	ModLimitFix,nv-rs direct file access
-00aa15f0	1	ModLimitFix,nv-rs direct file access
-00aa16d0	1	ModLimitFix,nv-rs direct file access
+00aa14d0	0	ModLimitFix,out of MCI 1.0: nv-rs direct file access
+00aa15f0	0	ModLimitFix,out of MCI 1.0: nv-rs direct file access
+00aa16d0	0	ModLimitFix,out of MCI 1.0: nv-rs direct file access
 00aa3e40	0	HeapReplacer
 00aa4060	0	HeapReplacer
 00aa4150	0	HeapReplacer
 00aa4200	0	HeapReplacer
 00aa42e0	0	HeapReplacer
 00aa44c0	0	HeapReplacer
-00aa4e40	1	nv-rs high-frame-rate slow motion
-00aa4ee0	1	nv-rs uncap
+00aa4e40	0	out of MCI 1.0: nv-rs high-frame-rate slow motion
+00aa4ee0	0	out of MCI 1.0: nv-rs uncap
 00aa53f0	0	HeapReplacer
 00aa5410	0	HeapReplacer
 00aa5460	0	HeapReplacer
@@ -143,17 +144,17 @@
 00aa7030	0	HeapReplacer
 00aa7290	0	HeapReplacer
 00aa7300	0	HeapReplacer
-00aa7eb0	0	ModLimitFix,CellOffsetGenerator,nv-rs direct file access
-00aa81d0	1	nv-rs direct file access
-00aa85c0	0	CellOffsetGenerator,ModLimitFix,nv-rs direct file access
-00aa8610	0	CellOffsetGenerator,ModLimitFix,nv-rs direct file access
-00aa8660	0	CellOffsetGenerator,ModLimitFix,nv-rs direct file access
+00aa7eb0	0	ModLimitFix,CellOffsetGenerator,out of MCI 1.0: nv-rs direct file access
+00aa81d0	0	out of MCI 1.0: nv-rs direct file access
+00aa85c0	0	CellOffsetGenerator,ModLimitFix,out of MCI 1.0: nv-rs direct file access
+00aa8610	0	CellOffsetGenerator,ModLimitFix,out of MCI 1.0: nv-rs direct file access
+00aa8660	0	CellOffsetGenerator,ModLimitFix,out of MCI 1.0: nv-rs direct file access
 00ad89e0	0	ITR
 00ad8b60	0	ITR
 00ae5a50	0	ITR
-00aea4d0	1	nv-rs audio thread stopped at quit
-00aff300	1	ModLimitFix,nv-rs direct file access
-00b004e0	1	ModLimitFix,nv-rs direct file access
+00aea4d0	0	out of MCI 1.0: nv-rs audio thread stopped at quit
+00aff300	0	ModLimitFix,out of MCI 1.0: nv-rs direct file access
+00b004e0	0	ModLimitFix,out of MCI 1.0: nv-rs direct file access
 00b54090	0	DepthResolve
 00bb4740	0	nv-rs dead lights in a light list
 00bdf3e0	0	VanillaPlusTerrain
@@ -164,14 +165,14 @@
 00c3dfa0	0	nv-rs IO wait ends on completion
 00c43e90	0	nv-rs full screen written as read
 00c44280	0	nv-rs full screen taken as the borderless window
-00c65a80	1	nv-rs smooth physics drawing
-00c73170	1	nv-rs high-frame-rate landing
-00c903a0	0	nv-rs Havok reference counts without the global lock
-00c903b0	0	nv-rs Havok reference counts without the global lock
-00c90510	0	nv-rs Havok reference counts without the global lock
-00c905b0	0	nv-rs Havok reference counts without the global lock
-00c90670	0	nv-rs Havok reference counts without the global lock
-00c90740	0	nv-rs Havok reference counts without the global lock
+00c65a80	0	out of MCI 1.0: nv-rs smooth physics drawing
+00c73170	0	out of MCI 1.0: nv-rs high-frame-rate landing
+00c903a0	0	out of MCI 1.0: nv-rs Havok reference counts without the global lock
+00c903b0	0	out of MCI 1.0: nv-rs Havok reference counts without the global lock
+00c90510	0	out of MCI 1.0: nv-rs Havok reference counts without the global lock
+00c905b0	0	out of MCI 1.0: nv-rs Havok reference counts without the global lock
+00c90670	0	out of MCI 1.0: nv-rs Havok reference counts without the global lock
+00c90740	0	out of MCI 1.0: nv-rs Havok reference counts without the global lock
 00cad480	0	ITR
 00caf4d0	0	ITR
 00d1f5a0	0	ITR
@@ -182,7 +183,7 @@
 00e6dc40	0	nv-rs texture files read before the renderer's lock
 00e90c70	0	fixes preset guard
 00ec89e9	0	ImprovedConsole
-00ec9907	1	ModLimitFix,nv-rs direct file access
+00ec9907	0	ModLimitFix,out of MCI 1.0: nv-rs direct file access
 00eccf5d	0	HeapReplacer
 00ecd1c7	0	HeapReplacer
 00ecd291	3	HeapReplacer
