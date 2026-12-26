@@ -5,11 +5,9 @@
 //!
 //! **Threads.** The step, the world-data update and the casts run on main and on the Havok
 //! threads: [`Threads::Both`](engine_core::typed::Threads::Both), as the family. **Floats.** The
-//! solver info is the exe's x87 arithmetic on `float`s: each step in `f64` (the way the
-//! translation writes it), each `float` store rounded by `crate::native::to_float`.
+//! solver rounds each division at the thread's x87 precision before storing the float.
 
 use super::world::router_free;
-use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
 use engine_core::x87::x87_step;
@@ -103,18 +101,26 @@ pub fn solver_info(e: &mut Engine, this: Ptr, a: f32, b: f32) {
     e.mem.set_f32(base + 0xc, half_a);
     let b = x87_quiet(b);
     e.mem.set_f32(base + 8, b);
-    e.mem
-        .set_f32(base + 0x50, to_float(f64::from(b) / f64::from(a)));
-    e.mem
-        .set_f32(base + 0x58, to_float(f64::from(b) / f64::from(half_a)));
-    e.mem
-        .set_f32(base + 0x54, to_float(f64::from(a) / f64::from(b)));
+    e.mem.set_f32(
+        base + 0x50,
+        (x87_step(f64::from(b)) / f64::from(a)).single(),
+    );
+    e.mem.set_f32(
+        base + 0x58,
+        (x87_step(f64::from(b)) / f64::from(half_a)).single(),
+    );
+    e.mem.set_f32(
+        base + 0x54,
+        (x87_step(f64::from(a)) / f64::from(b)).single(),
+    );
     let a_over_b = e.mem.u32(base + 0x54);
     splat(e, a_over_b, base + 0x30);
     let b_over_a = e.mem.u32(base + 0x50);
     splat(e, b_over_a, base + 0x40);
-    e.mem
-        .set_f32(base + 0x5c, to_float(f64::from(half_a) / f64::from(b)));
+    e.mem.set_f32(
+        base + 0x5c,
+        (x87_step(f64::from(half_a)) / f64::from(b)).single(),
+    );
 }
 
 // Typed from 00c90ed0
