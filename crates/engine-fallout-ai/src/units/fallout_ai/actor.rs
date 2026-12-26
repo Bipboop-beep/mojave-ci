@@ -1356,7 +1356,7 @@ const LIST_NODE_NEXT: u32 = 0x0072_6070;
 /// Removes the first node holding the item whose address is passed (a
 /// pointer to a local holding the item): `(list, &item)`.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-/// Appends the item whose address is passed: `(list, &item)`.
+/// Prepends the item whose address is passed: `(list, &item)`.
 const LIST_APPEND_ITEM: u32 = 0x005a_e3d0;
 /// Empties a list (`00470470`).
 const LIST_CLEAR: u32 = 0x0047_0470;
@@ -1673,7 +1673,7 @@ pub fn fn_0087fad0(e: &mut Engine, this: Ptr<Actor>, target: u32) {
 /// `+0x344` with the player and 0) plus the amount stays within `0 ..= 100`
 /// (a sum below 0 turns the amount into `-disposition`; a sum above 100
 /// keeps only the part up to 100, or 0), then it is added to the entry.
-/// Otherwise a new entry `{ amount, target }` is allocated and appended
+/// Otherwise a new entry `{ amount, target }` is allocated and prepended
 /// (`00564db0(target, 1)` is called on the player first).
 pub fn fn_0087fb40(e: &mut Engine, this: Ptr<Actor>, target: Ptr, amount: f32) {
     let player = e.global::<u32>(PLAYER_POINTER);
@@ -6550,7 +6550,7 @@ mod tests_block2 {
         // The target is not the player: nothing happens.
         e.call(0x0087_fb40, &args![actor, 0x7100u32, 5.0f32]);
         assert!(flags.borrow().is_empty());
-        // No entry yet: a new one is allocated and appended.
+        // No entry yet: a new one is allocated and prepended.
         modifier_list(&mut e, actor, &[]);
         let block = e.mem.alloc(8);
         e.register_double(OPERATOR_NEW, move |_, _| ret(block));
