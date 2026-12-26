@@ -16815,6 +16815,7 @@ fn lock_pick_menu_do_idle_diff() {
 
 #[test]
 fn lock_pick_menu_do_idle_break_threshold_diff() {
+    const HEALTH: &[u32] = &[0.5f32.to_bits(), 0, (-0.5f32).to_bits(), f32::NAN.to_bits()];
     Diff::new(engine_core::entry!(
         0x0078_eb50,
         interface::lock_pick_menu::lock_pick_menu_do_idle(Ptr)
@@ -16823,7 +16824,7 @@ fn lock_pick_menu_do_idle_break_threshold_diff() {
         &[Arg::Object],
         CALLEES,
         &[0x0078_e0d0],
-        &[0.5f32.to_bits(), 0, (-0.5f32).to_bits(), f32::NAN.to_bits()],
+        HEALTH,
         |e, health| {
             // Put the menu on top with a target and keep turning in state 4.
             let base = arena::object(3);
