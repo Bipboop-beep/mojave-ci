@@ -18,7 +18,7 @@ pub fn interior_point(e: &mut Engine, out: u32, actor: u32, reference: u32) -> u
 }
 
 // Typed from 009ed4b0
-/// Copy the moved point over the search result after querying the navmesh.
+/// Compare the moved point with the navmesh result and discard the answer.
 pub fn exterior_point(e: &mut Engine, out: u32, actor: u32, reference: u32) -> u32 {
     destination(e, out, actor, reference, true)
 }

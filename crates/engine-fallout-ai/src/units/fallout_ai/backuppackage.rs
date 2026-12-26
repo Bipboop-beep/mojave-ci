@@ -16,7 +16,7 @@ const NAVMESH_RADIUS: u32 = 0x0102_226c;
 /// The point arithmetic (all `thiscall` on a point): difference
 /// (`00439ef0(result, other)`), normalise (`004a0c10`), scale
 /// (`0045bb20(result, float)`), sum (`00439e90(result, other)`) and the
-/// copy `004390c0(other)`.
+/// equality test `004390c0(other)`.
 const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 const POINT_NORMALIZE: u32 = 0x004a_0c10;
 const POINT_SCALE: u32 = 0x0045_bb20;
@@ -74,7 +74,7 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 /// `at(k)` is the game's `EBP - k`): the zero point, or, with both an
 /// `actor` and a `reference`, the point 300 units from the actor away from
 /// the reference (their slot 0x1F4 positions), moved onto the navmesh near
-/// it (`FindPointOnNavMesh`, radius 200); `assign` adds the final
+/// it (`FindPointOnNavMesh`, radius 200); `compare` adds the final
 /// `004390c0`.
 fn back_up_point(e: &mut Engine, out: u32, actor: u32, reference: u32, assign: bool) -> u32 {
     e.with_stack(0x50, |e, frame| {
@@ -205,7 +205,7 @@ pub fn fn_009ed380(e: &mut Engine, out: u32, actor: u32, reference: u32) -> u32 
 
 // Translated from 009ed4b0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`cdecl(out, actor, reference)`): as
-/// [`fn_009ed380`], with `004390c0` from the moved point into the result
+/// [`fn_009ed380`], comparing the moved point with the result (`004390c0`)
 /// after the navmesh search.
 pub fn fn_009ed4b0(e: &mut Engine, out: u32, actor: u32, reference: u32) -> u32 {
     back_up_point(e, out, actor, reference, true)
