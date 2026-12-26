@@ -3202,6 +3202,15 @@ pub fn capture(c: &crate::Capture) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn an_invalid_monitor_and_an_odd_work_area_use_whole_pixels() {
+        assert_eq!(first_size(Some((0.0, 900.0))), (960.0, 720.0));
+        assert_eq!(
+            fit_in((-101, 5, 101, 81), (2, 4), (160, 120)),
+            ((99, 74), (-101, 6))
+        );
+    }
+
     fn place(game: Option<&str>, mods: bool) -> Place {
         Place {
             own: PathBuf::new(),
