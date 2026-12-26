@@ -4163,6 +4163,27 @@ mod tests {
     /// then releases a semaphore main waits on.
     #[test]
     fn real_waits_block_until_signalled() {
+        // The hitch counters belong to the process. A parallel test can count a wait for us.
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--ignored",
+                "--exact",
+                "real_threads::tests::child_waits_on_event_and_semaphore",
+            ])
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            out.status.success(),
+            "{text}\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(text.contains("1 passed"), "{text}");
+    }
+
+    #[test]
+    #[ignore = "run in a separate process by real_waits_block_until_signalled"]
+    fn child_waits_on_event_and_semaphore() {
         fn ping(e: &mut Engine, a: &[u32]) -> Ret {
             let p = a[0];
             let (wait, release) = (e.mem.u32(p), e.mem.u32(p + 4));
@@ -4196,7 +4217,7 @@ mod tests {
         let before = snapshot();
         assert_eq!(e.call(wait, &args![semaphore, 20u32]).eax, 0x102);
         let counts = since(&snapshot(), &before);
-        assert!(counts[Count::ObjectWaits as usize] >= 1);
+        assert_eq!(counts[Count::ObjectWaits as usize], 1);
         assert!(counts[Count::ObjectWaitNs as usize] > 0);
         assert_eq!(e.mem.u32(p + 16), 0);
         e.call(slot("SetEvent"), &args![event]);
