@@ -13,7 +13,7 @@
 use super::{keyframe, morph, FAMILY};
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_load32, x87_m32, x87_step};
 use engine_core::{args, typed_call, Engine};
 
 /// The node's `GetAnimationData` slot (+0x100) and its own function there (`006629f0`, typed in
@@ -370,16 +370,17 @@ fn modifier(e: &mut Engine, node: u32, index: i32) -> f32 {
 }
 
 // Typed from 00653d70
-/// `cdecl(a, b, below, above)`: `b - a` (the exe's `a * -1.0 + b`, exact as one subtraction)
-/// split: below zero (or a NaN) negated into `below` with 0 in `above`, else 0 in `below` and the
-/// difference in `above`.
+/// Split `b - a` into a magnitude below zero and one above. Both negations
+/// are x87 multiplies by -1, which preserve the sign of a NaN. The exe
+/// loads `a` with FLD but reads `b` directly from memory with FADD.
 pub fn split_pair(e: &mut Engine, a: f32, b: f32, below: u32, above: u32) {
-    let difference = b + -a;
+    let difference = (x87_step(x87_load32(a.to_bits())) * -1.0 + x87_m32(b.to_bits())).single();
     if difference >= 0.0 {
         e.mem.set_f32(below, 0.0);
         e.mem.set_f32(above, difference);
     } else {
-        e.mem.set_f32(below, -difference);
+        let magnitude = (x87_step(x87_load32(difference.to_bits())) * -1.0).single();
+        e.mem.set_f32(below, magnitude);
         e.mem.set_f32(above, 0.0);
     }
 }
