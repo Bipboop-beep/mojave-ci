@@ -1,8 +1,9 @@
 <!--
 Read https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md first.
-Keep the pull request to one change, or bundle small fixes of the same kind in
-one area with one commit each. Please keep at most three open at a time. These
-comments don't show up in the finished text, so you can leave them in.
+Keep the pull request to one change, one batch from research/function-checks or
+one bundle of small fixes of the same kind, with one commit per fix. Please keep
+at most three open at a time. These comments don't show up in the finished text,
+so you can leave them in.
 -->
 
 ## Problem

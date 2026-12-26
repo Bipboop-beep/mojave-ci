@@ -53,10 +53,11 @@ Every pull request, however small, needs its own review, test run and merge,
 and often a comparison with the original game. Many small ones at once are
 more than we can keep up with, so please:
 
-- **Bundle small fixes of the same kind.** Put them in one pull request for one
-  area of the code, with one commit per fix so that each can be checked by
-  itself. Keep it small enough to review in one go, and don't mix in unrelated
-  changes.
+- **Check functions in batches.** To check our code against the original, claim
+  one of [the batches](research/function-checks/README.md) and send one pull
+  request for all of it, with one commit per fix.
+- **Bundle other small fixes of the same kind** in one pull request too, with one
+  commit per fix, and don't mix in unrelated changes.
 - **Keep at most three pull requests open at a time.** Wait until one is merged
   or closed before you open the next. Ones we've labelled
   `waiting` don't count.
