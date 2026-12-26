@@ -289,6 +289,7 @@ struct Stream {
 /// (`Device::native`, written from its packets with plain stores, stage 1); the resolve reads the
 /// one [`Device::b`] names and nothing of the other.
 struct Block {
+    line_supported: bool,
     viewport: Viewport,
     scissor: Rect,
     rs: Box<[u32; 256]>,
@@ -330,11 +331,27 @@ struct Block {
     header_gen: u64,
 }
 
+fn polygon_mode(wireframe: bool) -> wgpu::PolygonMode {
+    if wireframe {
+        wgpu::PolygonMode::Line
+    } else {
+        wgpu::PolygonMode::Fill
+    }
+}
+
 impl Block {
+    fn pipeline_states(&self) -> ([u32; 30], bool) {
+        (
+            PIPELINE_STATES.map(|s| self.rs[s]),
+            self.line_supported && self.rs[rs::FILLMODE] == 2,
+        )
+    }
+
     /// A block as a device starts and as `Reset` leaves it (`auto_depth`: the present
     /// parameters' automatic depth surface, which the default render states follow).
-    fn new(auto_depth: bool) -> Block {
+    fn new(auto_depth: bool, line_supported: bool) -> Block {
         Block {
+            line_supported,
             viewport: Viewport::default(),
             scissor: [0; 4],
             rs: state::default_render_states(auto_depth),
@@ -365,7 +382,7 @@ impl Block {
     fn reset(&mut self, auto_depth: bool) {
         let (viewport, scissor) = (self.viewport, self.scissor);
         let (state_gen, tex_gen) = (self.state_gen + 1, self.tex_gen + 1);
-        *self = Block::new(auto_depth);
+        *self = Block::new(auto_depth, self.line_supported);
         self.viewport = viewport;
         self.scissor = scissor;
         self.state_gen = state_gen;
@@ -447,6 +464,8 @@ struct PipeKey {
     count: bool,
     /// The user clip planes' code ([`Device::clip_link`]).
     clip: wgsl::Clip,
+    /// Runtime only. Listed pipelines always use solid fill.
+    wireframe: bool,
     /// The sun shadows' variant of the pixel shader ([`wgsl::convert_with_sun`]; never listed).
     sun: bool,
 }
@@ -511,7 +530,7 @@ fn render_state_changed(b: &mut Block, state: usize, value: u32) -> Option<&'sta
             return Some("D3DRS_FOGENABLE (fixed-function fog) is not provided")
         }
         rs::SRGBWRITEENABLE if value != 0 => return Some("D3DRS_SRGBWRITEENABLE is not provided"),
-        rs::FILLMODE if value != 3 => {
+        rs::FILLMODE if value != 3 && !(value == 2 && b.line_supported) => {
             return Some("wireframe and point fill modes are not provided")
         }
         _ => {}
@@ -2315,6 +2334,7 @@ impl Device {
             })
         };
         let submitter = finisher.as_ref().map(|_| Submitter::new(queue.clone()));
+        let line_supported = features.contains(wgpu::Features::POLYGON_MODE_LINE);
         let mut d = Device {
             device,
             queue,
@@ -2326,8 +2346,8 @@ impl Device {
             auto_depth: 0,
             out: store::Outputs::default(),
             regs: store::Registers::new(),
-            st: Block::new(pp.auto_depth),
-            native: Block::new(pp.auto_depth),
+            st: Block::new(pp.auto_depth, line_supported),
+            native: Block::new(pp.auto_depth, line_supported),
             on_native: false,
             header_gens: 0,
             encoder: None,
@@ -5931,6 +5951,7 @@ fn main(@builtin(global_invocation_id) g: vec3<u32>, @builtin(local_invocation_i
             .unwrap_or(1);
         // The fields of the draw's own (strides, topology, index size, filtering, count, sun) are
         // set at each draw.
+        let (states, wireframe) = self.b().pipeline_states();
         let key = PipeKey {
             vs: vs.id,
             ps: ps.id,
@@ -5944,7 +5965,8 @@ fn main(@builtin(global_invocation_id) g: vec3<u32>, @builtin(local_invocation_i
                     .map(|s| (s.format.wgpu, s.format.opaque))
             }),
             depth: depth.map(|d| d.0),
-            states: PIPELINE_STATES.map(|s| self.b().rs[s]),
+            states,
+            wireframe,
             samples,
             filterable: 0,
             atoc,
@@ -6362,7 +6384,7 @@ fn main(@builtin(global_invocation_id) g: vec3<u32>, @builtin(local_invocation_i
                     (p, true)
                 }
             };
-            if unlisted && self.list.is_some() && !key.sun {
+            if unlisted && self.list.is_some() && !key.sun && !key.wireframe {
                 self.list_offers += 1;
                 let entry = prepare::Entry {
                     vs: vs.stable,
@@ -6946,6 +6968,7 @@ fn main(@builtin(global_invocation_id) g: vec3<u32>, @builtin(local_invocation_i
             colours,
             depth,
             states: e.states,
+            wireframe: false,
             samples: e.samples,
             filterable: e.filterable,
             atoc: e.atoc,
@@ -7942,7 +7965,7 @@ fn main(@builtin(global_invocation_id) g: vec3<u32>, @builtin(local_invocation_i
                 front_face: wgpu::FrontFace::Cw,
                 cull_mode: state::cull(s[rs::CULLMODE]),
                 unclipped_depth: false,
-                polygon_mode: wgpu::PolygonMode::Fill,
+                polygon_mode: polygon_mode(key.wireframe),
                 conservative: false,
             },
             depth_stencil: key.depth.map(|f| state::depth_stencil(&s, f)),
@@ -12993,6 +13016,7 @@ fn open(
         | wgpu::Features::CLIP_DISTANCES
         | wgpu::Features::FLOAT32_BLENDABLE
         | wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES
+        | wgpu::Features::POLYGON_MODE_LINE
         | wgpu::Features::PIPELINE_CACHE;
     // The sun shadows clamp casters between the sun and a map's near plane (only when on, or
     // while they can be switched on).
@@ -14578,12 +14602,28 @@ mod tests {
         assert!(submitter.idle());
     }
 
+    #[test]
+    fn only_supported_wireframe_changes_the_solid_pipeline_key() {
+        let mut b = Block::new(true, true);
+        let listed = PIPELINE_STATES.map(|s| b.rs[s]);
+        assert_eq!(b.rs[rs::FILLMODE], 3);
+        assert_eq!(b.pipeline_states(), (listed, false));
+        assert_eq!(polygon_mode(b.pipeline_states().1), wgpu::PolygonMode::Fill);
+        b.rs[rs::FILLMODE] = 2;
+        assert_eq!(render_state_changed(&mut b, rs::FILLMODE, 2), None);
+        assert_eq!(b.pipeline_states(), (listed, true));
+        assert_eq!(polygon_mode(b.pipeline_states().1), wgpu::PolygonMode::Line);
+        b.line_supported = false;
+        assert_eq!(b.pipeline_states(), (listed, false));
+        assert!(render_state_changed(&mut b, rs::FILLMODE, 2).is_some());
+    }
+
     /// Both blocks' setters (the Direct3D 9 side's and the native side's packets) share one match
     /// for a render or sampler state's change, so the native world draw warns of the states not
     /// provided as the Direct3D 9 side does (review of #1264), with the same marks.
     #[test]
     fn both_blocks_mark_and_warn_of_a_state_change_alike() {
-        let mut b = Block::new(true);
+        let mut b = Block::new(true, false);
         b.header_dirty = [false; 2];
         let fog = "D3DRS_FOGENABLE (fixed-function fog) is not provided";
         assert_eq!(render_state_changed(&mut b, rs::FOGENABLE, 1), Some(fog));
