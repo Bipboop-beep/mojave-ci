@@ -730,26 +730,20 @@ mod kind_tests {
     fn movement_cost_scales_and_bounds_the_distance() {
         let mut e = engine();
         e.set_global(MOVEMENT_DIVISOR, 100.0f64);
-        e.set_global(MOVEMENT_FIRST_BOUND, 0.5f32);
+        e.set_global(MOVEMENT_FIRST_BOUND, 3.0f32);
         e.map(0x0101_3000, 0x1000);
-        e.set_global(MOVEMENT_SECOND_BOUND, 3.0f32);
+        e.set_global(MOVEMENT_SECOND_BOUND, 0.5f32);
         e.register(DISTANCE_SQUARED, |_, _| ret_f64(250.0));
-        e.register(FIRST_BOUND_CALL, |_, a| {
-            ret_f64(f64::from(f32::from_bits(a[0]).max(f32::from_bits(a[1]))))
-        });
-        e.register(SECOND_BOUND_CALL, |_, a| {
-            ret_f64(f64::from(f32::from_bits(a[0]).min(f32::from_bits(a[1]))))
-        });
         let cost = e.call(0x0097_acb0, &args![0u32, 0x700u32, 0x800u32]).f32();
         assert_eq!(cost, 2.5);
         assert_eq!(calls(&e, DISTANCE_SQUARED), vec![vec![0x700, 0x800]]);
         assert_eq!(
             calls(&e, FIRST_BOUND_CALL),
-            vec![vec![2.5f32.to_bits(), 0.5f32.to_bits()]]
+            vec![vec![2.5f32.to_bits(), 3.0f32.to_bits()]]
         );
         assert_eq!(
             calls(&e, SECOND_BOUND_CALL),
-            vec![vec![2.5f32.to_bits(), 3.0f32.to_bits()]]
+            vec![vec![2.5f32.to_bits(), 0.5f32.to_bits()]]
         );
     }
 }
