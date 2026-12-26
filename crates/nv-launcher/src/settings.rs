@@ -1013,6 +1013,35 @@ impl Row {
 mod tests {
     use super::*;
 
+    #[test]
+    fn labels_use_key_identity_and_count_the_mark_and_final_period() {
+        static COPY: Key = Key {
+            section:"mojave-ci Fixes", key:"bHalfLoadedMove", variable:"NV_HALF_LOADED_MOVE", default:"1",
+            note:"Half-loaded actor's level change: an actor moved to another AI level while its saved data loads (running fast across cells) no longer crashes the game.",
+        };
+        let canonical = row("bHalfLoadedMove");
+        assert_eq!(canonical, Row::Key(&COPY));
+        assert_eq!(Row::Key(&COPY).label(), "bHalfLoadedMove");
+        assert_eq!(canonical.label(), "Fast running crash fix");
+        assert_eq!(canonical.about(), Row::Key(&COPY).about());
+        let label = |note| {
+            labels_of(&[Key {
+                section: "mojave-ci Fixes",
+                key: "bShort",
+                variable: "NV_TEST",
+                default: "0",
+                note,
+            }])
+        };
+        assert_eq!(
+            label("Abcdefghijklmnop: note"),
+            ["Abcdefghijklmnop (experimental)"]
+        );
+        assert_eq!(label("Abcdefghijklmnopq: note"), ["Short (experimental)"]);
+        assert_eq!(plain_of(&"a".repeat(159)), format!("A{}.", "a".repeat(158)));
+        assert_eq!(plain_of(&"a".repeat(160)), "");
+    }
+
     fn files(ini: &str, prefs: &str) -> Files {
         Files {
             ini: ini.into(),
