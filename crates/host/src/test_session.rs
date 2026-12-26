@@ -30,170 +30,20 @@ use std::time::{Duration, Instant};
 mod input_file;
 mod live;
 mod queries;
+mod replay;
 mod sound_watch;
 
 pub use input_file::Mouse;
 #[cfg(test)]
 use input_file::HEADER;
 use input_file::{read_input, Event, Recorder};
+use replay::Player;
 
 /// The recording key: `DIK_F10`. The game has no use for it and it is the session's alone, so it
 /// never reaches the game.
 const RECORD_KEY: u8 = 0x44;
 /// The clock is moved inside a frame only when it is this far behind the real time (us).
 const STEP_US: u64 = 2000;
-/// A frame after the recorded ones: a 60th of a second.
-const AFTER_US: u64 = 16_667;
-/// Keys pressed after the recorded frames: the console's `save NAME`, in frames from the end.
-fn save_keys(name: &str) -> Vec<(u64, u8, u64)> {
-    const CONSOLE: u8 = 0x29;
-    const ENTER: u8 = 0x1c;
-    let mut keys = vec![(30, CONSOLE, 3)];
-    let mut at = 80;
-    for c in format!("save {name}").chars() {
-        if let Some(code) = code_of(c) {
-            keys.push((at, code, 3));
-            at += 8;
-        }
-    }
-    keys.push((at, ENTER, 3));
-    keys
-}
-
-/// The DirectInput code of a letter, a digit or a space.
-fn code_of(c: char) -> Option<u8> {
-    let rows = [
-        (0x02, "1234567890"),
-        (0x10, "qwertyuiop"),
-        (0x1e, "asdfghjkl"),
-        (0x2c, "zxcvbnm"),
-    ];
-    if c == ' ' {
-        return Some(0x39);
-    }
-    rows.iter()
-        .find_map(|(first, row)| row.find(c).map(|i| first + i as u8))
-}
-
-/// Plays recorded events again.
-struct Player {
-    events: VecDeque<Event>,
-    /// The recorded run's date ([`Event::Date`]).
-    date: Option<u64>,
-    keys: [bool; 256],
-    mouse: Mouse,
-    /// The frame the replay ends after (`NV_TEST_REPLAY_TO`), or the last recorded one.
-    to: u64,
-    /// The first frame past the recorded ones, once reached.
-    ended: Option<u64>,
-    /// Frames to run after that, and the keys pressed in them.
-    after: u64,
-    after_keys: Vec<(u64, u8, u64)>,
-    /// The first frame whose clock calls were not the recorded ones.
-    differs: Option<u64>,
-}
-
-impl Player {
-    fn new(mut events: VecDeque<Event>, to: Option<u64>, save: Option<&str>) -> Player {
-        // The clock's first moves lie right behind it: the game reads its clock before main's
-        // first frame.
-        let date = match events.front() {
-            Some(&Event::Date(date)) => {
-                events.pop_front();
-                Some(date)
-            }
-            _ => None,
-        };
-        let frames = events
-            .iter()
-            .filter(|e| matches!(e, Event::Frame(_)))
-            .count() as u64;
-        let after_keys = save.map(save_keys).unwrap_or_default();
-        Player {
-            events,
-            date,
-            keys: [false; 256],
-            mouse: Mouse::default(),
-            to: to.unwrap_or(frames).min(frames),
-            ended: None,
-            after: after_keys.last().map_or(60, |k| k.0 + 300),
-            after_keys,
-            differs: None,
-        }
-    }
-
-    /// How far the clock moves at clock call `call` of this frame.
-    fn step(&mut self, call: u32) -> u64 {
-        match self.events.front() {
-            Some(&Event::Clock(at, us)) if at == call && self.ended.is_none() => {
-                self.events.pop_front();
-                us
-            }
-            _ => 0,
-        }
-    }
-
-    /// The input main's frame `frame` starts with. The clock moves of a frame lie behind its
-    /// input, so it is read up to the first other line.
-    fn input(&mut self, frame: u64) -> ([bool; 256], Mouse) {
-        self.mouse = Mouse {
-            buttons: self.mouse.buttons,
-            ..Mouse::default()
-        };
-        if self.ended.is_none() && frame >= self.to {
-            self.ended = Some(frame);
-        }
-        if let Some(end) = self.ended {
-            let mut keys = [false; 256];
-            for &(at, code, hold) in &self.after_keys {
-                if (end + at..end + at + hold).contains(&frame) {
-                    keys[usize::from(code)] = true;
-                }
-            }
-            return (keys, Mouse::default());
-        }
-        while let Some(event) = self.events.front() {
-            match *event {
-                Event::Key(code, down) => self.keys[usize::from(code)] = down,
-                Event::Motion(motion) => self.mouse.motion = motion,
-                Event::Buttons(held) => {
-                    self.mouse.buttons = std::array::from_fn(|i| held & (1 << i) != 0);
-                }
-                Event::Pointer(at) => self.mouse.pointer = Some(at),
-                Event::Active(word) => self.mouse.reactivated = Some(word),
-                Event::Mark(..) | Event::Date(_) => {}
-                Event::Clock(..) | Event::Frame(_) => break,
-            }
-            self.events.pop_front();
-        }
-        (self.keys, self.mouse)
-    }
-
-    /// The end of frame `frame`: how far the clock moves. Clock moves whose call never came are
-    /// made up for here, and the frame is remembered as the first that differs.
-    fn frame_end(&mut self, frame: u64) -> u64 {
-        if self.ended.is_some() {
-            return AFTER_US;
-        }
-        let mut left = 0;
-        while let Some(event) = self.events.pop_front() {
-            match event {
-                Event::Frame(us) => return left + us,
-                Event::Clock(_, us) => {
-                    left += us;
-                    self.differs.get_or_insert(frame);
-                }
-                // The next frame's input can't stand before this frame's end.
-                _ => {}
-            }
-        }
-        left + AFTER_US
-    }
-
-    fn done(&self, frame: u64) -> bool {
-        self.ended.is_some_and(|end| frame >= end + self.after)
-    }
-}
 
 enum Side {
     Record(Recorder),
