@@ -2871,7 +2871,7 @@ fn anim_tcb_keys_tangents() {
     .inputs(&[Input::Of(BD_EXACT); 14])
     .setup(|e, case| {
         bd_constants(e);
-        let key = e.mem.alloc(0x1c);
+        let key = e.mem.alloc(0x34);
         let previous = e.mem.alloc(0xc);
         let next = e.mem.alloc(0xc);
         for i in 0..3u32 {
@@ -2909,6 +2909,37 @@ fn tcb_tangents(
         anim_keys::tcb_keys::tangents(e, Ptr::new(k), Ptr::new(p), Ptr::new(n), spans[0], spans[1]);
         [0x1c, 0x20, 0x24, 0x28, 0x2c, 0x30].map(|o| e.mem.u32(k + o))
     })
+}
+
+#[test]
+fn tcb_tangent_nan_selection() {
+    // 00a2b1d0 cases 6 and 21. The x87 prefers the larger quiet significand,
+    // and the positive NaN when the two significands tie.
+    for (key, previous, next, expected) in [
+        (
+            [2, 3, 0xffff_ffff, 0x8000_0000, 0x7fff_ffff, 0x3f80_0000],
+            [0x4000_0000, 0x3000_0000, 0x3000_0050],
+            [0x3000_0070, 0, 1],
+            0x7fff_ffff,
+        ),
+        (
+            [0x3000_0070, 0, 1, 2, 3, 0xffff_ffff],
+            [0x7fc0_0000, 0x7f80_0000, 1],
+            [0x4000_0000, 0x3000_0000, 0x3000_0050],
+            0xffff_ffff,
+        ),
+    ] {
+        for word in [MAIN_THREAD, OTHER_THREADS] {
+            let actual = tcb_tangents(
+                word,
+                key.map(f32::from_bits),
+                previous.map(f32::from_bits),
+                next.map(f32::from_bits),
+                [1.5; 2],
+            );
+            assert_eq!(actual, [expected; 6]);
+        }
+    }
 }
 
 #[test]
