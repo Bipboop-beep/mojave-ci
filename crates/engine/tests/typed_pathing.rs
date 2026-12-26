@@ -58802,7 +58802,7 @@ fn navmesh_search_queue_add_node_keeps_the_bucket_sorted() {
         navmesh_search::queue_add_node(Ptr<_>, Ptr<_>)
     ))
     .common()
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::F32Swept(TWO)])
     .setup(|e, case| {
         stand_ins(e);
         let queue = e.mem.alloc(0x54);
@@ -58816,7 +58816,7 @@ fn navmesh_search_queue_add_node_keeps_the_bucket_sorted() {
         e.mem.set_u32(low + 0x30, high);
         e.mem.set_u32(high + 0x2c, low + 0x30);
         let node = e.mem.alloc(0x3c);
-        e.mem.set_f32(node + 4, 2.0);
+        e.mem.set_f32(node + 4, case.f32(1));
         // Variant 1 ties the high key. Variant 4 falls between the keys.
         if case.word(0) == 4 {
             e.mem.set_f32(node, 11.0);
