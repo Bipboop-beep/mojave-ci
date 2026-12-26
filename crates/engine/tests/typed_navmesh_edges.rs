@@ -751,7 +751,8 @@ fn record_mesh(record: &esm::Record) -> Option<(Vec<[f32; 3]>, Vec<([u16; 3], [u
 /// (comma-separated file names in `NV_DATA`), up to `NV_NAVMESH_LIMIT` a plugin (default 150, spread
 /// over the file, the largest five always in), each both ways under both control words; those of up
 /// to `NV_NAVMESH_DIFF_TRIANGLES` triangles (default 48) also through the call-for-call comparison.
-/// Nothing of the game's is stored.
+/// Set `NV_NAVMESH_ONLY` to a hex form ID to compare that mesh alone, including the
+/// call-for-call comparison regardless of its size. Nothing of the game's is stored.
 #[test]
 #[ignore = "needs the player's FalloutNV.esm (set NV_DATA)"]
 fn real_navmeshes() {
@@ -766,7 +767,10 @@ fn real_navmeshes() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(48);
     let plugins = std::env::var("NV_NAVMESH_PLUGINS").unwrap_or_else(|_| "FalloutNV.esm".into());
-    let mut small = Vec::new();
+    let only = std::env::var("NV_NAVMESH_ONLY")
+        .ok()
+        .map(|v| u32::from_str_radix(v.trim(), 16).expect("NV_NAVMESH_ONLY must be a hex form ID"));
+    let mut detailed = Vec::new();
     let mut failures = Vec::new();
     let mut play_differs = 0u32;
     for name in plugins.split(',').map(str::trim).filter(|n| !n.is_empty()) {
@@ -789,11 +793,7 @@ fn real_navmeshes() {
         chosen.extend(by_size.into_iter().take(5));
         chosen.sort_unstable();
         chosen.dedup();
-        // `NV_NAVMESH_ONLY=<form id in hex>`: that navmesh alone.
-        if let Some(only) = std::env::var("NV_NAVMESH_ONLY")
-            .ok()
-            .and_then(|v| u32::from_str_radix(v.trim(), 16).ok())
-        {
+        if let Some(only) = only {
             chosen = (0..meshes.len()).filter(|&i| meshes[i].0 == only).collect();
         }
         let (mut pairs, mut preferred, mut triangles) = (0u64, 0u64, 0u64);
@@ -819,7 +819,7 @@ fn real_navmeshes() {
                             "{name} {id:08x}: {why}; this family alone: {alone}"
                         ));
                         // And call for call, whatever its size: the first call that differs.
-                        small.push((*id, v.clone(), t.clone()));
+                        detailed.push((*id, v.clone(), t.clone()));
                         continue;
                     }
                 },
@@ -827,8 +827,8 @@ fn real_navmeshes() {
             pairs += u64::from(p);
             preferred += u64::from(c);
             triangles += t.len() as u64;
-            if t.len() <= diff_triangles && small.len() < 64 {
-                small.push((*id, v.clone(), t.clone()));
+            if only.is_some() || (t.len() <= diff_triangles && detailed.len() < 64) {
+                detailed.push((*id, v.clone(), t.clone()));
             }
         }
         eprintln!(
@@ -839,12 +839,16 @@ fn real_navmeshes() {
         );
     }
     eprintln!("{play_differs} navmeshes differ in play from the translations only");
-    assert!(
-        !small.is_empty(),
-        "no small navmesh for the call-for-call comparison"
-    );
-    let count = small.len();
-    let small: &'static [_] = small.leak();
+    if let Some(id) = only {
+        assert!(!detailed.is_empty(), "no navmesh found for {id:08x}");
+    } else {
+        assert!(
+            !detailed.is_empty(),
+            "no small navmesh for the call-for-call comparison"
+        );
+    }
+    let count = detailed.len();
+    let detailed: &'static [_] = detailed.leak();
     let indices: &'static [u32] = (0..count as u32).collect::<Vec<_>>().leak();
     Diff::new(entry!(
         0x0069_9b60,
@@ -855,13 +859,16 @@ fn real_navmeshes() {
     .control_words(&TRANSLATED_CENTER_WORDS)
     .inputs(&[Input::Of(indices)])
     .max_cases(count)
+    // A selected mesh can be much larger than the normal sample. The 1,275
+    // triangles of 000ceea1 need more than four million calls.
+    .max_calls(if only.is_some() { 8_000_000 } else { 200_000 })
     .setup(move |e, case: &Case| {
         stand_ins(e);
-        let (_, v, t) = &small[case.word(0) as usize];
+        let (_, v, t) = &detailed[case.word(0) as usize];
         vec![build_mesh(e, v, t)]
     })
     .run()
     .assert_same();
-    eprintln!("{count} small real navmeshes compared call for call");
+    eprintln!("Real navmeshes compared call for call: {count}");
     assert!(failures.is_empty(), "{failures:#?}");
 }
