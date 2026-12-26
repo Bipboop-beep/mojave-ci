@@ -1,5 +1,5 @@
 //! `native-batches` (the program `src/bin/native-batches.rs`): every translated function that has
-//! no native version yet, split into numbered batches that contributors claim. The batches live in
+//! no native version yet, split into numbered batches. The batches live in
 //! `NATIVE-BATCHES.md` at the top of the repository; this module finds the functions, groups them,
 //! and reads and writes that file.
 //!
