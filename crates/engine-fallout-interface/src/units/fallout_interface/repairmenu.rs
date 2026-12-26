@@ -285,7 +285,7 @@ const ITEM_FORM: u32 = 0x0044_ddc0;
 const WORD_AT_ZERO: u32 = 0x0055_9450;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 /// The list node's item slot (`006815c0`), `006317a0` (`RET 4`: a tile list's element),
-/// `005ae3d0` (`RET 4`: a list append), `00905330` (`RET 4`: a list removal).
+/// `005ae3d0` (`RET 4`: a list prepend), `00905330` (`RET 4`: a list removal).
 #[cfg(test)]
 const NODE_SELF: u32 = 0x0068_15c0;
 const LIST_ELEMENT_006317A0: u32 = 0x0063_17a0;
