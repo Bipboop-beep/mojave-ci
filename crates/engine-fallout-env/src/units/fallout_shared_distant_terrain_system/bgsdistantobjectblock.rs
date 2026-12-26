@@ -226,11 +226,6 @@ const STREAM_OBJECT: u32 = 0x0043_b200;
 const OBJECT_SLOT_C: u32 = 0xc;
 /// thiscall (node, 0): the mesh found in a node (`0045bc00`).
 const NODE_FIND_MESH: u32 = 0x0045_bc00;
-/// thiscall (block, stinger): the block's scene node, or its stinger's (`006f5800`).
-const BLOCK_SCENE_NODE_006F5800: u32 = 0x006f_5800;
-/// thiscall (node): the used length of the node's child array (`0043b480`, its +0xA6), the
-/// bound `0045bc00` checks; empty slots count, unlike `00453470`'s occupied count.
-const CHILD_SLOTS_0043B480: u32 = 0x0043_b480;
 /// thiscall (object, 1) on the terrain node's object (`00929260`).
 const TERRAIN_929260: u32 = 0x0092_9260;
 /// The mesh's vtable slot `Finish` checks (+0x28, no words).
@@ -773,13 +768,6 @@ pub fn fn_006f66e0(e: &mut Engine, this: Ptr) {
     let do_mesh = needs_prepare(e, base, BLOCK_MESH, BLOCK_OLD_MESH);
     let do_stinger = needs_prepare(e, base, BLOCK_STINGER, BLOCK_OLD_STINGER);
     if do_mesh && mesh(e, base) != 0 {
-        if e.site(EVERY_SHAPE_PREPARED_SITE, &[base]).is_some() {
-            let first = mesh(e, base);
-            for shape in other_shapes(e, base, first) {
-                let shader_property = prepare_geometry(e, &|_| shape);
-                finish_geometry(e, &|_| shape, shader_property);
-            }
-        }
         prepare_mesh(e, base);
     }
     if do_stinger && pointer(e, base + BLOCK_STINGER) != 0 {
@@ -791,60 +779,10 @@ pub fn fn_006f66e0(e: &mut Engine, this: Ptr) {
     }
 }
 
-/// The seam at the start of [`fn_006f66e0`]'s mesh part (`006f67d7`), the block's address its
-/// word: taken by the row `NV_LOD_FIXES_INSTALLED` (LOD Fixes and Improvements built in,
-/// `crates/host/src/lod_fixes.rs`), the block's other shapes ([`other_shapes`]) are prepared as
-/// its mesh is, before it; the mesh's own visibility update then covers them too.
-const EVERY_SHAPE_PREPARED_SITE: u32 = 0x006f_67d7;
-
-/// The segmented tri-shapes of the block's scene node (`006f5800(block, 0)`, answering as a node
-/// at its slot +0xC) other than `first`, in the node's order: its children (`0043b480` slots,
-/// `0045bc00`) that are not null and answer as a segmented tri-shape (slot +0x28), the only
-/// shapes the mod prepares (an ordinary geometry sibling may have no shader property). The shapes the row
-/// `NV_LOD_FIXES_INSTALLED` prepares and segments with the block's mesh; none without a node.
-pub(crate) fn other_shapes(e: &mut Engine, block: u32, first: u32) -> Vec<u32> {
-    let node = e.call(BLOCK_SCENE_NODE_006F5800, &args![block, 0u32]).u32();
-    if node == 0 {
-        return Vec::new();
-    }
-    let node = e.vcall(node, OBJECT_SLOT_C, &args![]).u32();
-    if node == 0 {
-        return Vec::new();
-    }
-    let count = e.call(CHILD_SLOTS_0043B480, &args![node]).u32();
-    let mut shapes = Vec::new();
-    for index in 0..count {
-        let child = e.call(NODE_FIND_MESH, &args![node, index]).u32();
-        if child != 0
-            && child != first
-            && e.vcall(child, OBJECT_SLOT_AS_SEGMENTED_TRI_SHAPE, &args![])
-                .u32()
-                != 0
-        {
-            shapes.push(child);
-        }
-    }
-    shapes
-}
-
 /// The mesh part of [`fn_006f66e0`].
 fn prepare_mesh(e: &mut Engine, base: u32) {
-    let shader_property = prepare_geometry(e, &|e| mesh(e, base));
-    let terrain = e.mem.u32(base + BLOCK_NODE);
-    e.call(UPDATE_BLOCK_VISIBILITY, &args![terrain, 0u32]);
-    finish_geometry(e, &|e| mesh(e, base), shader_property);
-    let renderer = e.call(RENDERER, &args![]).u32();
-    e.call(RENDERER_E74120, &args![renderer]);
-    e.mem.set_u8(base + BLOCK_PREPARED, 1);
-}
-
-/// The part of [`prepare_mesh`] before the visibility update, for the geometry `mesh` reads
-/// each time: its LOD property, its shader property's flags and clone, its shader and its
-/// updates. Answers the shader property. A shape other than the mesh ([`other_shapes`]) goes on
-/// to [`finish_geometry`] at once.
-fn prepare_geometry(e: &mut Engine, mesh: &dyn Fn(&mut Engine) -> u32) -> u32 {
     let kind = e.call(PROPERTY_TYPE_40DF90, &args![]).u32();
-    let target = mesh(e);
+    let target = mesh(e, base);
     e.call(REMOVE_PROPERTY, &args![target, kind]);
     let block = e.call(NI_ALLOCATE, &args![0x1cu32]).u32();
     let property = if block != 0 {
@@ -856,15 +794,15 @@ fn prepare_geometry(e: &mut Engine, mesh: &dyn Fn(&mut Engine) -> u32) -> u32 {
     e.call(PROPERTY_SET_49ED90, &args![property, 0u32]);
     e.call(PROPERTY_SET_94DB80, &args![property, 0x80u32]);
     e.call(PROPERTY_SET_4393E0, &args![property, 4u32]);
-    let target = mesh(e);
+    let target = mesh(e, base);
     e.call(ATTACH_PROPERTY, &args![target, property]);
     let shader_type = e.call(SHADER_PROPERTY_TYPE, &args![]).u32();
-    let target = mesh(e);
+    let target = mesh(e, base);
     let mut shader_property = e.call(GET_PROPERTY, &args![target, shader_type]).u32();
     e.call(SHADER_SET_FLAG, &args![shader_property, 0x22u32, 1u32]);
     e.call(SHADER_SET_FLAG, &args![shader_property, 0x21u32, 0u32]);
     e.call(SHADER_SET_FLAG, &args![shader_property, 0u32, 0u32]);
-    let target = mesh(e);
+    let target = mesh(e, base);
     let clone = e
         .vcall(
             shader_property,
@@ -873,54 +811,53 @@ fn prepare_geometry(e: &mut Engine, mesh: &dyn Fn(&mut Engine) -> u32) -> u32 {
         )
         .u32();
     if clone != 0 {
-        let target = mesh(e);
+        let target = mesh(e, base);
         e.call(REMOVE_PROPERTY, &args![target, 3u32]);
         shader_property = clone;
-        let target = mesh(e);
+        let target = mesh(e, base);
         e.call(ATTACH_PROPERTY, &args![target, shader_property]);
     }
     let shader_id = e.call(SHADER_ID, &args![shader_property]).u32();
     let shader = e.call(GET_SHADER, &args![shader_id]).u32();
-    let target = mesh(e);
+    let target = mesh(e, base);
     e.call(SET_SHADER, &args![target, shader]);
     e.with_stack(0xc, |e, data| {
         e.call(
             UPDATE_DATA_CONSTRUCT,
             &args![data, 0.0f32.to_bits(), 0u32, 0u32],
         );
-        let target = mesh(e);
+        let target = mesh(e, base);
         e.call(UPDATE_PROPERTIES, &args![target]);
-        let target = mesh(e);
+        let target = mesh(e, base);
         e.call(UPDATE_DOWNWARD, &args![target, data]);
     });
-    shader_property
-}
-
-/// The part of [`prepare_mesh`] after the visibility update: the geometry data's flags and
-/// consistency, and the geometry handed to the renderer with its shader property's data.
-fn finish_geometry(e: &mut Engine, mesh: &dyn Fn(&mut Engine) -> u32, shader_property: u32) {
+    let terrain = e.mem.u32(base + BLOCK_NODE);
+    e.call(UPDATE_BLOCK_VISIBILITY, &args![terrain, 0u32]);
     for (setter, value) in [
         (DATA_SET_4410D0, 0u32),
         (DATA_SET_CONSISTENCY, 0x4000),
         (DATA_SET_4410F0, 1),
     ] {
-        let target = mesh(e);
+        let target = mesh(e, base);
         let data = e.call(MESH_DATA, &args![target]).u32();
         e.call(setter, &args![data, value]);
     }
-    let target = mesh(e);
+    let target = mesh(e, base);
     let owner = e.call(MESH_OWNER_4030B0, &args![target]).u32();
     let renderer = e.call(RENDERER, &args![]).u32();
-    let target = mesh(e);
+    let target = mesh(e, base);
     let value = e
         .vcall(owner, OWNER_SLOT_118, &args![target, shader_property])
         .u32();
-    let target = mesh(e);
+    let target = mesh(e, base);
     e.vcall(
         renderer,
         RENDERER_SLOT_EC,
         &args![target, 0u32, 0u32, value],
     );
+    let renderer = e.call(RENDERER, &args![]).u32();
+    e.call(RENDERER_E74120, &args![renderer]);
+    e.mem.set_u8(base + BLOCK_PREPARED, 1);
 }
 
 // Translated from 006f6d10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1194,7 +1131,6 @@ const TES_IS_CELL_LOADED: u32 = 0x0045_11e0;
 const CELL_ALL_3D_FADING_IN: u32 = 0x0055_7d30;
 /// The object's slot (+0x18) that answers it as geometry.
 const OBJECT_SLOT_AS_GEOMETRY: u32 = 0x18;
-const OBJECT_SLOT_AS_SEGMENTED_TRI_SHAPE: u32 = 0x28;
 /// `QueuedFile::Cancel` (`00c3cb70`, engine map; `RET 8`).
 const QUEUED_FILE_CANCEL: u32 = 0x00c3_cb70;
 

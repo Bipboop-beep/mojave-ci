@@ -73,7 +73,6 @@ mod engine;
 pub mod estimate;
 pub mod exe;
 pub mod extend;
-pub mod grid_steps;
 pub mod hitch;
 pub mod hkmem_check;
 pub mod light_check;

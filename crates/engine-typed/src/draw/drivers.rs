@@ -51,8 +51,8 @@ fn start(e: &mut Engine, camera: u32, acc: u32) -> bool {
 /// slot: a direct call could not hand on those words.
 pub fn world_draw_first(e: &mut Engine, camera: u32, acc: Ptr<BSShaderAccumulator>, third: u32) {
     if camera != 0 && packet::scene_renderer(e) != 0 {
-        // The drawing thread's cut (step 2): with `NV_DRAW_THREAD` set, what the draw reads that the frame's tail
-        // may change is copied into the value packet before the draw reads any of it.
+        // The drawing thread's cut (step 2): with a mode set (`capture::mode`), what the draw reads
+        // that the tail may change is copied into the value packet before the draw reads any of it.
         // On the drawing thread the packet was cut on main and adopted here (`cut::adopt`): no second cut.
         if !super::cut::adopted() {
             super::cut::cut(e, camera, acc);

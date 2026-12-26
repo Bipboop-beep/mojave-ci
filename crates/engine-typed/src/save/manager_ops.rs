@@ -385,7 +385,6 @@ pub fn bgssaveloadmanager_save_game(
 ) -> bool {
     engine_core::hitch::one(engine_core::hitch::Count::Saves);
     engine_core::draw_thread::save_or_load(e, 0x0085_03b0);
-    crate::cell_refs::tes::grid_steps_finish(e);
     let is_autosave = typed_call!(FAMILY, 0x0085_1a20, manager::fn_00851a20(e, this, name));
     let is_quicksave = typed_call!(FAMILY, 0x0085_1a60, manager::fn_00851a60(e, this, name));
     let is_system_save = typed_call!(FAMILY, 0x0085_1b00, manager::fn_00851b00(e, this, name));

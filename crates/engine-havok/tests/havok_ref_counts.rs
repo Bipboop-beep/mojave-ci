@@ -1,16 +1,14 @@
-//! The "Havok reference counts without the global lock" row (`NV_HAVOK_REFS`,
-//! `engine_havok::units::havok_sdk::hkreferencedobject`): the game's six reference functions against their lock-free
-//! forms. One thread, every sequence of operations: the same counts and the same deletes after each. Real threads: two
-//! threads add and remove references on shared objects while a third holds the world's lock (`lockAll`) and changes
-//! them as a physics step does; with the row off (the exe's global lock) and on, nothing is lost and nothing is deleted
-//! that is still held, and with the row on the last of three concurrent removes deletes each object exactly once.
+//! The game's six reference functions (`engine_havok::units::havok_sdk::hkreferencedobject`) under
+//! Havok's one global lock. Main's changes that take the lock are counted for the hitch line. Real
+//! threads: two threads add and remove references on shared objects while a third holds the world's
+//! lock (`lockAll`) and changes them as a physics step does: nothing is lost and nothing is deleted
+//! that is still held.
 //!
 //! An integration test of its own: it links only what it calls, so it builds where the crate's whole unit-test program
 //! does not fit in memory.
 
 use engine_core::hitch::{self, Count};
 use engine_core::{args, exe::Import, real_threads, Engine, Ret};
-use engine_havok::units::havok_sdk::hkreferencedobject::{lock_free_turn_on, LOCK_FREE_ADDRESSES};
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
 
@@ -75,8 +73,8 @@ fn delete(e: &mut Engine, a: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// An engine with the record, the imports and the test's functions; the row on when `lock_free`.
-fn engine(lock_free: bool) -> Engine {
+/// An engine with the record, the imports and the test's functions.
+fn engine() -> Engine {
     let mut e = Engine::new();
     e.map(0x0100_0000, 0x0030_0000);
     e.map(0x00fd_f000, 0x1000);
@@ -98,9 +96,6 @@ fn engine(lock_free: bool) -> Engine {
     e.call(LOCK_RECORD_CTOR, &args![record]);
     assert_eq!(e.mem.u32(record + 8), 1, "the lock mode the game has");
     e.mem.set_u32(LOCK_RECORD, record);
-    if lock_free {
-        lock_free_turn_on(&mut e);
-    }
     e
 }
 
@@ -218,157 +213,58 @@ fn run_threads(e: &mut Engine, array: u32, rounds: u32, last: bool) {
     );
 }
 
-/// One thread, every sequence of the six functions on two twin objects, one through the exe's functions and one
-/// through the row's: after each operation the two have the same count and the same deletes. Sequences of up to five
-/// operations from counts 0, 1, 2 and 0xFFFF (the edges: a delete at 1, 0 going to 0xFFFF, 0xFFFF wrapping to 0),
-/// and an object of size 0 that is never counted.
+/// Main's reference changes that take the global lock are counted for the hitch line.
 #[test]
-fn every_sequence_ends_with_the_exe_s_counts_and_deletes() {
+fn main_s_locked_reference_changes_are_counted() {
     let _one = serial();
-    let mut exe = engine(false);
-    let mut free = engine(true);
-    const OPS: [u32; 6] = [
-        ADD_UNCHECKED,
-        REMOVE_UNCHECKED,
-        ADD,
-        REMOVE,
-        ADD_MANY,
-        REMOVE_MANY,
-    ];
-    let mut sequences = 0;
-    for start in [0u16, 1, 2, 0xffff] {
-        for size in [16u16, 0] {
-            for length in 1..=5u32 {
-                for code in 0..6u32.pow(length) {
-                    let (a, array_a) = objects(&mut exe, 1, start);
-                    let (b, array_b) = objects(&mut free, 1, start);
-                    exe.mem.set_u16(a[0] + 4, size);
-                    free.mem.set_u16(b[0] + 4, size);
-                    let mut rest = code;
-                    for step in 0..length {
-                        let op = OPS[(rest % 6) as usize];
-                        rest /= 6;
-                        let (wa, wb) = if op == ADD_MANY || op == REMOVE_MANY {
-                            (args![array_a, 1u32, 4u32], args![array_b, 1u32, 4u32])
-                        } else {
-                            (args![a[0]], args![b[0]])
-                        };
-                        exe.call(op, &wa);
-                        free.call(op, &wb);
-                        assert_eq!(
-                            state(&exe, &a),
-                            state(&free, &b),
-                            "from {start:#x} (size {size}), step {step} of sequence {code} ({length} long): {op:08x}"
-                        );
-                    }
-                    sequences += 1;
-                }
-            }
-        }
+    let mut e = engine();
+    let (list, array) = objects(&mut e, 2, 1);
+    let before = hitch::snapshot();
+    for &object in &list {
+        e.call(ADD, &args![object]);
+        e.call(REMOVE, &args![object]);
     }
-    assert_eq!(sequences, 8 * (6 + 36 + 216 + 1296 + 7776));
-}
-
-/// Main's reference changes that take the global lock are counted for the hitch line (the exe's functions); with the
-/// row none takes it.
-#[test]
-fn main_s_locked_reference_changes_are_counted_and_the_row_takes_none() {
-    let _one = serial();
-    for lock_free in [false, true] {
-        let mut e = engine(lock_free);
-        let (list, array) = objects(&mut e, 2, 1);
-        let before = hitch::snapshot();
-        for &object in &list {
-            e.call(ADD, &args![object]);
-            e.call(REMOVE, &args![object]);
-        }
-        e.call(ADD_MANY, &args![array, 2u32, 4u32]);
-        e.call(REMOVE_MANY, &args![array, 2u32, 4u32]);
-        let d = hitch::since(&hitch::snapshot(), &before);
-        let locks = d[Count::HavokRefLocks as usize];
-        if lock_free {
-            assert_eq!(locks, 0, "the row takes no lock");
-        } else {
-            assert_eq!(locks, 4 + 2, "one for each change, one for each batch");
-        }
-        assert_eq!(state(&e, &list), vec![(1, 0); 2]);
-    }
+    e.call(ADD_MANY, &args![array, 2u32, 4u32]);
+    e.call(REMOVE_MANY, &args![array, 2u32, 4u32]);
+    let d = hitch::since(&hitch::snapshot(), &before);
+    assert_eq!(
+        d[Count::HavokRefLocks as usize],
+        4 + 2,
+        "one for each change, one for each batch"
+    );
+    assert_eq!(state(&e, &list), vec![(1, 0); 2]);
 }
 
 /// Real threads, the references balanced: two threads add and remove references (one at a time and in batches)
 /// while a third adds and removes them holding the world's lock, as a step does. Every count ends where it started and
-/// nothing is deleted, with the exe's lock and with the row; main's waits for the lock are the exe's only.
+/// nothing is deleted.
 #[test]
 fn shared_references_on_real_threads_lose_nothing() {
     let _one = serial();
-    for lock_free in [false, true] {
-        let mut e = engine(lock_free);
-        e.start_real_clock();
-        real_threads::start(&mut e).unwrap();
-        let (list, array) = objects(&mut e, OBJECTS, 1);
-        run_threads(&mut e, array, ROUNDS, false);
-        assert_eq!(
-            state(&e, &list),
-            vec![(1, 0); OBJECTS as usize],
-            "lock_free={lock_free}"
-        );
-    }
+    let mut e = engine();
+    e.start_real_clock();
+    real_threads::start(&mut e).unwrap();
+    let (list, array) = objects(&mut e, OBJECTS, 1);
+    run_threads(&mut e, array, ROUNDS, false);
+    assert_eq!(state(&e, &list), vec![(1, 0); OBJECTS as usize]);
 }
 
-/// Real threads, each holding one of the three references: their last removes run at once. With the row exactly one of
-/// them deletes each object, and the count ends at 0. With the exe's functions the count ends at 0 too, and an object
-/// is deleted at most once: two removes that both see a count of 2 can both take the locked path, and then none
-/// deletes (the exe's own unlocked test of a count of 1, `00c905b0`), which the row does not copy.
+/// Real threads, each holding one of the three references: their last removes run at once. The
+/// count ends at 0 and an object is deleted at most once: two removes that both see a count of 2
+/// can both take the locked path, and then none deletes (the exe's own unlocked test of a count of
+/// 1, `00c905b0`).
 #[test]
-fn the_last_of_three_concurrent_removes_deletes_once() {
+fn the_last_of_three_concurrent_removes_deletes_at_most_once() {
     let _one = serial();
-    for lock_free in [false, true] {
-        let mut e = engine(lock_free);
-        e.start_real_clock();
-        real_threads::start(&mut e).unwrap();
-        for _ in 0..20 {
-            let (list, array) = objects(&mut e, OBJECTS, 3);
-            run_threads(&mut e, array, 50, true);
-            for (i, (count, deletes)) in state(&e, &list).into_iter().enumerate() {
-                assert_eq!(count, 0, "object {i}, lock_free={lock_free}");
-                if lock_free {
-                    assert_eq!(deletes, 1, "object {i}");
-                } else {
-                    assert!(deletes <= 1, "object {i}: deleted {deletes} times");
-                }
-            }
+    let mut e = engine();
+    e.start_real_clock();
+    real_threads::start(&mut e).unwrap();
+    for _ in 0..20 {
+        let (list, array) = objects(&mut e, OBJECTS, 3);
+        run_threads(&mut e, array, 50, true);
+        for (i, (count, deletes)) in state(&e, &list).into_iter().enumerate() {
+            assert_eq!(count, 0, "object {i}");
+            assert!(deletes <= 1, "object {i}: deleted {deletes} times");
         }
     }
-}
-
-/// The row replaces exactly the six functions it names, and the batch functions reach the same per-object work.
-#[test]
-fn the_row_replaces_the_six_reference_functions() {
-    let _one = serial();
-    assert_eq!(
-        LOCK_FREE_ADDRESSES,
-        [
-            ADD_UNCHECKED,
-            REMOVE_UNCHECKED,
-            ADD,
-            REMOVE,
-            ADD_MANY,
-            REMOVE_MANY
-        ]
-    );
-    let mut e = engine(true);
-    let (list, array) = objects(&mut e, 3, 1);
-    e.call(ADD_MANY, &args![array, 3u32, 4u32]);
-    assert_eq!(state(&e, &list), vec![(2, 0); 3]);
-    e.call(REMOVE_MANY, &args![array, 3u32, 4u32]);
-    e.call(REMOVE_MANY, &args![array, 3u32, 4u32]);
-    assert_eq!(state(&e, &list), vec![(0, 1); 3]);
-    // lockAll and unlockAll still take the section: the depth word counts the holds.
-    let record = e.mem.u32(LOCK_RECORD);
-    e.call(LOCK_ALL, &[]);
-    e.call(LOCK_ALL, &[]);
-    assert_eq!(e.mem.u32(record + 0xc), 2);
-    e.call(UNLOCK_ALL, &[]);
-    e.call(UNLOCK_ALL, &[]);
-    assert_eq!(e.mem.u32(record + 0xc), 0);
 }

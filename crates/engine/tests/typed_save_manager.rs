@@ -1,9 +1,6 @@
 //! The differential tests of the save family's `BGSSaveLoadManager` functions
 //! (`engine_typed::save::manager` and `manager_ops`) against their translations.
 
-#[path = "typed_save/pending.rs"]
-mod pending;
-
 #[path = "typed_save/names.rs"]
 mod names;
 use names::{names_world, text, SaveNames};
@@ -1480,9 +1477,6 @@ fn save_008503b0() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let manager = save_world(e);
-        if c.word(0) == 1 {
-            pending::after_border_crossing(e);
-        }
         let s = c.word(0);
         e.mem.set_u32(OPS, s);
         let file = e.mem.alloc(0x110);

@@ -5876,7 +5876,8 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // The original xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry: a function
     // registered there sends the interface family by address for the rest of the run.
     ("interface", 0x0070_52f0),
-    // NV_HAVOK_REFS installs the lock-free reference operations only when enabled.
+    // The six reference operations: `overridable.tsv` lists them for a fix that is gone, and
+    // nothing registers over them now.
     ("havok", 0x00c9_03a0),
     ("havok", 0x00c9_03b0),
     ("havok", 0x00c9_0510),
@@ -7329,10 +7330,7 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
 fn no_member_of_a_family_on_by_default_holds_a_seam() {
     // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, under the
     // translation's condition.
-    const KEPT: &[(u32, &str)] = &[
-        (0x006f_67d7, "distant_terrain"),
-        (0x006f_eeea, "distant_terrain"),
-    ];
+    const KEPT: &[(u32, &str)] = &[];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();
     for family in engine_core::typed::all_families() {

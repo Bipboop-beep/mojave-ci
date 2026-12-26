@@ -1,7 +1,7 @@
-//! The world's draw on a thread of its own (step 2, piece 8: `measure/scope-1111/PLAN.md` (a)): the seam the
-//! world pass and the frame call, wired at start-up to the device model's two producers
-//! (`engine_platform::d3d9draw`) and the draw family's packet hand-off ([`Hooks`]). Experimental, off in every
-//! preset (`NV_DRAW_THREAD`, docs/FIXES.md).
+//! The world's draw on a thread of its own (step 2, piece 8: `measure/scope-1111/PLAN.md` (a)): the
+//! seam the world pass and the frame call, made for the device model's two producers
+//! (`engine_platform::d3d9draw`) and the draw family's packet hand-off ([`Hooks`]). Experimental:
+//! no run turns it on ([`turn_on`]), the tests do.
 //!
 //! The world pass (`00873200`) calls its two halves through [`first_half`] and [`second_half`]. With the switch on
 //! for the run, at the first half's call main cuts (the packet copied and handed off, the command stream cut) and

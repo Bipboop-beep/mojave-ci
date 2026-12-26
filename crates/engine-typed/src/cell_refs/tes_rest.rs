@@ -1,8 +1,3 @@
-use engine_core::grid_steps::{self, GridStepsCell};
-pub use engine_core::grid_steps::{
-    grid_steps_leave_pending, grid_steps_on, grid_steps_pending, grid_steps_turn_off,
-    grid_steps_turn_on,
-};
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
 use engine_core::x87::x87_step;
@@ -1329,8 +1324,6 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
 // Typed from 00450dd0
 /// `TES::CullGridCells`: attaches or detaches every loaded grid cell.
 pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: u32) {
-    // The "cell borders in steps" row: pending cells come up first (the detach takes only state 6 cells).
-    grid_steps_finish(e);
     let data_handler: u32 = e.global(DATA_HANDLER);
     if data_handler == 0 {
         return;
@@ -1590,8 +1583,6 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
     if e.global::<u8>(GRID_LOAD_IN_PROGRESS) != 0 {
         return;
     }
-    // The "cell borders in steps" row: cells a shift left pending come up before the grid moves.
-    grid_steps_finish(e);
     e.set_global(GRID_LOAD_IN_PROGRESS, 1u8);
     if reload != 0 {
         let grid_cells = e.get(this, TES::pGridCellA);
@@ -1869,9 +1860,6 @@ pub fn fn_004515a0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, flag: u8) {
     if !normal && forced == 0 {
         return;
     }
-    // The "cell borders in steps" row: the cells a shift left pending come up while the centre still names their
-    // square (the grid load below, `004512c0`, moves the grid from the new centre and detaches what leaves it).
-    grid_steps_finish(e);
     let saved_x = e.get(this, TES::iCurrentGridX);
     let saved_y = e.get(this, TES::iCurrentGridY);
     if typed_call!(
@@ -2393,196 +2381,6 @@ pub fn fn_00451cb0(e: &mut Engine, cell: Ptr) -> u32 {
     )
     .into_ret()
     .u32()
-}
-
-/// Brings up every pending cell now: the save's and the load's entries call it before they start.
-pub fn grid_steps_finish(e: &mut Engine) {
-    grid_steps_bring_up(e, usize::MAX);
-}
-
-/// Brings up at most `limit` pending cells, oldest first, with the Havok world's `+0x18` count raised around them as
-/// the grid load raises it (their bodies are queued, not added one by one) and dropped with flag 1, as the shift in
-/// play drops it (`00c6b540`: at zero, the queued bodies go in at most 100 a frame). A cell the loop would no longer
-/// bring up ([`grid_steps_cell`]: unloaded, detached or out of the grid meanwhile) is passed over, as the loop would
-/// pass over it.
-fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
-    if grid_steps_pending(e) == 0 {
-        return;
-    }
-    let world = engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0045_1010,
-        crate::cell_refs::methods::tes_read_global_exterior_world(e)
-    );
-    if world != 0 {
-        typed_call!(
-            crate::havok::FAMILY,
-            0x00c6_6300,
-            crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
-        );
-    }
-    let mut done = 0;
-    while done < limit {
-        let Some(pending) = grid_steps::take_next(e) else {
-            break;
-        };
-        if let Some(cell) = grid_steps_cell(e, pending) {
-            grid_bring_up_cell(e, Ptr::new(pending.tes), cell, pending.flag);
-        }
-        done += 1;
-    }
-    let world = engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0045_1010,
-        crate::cell_refs::methods::tes_read_global_exterior_world(e)
-    );
-    if world != 0 {
-        typed_call!(
-            crate::havok::FAMILY,
-            0x00c6_b540,
-            crate::havok::entity_simulation::update_call(
-                e,
-                crate::word_as(world),
-                crate::word_as(1u32)
-            )
-        );
-    }
-}
-
-/// The cell a pending entry names when the loop would still bring it up now: no interior is loaded (in one the TES
-/// keeps the exterior's world space, `+0x88`, while `iCurrentGridX`/`Y` take the interior's place, so neither names
-/// the grid any more; the area switch, [`fn_00453dc0`], finishes the pending cells first, so this is a guard), the
-/// TES is in the entry's world space, the place is inside the current grid (the square of `uGridsToLoad` around
-/// `iCurrentGridX`/`Y`, as the loop walks it), and the cell found there as the loop finds it (`00461c20` with the
-/// world space and 0: a look-up that makes no cell) is in load state 5. No cell pointer is kept from an earlier
-/// frame, so an unloaded cell is never read. A cell passed over and still in state 5 comes up in the next grid load's
-/// second loop.
-fn grid_steps_cell(e: &mut Engine, pending: GridStepsCell) -> Option<u32> {
-    let this = Ptr::<TES>::new(pending.tes);
-    if typed_call!(
-        crate::ai::FAMILY,
-        0x005f_36f0,
-        crate::ai::movement::word_at_34(e, crate::word_as(this))
-    )
-    .into_ret()
-    .u32()
-        != 0
-    {
-        return None;
-    }
-    if typed_call!(
-        crate::multibound::FAMILY,
-        0x004f_d3e0,
-        crate::multibound::getters::world_space(e, crate::word_as(this))
-    )
-    .into_ret()
-    .u32()
-        != pending.world_space
-    {
-        return None;
-    }
-    let size = grids_to_load(e) as i32;
-    let half = (grids_to_load(e) >> 1) as i32;
-    let origin_x = e.get(this, TES::iCurrentGridX).wrapping_sub(half);
-    let origin_y = e.get(this, TES::iCurrentGridY).wrapping_sub(half);
-    let inside = |at: i32, origin: i32| (0..size).contains(&at.wrapping_sub(origin));
-    if !inside(pending.x, origin_x) || !inside(pending.y, origin_y) {
-        return None;
-    }
-    let data_handler: u32 = e.global(DATA_HANDLER);
-    if data_handler == 0 {
-        return None;
-    }
-    let cell = typed_call!(
-        crate::forms::FAMILY,
-        0x0046_1c20,
-        crate::forms::components::tesdatahandler_query_log_message(
-            e,
-            crate::word_as(data_handler),
-            crate::word_as(pending.x),
-            crate::word_as(pending.y),
-            crate::word_as(pending.world_space),
-            crate::word_as(0u32)
-        )
-    )
-    .addr();
-    (cell != 0
-        && typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0045_0fd0,
-            crate::cell_refs::fields::tes_read_u8_at_26(e, crate::word_as(Ptr::<()>::new(cell)))
-        )
-        .into_ret()
-        .u8()
-            == 5)
-        .then_some(cell)
-}
-
-/// `TES::GridArrayLoad`'s second loop for one cell in load state 5: attached (`0054bcf0` with
-/// `flag`, 1 when the loading menu is not up), put in the buffer, its 3D's properties updated and, unless `009938b0`
-/// says no, its 3D updated with a zero update object.
-fn grid_bring_up_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, flag: u8) {
-    use engine_core::hitch::{Count as Hitch, Timed};
-    let refs_timed = Timed::main(Hitch::GridLoadRefsNs);
-    typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0054_bcf0,
-        crate::cell_refs::references_after_load(
-            e,
-            crate::word_as(cell),
-            crate::word_as(u32::from(flag))
-        )
-    );
-    typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_4b90,
-        crate::game_update::tes_buffers::add_to_buffer(
-            e,
-            crate::word_as(this),
-            crate::word_as(cell)
-        )
-    );
-    drop(refs_timed);
-    let _update_timed = Timed::main(Hitch::GridLoad3dNs);
-    let node = typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0054_5cf0,
-        crate::cell_refs::cell_state::tes_object_cell_load_3d(e, crate::word_as(cell))
-    )
-    .addr();
-    typed_call!(
-        crate::scene::FAMILY,
-        0x00a5_a040,
-        crate::scene::properties::update_properties(e, crate::word_as(node))
-    );
-    if typed_call!(
-        crate::dispatch::FAMILY,
-        0x0045_3470,
-        crate::dispatch::scene::esize_of_children(e, crate::word_as(Ptr::<()>::new(node)))
-    )
-    .into_ret()
-    .u32()
-        == 0
-    {
-        e.with_stack(12, |e, update| {
-            typed_call!(
-                crate::game_update::FAMILY,
-                0x0043_d410,
-                crate::game_update::frame::update_data_new(
-                    e,
-                    crate::word_as(update),
-                    crate::word_as(0.0f32),
-                    crate::word_as(0u8),
-                    crate::word_as(0u8)
-                )
-            );
-            typed_call!(
-                crate::scene::FAMILY,
-                0x00a5_9c60,
-                crate::scene::walk::update(e, crate::word_as(node), crate::word_as(update))
-            );
-        });
-    }
 }
 
 /// This module's functions by address.

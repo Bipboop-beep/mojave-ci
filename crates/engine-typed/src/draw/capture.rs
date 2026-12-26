@@ -15,11 +15,12 @@
 //! not copy answers guest memory and is counted as a miss ([`Report::misses`]). The objects the cut copied are
 //! held ([`hold`], `NiRefObject::IncRefCount`) until the join, so the tail cannot free one the draw still reads.
 //!
-//! **POISON** (`NV_DRAW_THREAD=poison`, a check, not for play): the guest bytes the packet holds are scribbled
-//! while the draw runs ([`poison`]) and put back as it ends. A read that bypasses the packet then sees the
-//! scribble, so the draw with POISON equals the draw with the switch off only when every read of a copied value
-//! goes through the packet. A scribbled byte the draw wrote is left as written and counted
-//! ([`Report::written`]): such a value is the draw's own state, not the packet's.
+//! **POISON** ([`Mode::Poison`], a check, not for play): the guest bytes the packet holds are
+//! scribbled while the draw runs ([`poison`]) and put back as it ends. A read that bypasses the
+//! packet then sees the scribble, so the draw with POISON equals the draw with the switch off only
+//! when every read of a copied value goes through the packet. A scribbled byte the draw wrote is
+//! left as written and counted ([`Report::written`]): such a value is the draw's own state, not the
+//! packet's.
 //!
 //! **Own state** (step 2, piece 3, [`own`]): what the draw writes that main's tail writes too (the shader statics,
 //! the render-state cache: [`super::statics`]) is taken as own blocks by address. The draw reads and writes them
@@ -28,51 +29,43 @@
 //! each byte takes main's value when main set it after the cut (noted, or changed), else the draw's: the device
 //! model's rule ([`end`]). Between the halves ([`pause`]) the own state is main's too.
 //!
-//! Off by default (`NV_DRAW_THREAD` unset); off, the accessors are the guest reads they replace behind one
-//! relaxed load.
+//! Off unless a mode is set ([`set_mode`], [`set_thread_mode`]: the checks do); off, the accessors
+//! are the guest reads they replace behind one relaxed load.
 
 use engine_core::ptr::{Field, Ptr, Scalar};
 use engine_core::{typed_call, AddrMap, Engine};
 use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
-use std::sync::OnceLock;
 
-/// What `NV_DRAW_THREAD` asks for.
+/// Whether the packet is used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// Unset: no packet.
+    /// No packet.
     Off,
-    /// `1` or `on`: the packet filled at the cut and read by the draw (still on main).
+    /// The packet filled at the cut and read by the draw (still on main).
     On,
-    /// `poison`: as `On`, with the packet's guest bytes scribbled while the draw runs (a check).
+    /// As `On`, with the packet's guest bytes scribbled while the draw runs (a check).
     Poison,
 }
 
-/// `NV_DRAW_THREAD`, read once; a thread's own mode instead while one is set ([`set_thread_mode`]), else the run-wide
-/// mode when one is set ([`set_mode`]: the host's choice, so the game's `Fallout.ini` line turns the packet on too).
+/// A thread's own mode while one is set ([`set_thread_mode`]), else the run-wide mode when one is
+/// set ([`set_mode`]), else off.
 pub fn mode() -> Mode {
-    static MODE: OnceLock<Mode> = OnceLock::new();
     if let Some(mode) = THREAD_MODE.with(Cell::get) {
         return mode;
     }
     match SET_MODE.load(Relaxed) {
-        1 => return Mode::Off,
-        2 => return Mode::On,
-        3 => return Mode::Poison,
-        _ => {}
-    }
-    *MODE.get_or_init(|| match std::env::var("NV_DRAW_THREAD").as_deref() {
-        Ok("1") | Ok("on") => Mode::On,
-        Ok("poison") => Mode::Poison,
+        2 => Mode::On,
+        3 => Mode::Poison,
         _ => Mode::Off,
-    })
+    }
 }
 
 thread_local! {
     static THREAD_MODE: Cell<Option<Mode>> = const { Cell::new(None) };
 }
 
-/// Sets this thread's mode in place of `NV_DRAW_THREAD` (`None`: the variable's again). For the checks, whose
+/// Sets this thread's mode in place of the run's (`None`: the run's again). For the checks, whose
 /// engines each run on a thread of their own.
 pub fn set_thread_mode(mode: Option<Mode>) {
     THREAD_MODE.with(|m| m.set(mode));
@@ -83,12 +76,12 @@ pub fn thread_mode() -> Option<Mode> {
     THREAD_MODE.with(Cell::get)
 }
 
-/// The run-wide mode ([`set_mode`]): 0 none (the variable's), 1 off, 2 on, 3 POISON.
+/// The run-wide mode ([`set_mode`]): 0 none, 1 off, 2 on, 3 POISON.
 static SET_MODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
 // Export E5 of the drawing thread's seam.
-/// Sets the mode for every thread of the process in place of `NV_DRAW_THREAD` (`None`: the variable's again); a
-/// thread's own mode ([`set_thread_mode`]) still wins.
+/// Sets the mode for every thread of the process (`None`: off); a thread's own mode
+/// ([`set_thread_mode`]) still wins.
 pub fn set_mode(mode: Option<Mode>) {
     let value = match mode {
         None => 0,
@@ -257,7 +250,7 @@ fn missed(object: u32, offset: u32, poison: bool) {
     static SHOWN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     assert!(
         !poison,
-        "NV_DRAW_THREAD=poison: the draw read {object:#010x}+{offset:#x} through the value packet, which the cut did not take"
+        "The drawing thread's POISON check: the draw read {object:#010x}+{offset:#x} through the value packet, which the cut did not take"
     );
     if SHOWN.fetch_add(1, Relaxed) < MISSES_SHOWN {
         eprintln!("nv-draw packet: a read the cut did not take: {object:#010x}+{offset:#x}");
@@ -1258,8 +1251,8 @@ pub fn words<const N: usize>(e: &Engine, object: u32, offset: u32) -> [u32; N] {
 }
 
 /// Whether any thread holds an open packet: the one test every routed accessor makes first. With
-/// `NV_DRAW_THREAD` unset it is always false, so an accessor costs this one relaxed load and a branch that never
-/// goes the other way.
+/// no mode set it is always false, so an accessor costs this one relaxed load and a branch that
+/// never goes the other way.
 #[inline(always)]
 pub fn active() -> bool {
     packets_open(OPEN.load(Relaxed))

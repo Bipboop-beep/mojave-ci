@@ -73,7 +73,6 @@ pub const TEST_SWITCHES: &[&str] = &[
     "NV_TOPIC_INDEX_CHECK",
     "NV_NATIVE_DRAW_CHECK",
     "NV_NATIVE_DRAW_STATS",
-    "NV_DRAW_THREAD_CHECK",
 ];
 
 /// `(section, key, variable, default)` for each of our keys, in the table's order.

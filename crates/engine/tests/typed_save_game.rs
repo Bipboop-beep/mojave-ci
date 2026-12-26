@@ -10,8 +10,6 @@
 mod answers;
 #[path = "typed_save/form_id_changes.rs"]
 mod form_id_changes;
-#[path = "typed_save/pending.rs"]
-mod pending;
 
 use engine as _;
 use engine_core::prelude::*;
@@ -1718,9 +1716,6 @@ fn game_00847df0() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
-            if c.word(0) == 1 {
-                pending::after_border_crossing(e);
-            }
             for address in [
                 0x0084_6300u32, // file read
                 0x0084_6400,    // position

@@ -50,12 +50,8 @@ pub static FIXES: &[Fix] = &[
     crate::cell_offsets::FIX,
     FACIAL_HAIR_BY_RACE_FOLDER,
     crate::patch_data::STRIP_LOD_WATER,
-    crate::lod_fixes::FIX,
     crate::direct_files::FIX,
     crate::crash_fixes::FIX,
-    DRAW_THREAD,
-    HAVOK_REF_COUNTS,
-    GRID_STEPS,
 ];
 
 /// The IO manager's wait for queued loads (`00c3dfa0`: main at a cell border, a load, a save) sleeps
@@ -359,85 +355,13 @@ fn install_shader_warm(e: &mut Engine) {
     engine_platform::d3d9real::want_shader_warm(e, true);
 }
 
-/// The world's draw on a thread of its own (step 2; EXPERIMENTAL, off in every preset, [`OFF_IN_EVERY_PRESET`]):
-/// the world pass posts the world draw (`00b6ba20` and `00b6b930`) to a drawing thread and joins it at the next
-/// frame's start, before the controls are read, or earlier where the frame's tail reaches what the draw uses
-/// (`engine::draw_thread`, [`crate::draw_thread`]). It needs real threads with the render thread; stepped threads
-/// are its check form. `NV_DRAW_THREAD=poison` (the environment only, for checks) is on with the packet's
-/// POISON check (stepped threads only). The draw family's packet hand-off is wired; with the geometry family on (since
-/// 2026-11-16) a frame would be posted, and the first posted job still stops the run (`00b66570` on the helper), so the
-/// row stays off in every preset and the host refuses it unless `NV_DRAW_THREAD_CHECK=1` names the drawing thread's own
-/// check work (`crate::draw_thread::refusal`).
-pub const DRAW_THREAD: Fix = Fix {
-    name: "world drawn on a second thread (experimental)",
-    env: "NV_DRAW_THREAD",
-    addresses: &[],
-    summary: "experimental, off in every preset: the world's draw on a thread of its own beside the end of the frame; refused for now (not working yet: the first posted frame stops the run), so the world is still drawn on main",
-    install: install_nothing,
-};
-
-/// Havok reference counts without the global lock (OFF in every preset, [`OFF_IN_EVERY_PRESET`], until its in-game
-/// check): every Havok object's reference count is guarded by one global critical section the game always has on
-/// (`00c90830` sets the lock mode 1), and the physics step holds it whole (`hkpWorld::stepDeltaTime` takes the
-/// world's lock, `00c91180`, which is `lockAll`), so a reference change on main while the physics thread steps waits
-/// for the step (7.0 ms in the 2026-11-22 play log). With the row the six reference functions change the count in one
-/// atomic operation and never take the section (`engine::units::havok_sdk::hkreferencedobject`, "Havok reference
-/// counts without the global lock"); the world's lock and `lockAll` keep it. Same counts, same deletes.
-pub const HAVOK_REF_COUNTS: Fix = Fix {
-    name: "Havok reference counts without the global lock",
-    env: "NV_HAVOK_REFS",
-    addresses: &engine::units::havok_sdk::hkreferencedobject::LOCK_FREE_ADDRESSES,
-    summary: "off in every preset until checked: a physics object's reference count changes in one atomic step instead of under Havok's one global lock, so the main thread no longer waits for the physics step to finish",
-    install: install_havok_ref_counts,
-};
-
-fn install_havok_ref_counts(e: &mut Engine) {
-    engine::units::havok_sdk::hkreferencedobject::lock_free_turn_on(e);
-}
-
-/// Cell borders in steps (OFF in every preset, [`OFF_IN_EVERY_PRESET`], until its in-game check): at a grid shift in
-/// play, the outer ring's new cells have their references attached and their models queued (`0054bcf0`, with the
-/// buffer entry and the 3D update: `TES::GridArrayLoad`'s second loop) over the next grid updates, two cells at the
-/// start of each, in the exe's order, instead of all in the shift's frame (about 5 ms of it in the cellb runs). The
-/// same calls with the same arguments. There is no grid update while a menu is up or time is frozen, so cells pending
-/// when one opens wait until it closes; a straight border leaves up to `uGridsToLoad` cells and a diagonal one up to
-/// twice that less one (9 on the default 5, 21 on 11). Meanwhile the cells are loaded but not attached (load state 5,
-/// which the exe has only inside a grid load): their actors count as in the loaded area, and a reference added to one
-/// gets its 3D at once. The next shift, a grid load, an area switch, a change of world space, any detach of a grid cell, a save and a load finish
-/// them first, so none is detached before its attach (`engine::units::fallout_shared::tes`, "cell borders in steps").
-pub const GRID_STEPS: Fix = Fix {
-    name: "cell borders in steps",
-    env: "NV_GRID_STEPS",
-    addresses: &[],
-    summary: "off in every preset until checked: at a cell border the new cells' objects are brought into the world over the next few grid updates, two cells each (none while a menu is up), so the border frame does less at once",
-    install: install_grid_steps,
-};
-
-fn install_grid_steps(e: &mut Engine) {
-    engine::units::fallout_shared::tes::grid_steps_turn_on(e);
-}
-
-/// A row whose binding [`install`] makes itself, with the choice.
-fn install_nothing(_: &mut Engine) {}
-
 /// Rows that are off in every preset: only their own variable or `Fallout.ini` line turns them on.
-pub const OFF_IN_EVERY_PRESET: &[&str] = &[
-    DRAW_THREAD.env,
-    HAVOK_REF_COUNTS.env,
-    GRID_STEPS.env,
-    crate::lod_fixes::FIX.env,
-];
+/// None is today.
+pub const OFF_IN_EVERY_PRESET: &[&str] = &[];
 
 /// The rows that register nothing at an exe address.
 #[cfg(test)]
-const NO_ADDRESS: &[&str] = &[
-    crate::lod_fixes::FIX.name,
-    SHADER_WARM.name,
-    DEAD_LIGHTS.name,
-    THREAD_HEAP.name,
-    DRAW_THREAD.name,
-    GRID_STEPS.name,
-];
+const NO_ADDRESS: &[&str] = &[SHADER_WARM.name, DEAD_LIGHTS.name, THREAD_HEAP.name];
 
 /// Menus' frames a second at most when nothing says otherwise (the maintainer, 2026-11-07).
 pub const DEFAULT_MENU_FRAME_LIMIT: u32 = 120;
@@ -662,12 +586,6 @@ pub struct Choice {
     /// Who decided [`Choice::not_background`] (for its start-up line): `None` the default, else the
     /// variable or the file's key.
     pub not_background_by: Option<&'static str>,
-    /// Whether `NV_DRAW_THREAD` is `poison` (the environment only: the drawing thread with the packet's POISON check,
-    /// for stepped threads; `crate::draw_thread::install` decides the draw family's capture mode from it).
-    pub draw_poison: bool,
-    /// Whether `NV_DRAW_THREAD_CHECK=1` names the drawing thread's own check work (the environment only, a test's
-    /// variable): only then is the drawing-thread row not refused as "not working yet" (`crate::draw_thread::refusal`).
-    pub draw_check: bool,
     /// The one log line naming `Fallout.ini` values that could not be used
     /// ([`crate::game_ini::Keys::bad_line`]): the default stood for each.
     pub ini_note: Option<String>,
@@ -705,8 +623,6 @@ impl Choice {
             not_background: PLAY_NOT_BACKGROUND,
             not_background_by: None,
             ini_note: None,
-            draw_poison: false,
-            draw_check: false,
         }
     }
 
@@ -826,8 +742,6 @@ impl Choice {
             match env(fix.env).as_deref().map(str::trim) {
                 None => {}
                 Some("1") => overrides.push((fix.env, true)),
-                // The drawing thread with the packet's POISON check: a spelling of the variable only, for checks.
-                Some("poison") if fix.env == DRAW_THREAD.env => overrides.push((fix.env, true)),
                 Some("0") => overrides.push((fix.env, false)),
                 Some(other) => return Err(format!("{}={other}: use 0 or 1", fix.env)),
             }
@@ -885,8 +799,6 @@ impl Choice {
                 .not_background
                 .map(|_| "Fallout.ini's [mojave-ci Threads] bNotBackground"),
             ini_note: ini.bad_line(),
-            draw_poison: env(DRAW_THREAD.env).as_deref().map(str::trim) == Some("poison"),
-            draw_check: env(DRAW_THREAD_CHECK).as_deref().map(str::trim) == Some("1"),
         };
         for line in settings.unwrap_or("").lines() {
             let Some((key, value)) = line.split_once('=') else {
@@ -1056,16 +968,12 @@ impl Choice {
     /// measured: the preset, the fixes on and the threads asked for ([`Choice::threads`];
     /// the host's own `threads:` line says how they ran).
     pub fn describe(&self) -> String {
-        let draw_refused = crate::draw_thread::refusal(self)
-            .map(|why| format!("{} (refused: {why})", DRAW_THREAD.name));
         let crash_fixes = self.describe_crash_fixes();
         let on: Vec<&str> = FIXES
             .iter()
-            .filter_map(|f| match (&draw_refused, f.env) {
-                (_, env) if env == crate::crash_fixes::FIX.env => crash_fixes.as_deref(),
-                _ if !self.is_on(f) => None,
-                (Some(refused), env) if env == DRAW_THREAD.env => Some(refused.as_str()),
-                _ => Some(f.name),
+            .filter_map(|f| match f.env {
+                env if env == crate::crash_fixes::FIX.env => crash_fixes.as_deref(),
+                _ => self.is_on(f).then_some(f.name),
             })
             .collect();
         format!(
@@ -1126,12 +1034,7 @@ const TEST_VARIABLES: &[&str] = &[
     "NV_TOPIC_INDEX_CHECK",
     "NV_NATIVE_DRAW_CHECK",
     "NV_NATIVE_DRAW_STATS",
-    DRAW_THREAD_CHECK,
 ];
-
-/// `NV_DRAW_THREAD_CHECK=1`: the drawing thread's own check work, the only run that may turn the drawing-thread row on
-/// while its first posted frame still stops the run (`crate::draw_thread::refusal`). A test's variable.
-pub const DRAW_THREAD_CHECK: &str = "NV_DRAW_THREAD_CHECK";
 
 /// Whether a launcher started this run for play: `NV_SETTINGS` set (Play.exe, and the play
 /// folder's Play.cmd through apply-settings.sh). No scripted, gated or measured run sets it
@@ -1272,9 +1175,6 @@ pub fn install(e: &mut Engine, choice: &Choice) {
     }
     crate::crash_fixes::install(e, choice);
     install_loader_walk_limit(e, std::env::var("NV_LOADER_WALK_MS").ok().as_deref());
-    if choice.is_on(&DRAW_THREAD) {
-        crate::draw_thread::install(e, choice);
-    }
     // Two rows replace `TESWorldSpace::Load` (00583560), each over the translation: with both on,
     // one function does both, or the later row's would drop the cell offsets' tables.
     if choice.is_on(&crate::cell_offsets::FIX) && choice.is_on(&crate::patch_data::STRIP_LOD_WATER)
@@ -1454,102 +1354,6 @@ pub(crate) mod tests {
         .unwrap();
         assert!(!choice.is_on(&crate::half_loaded_move::FIX));
         assert!(choice.is_on(&crate::grid_shift_wait::FIX));
-    }
-
-    /// The drawing thread is off in both presets; its variable turns it on (`poison` too, the variable's own
-    /// spelling for checks); the Fallout.ini line takes 0 or 1 only.
-    #[test]
-    fn the_drawing_thread_is_off_in_every_preset() {
-        let presets: [&'static [(&str, &str)]; 2] =
-            [&[("NV_PRESET", "fixes")], &[("NV_PRESET", "vanilla")]];
-        for preset in presets {
-            let choice = Choice::from_parts(None, env_of(preset)).unwrap();
-            assert!(!choice.is_on(&DRAW_THREAD), "{preset:?}");
-        }
-        assert!(!Choice::from_parts(None, no_env)
-            .unwrap()
-            .is_on(&DRAW_THREAD));
-        let ons: [&'static [(&str, &str)]; 2] =
-            [&[("NV_DRAW_THREAD", "1")], &[("NV_DRAW_THREAD", "poison")]];
-        for on in ons {
-            let choice = Choice::from_parts(None, env_of(on)).unwrap();
-            assert!(choice.is_on(&DRAW_THREAD), "{on:?}");
-        }
-        let off = Choice::from_parts(None, env_of(&[("NV_DRAW_THREAD", "0")])).unwrap();
-        assert!(!off.is_on(&DRAW_THREAD));
-        assert!(Choice::from_parts(None, env_of(&[("NV_DRAW_THREAD", "on")])).is_err());
-        assert!(Choice::from_parts(None, env_of(&[("NV_HALF_LOADED_MOVE", "poison")])).is_err());
-        let line = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=1\n", &[]);
-        assert!(line.is_on(&DRAW_THREAD));
-        let poison = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=poison\n", &[]);
-        assert!(!poison.is_on(&DRAW_THREAD), "the line takes 0 or 1");
-        assert!(poison.ini_note.is_some());
-    }
-
-    /// With the drawing thread's own check named (`NV_DRAW_THREAD_CHECK=1`), it needs the render thread with real
-    /// threads; stepped threads are its check form.
-    #[test]
-    fn the_drawing_thread_needs_the_render_thread_with_real_threads() {
-        let with = |pairs: &'static [(&'static str, &'static str)]| {
-            Choice::from_parts(None, env_of(pairs)).unwrap()
-        };
-        let real_no_render = with(&[
-            ("NV_DRAW_THREAD", "1"),
-            ("NV_DRAW_THREAD_CHECK", "1"),
-            ("NV_THREADS", "real"),
-            ("NV_RENDER_THREAD", "0"),
-        ]);
-        assert_eq!(
-            crate::draw_thread::refusal(&real_no_render),
-            Some("it needs the render thread with real threads (bRenderThread=1)")
-        );
-        assert!(
-            real_no_render.describe().contains("(refused: "),
-            "{}",
-            real_no_render.describe()
-        );
-        let real_render = with(&[
-            ("NV_DRAW_THREAD", "1"),
-            ("NV_DRAW_THREAD_CHECK", "1"),
-            ("NV_THREADS", "real"),
-            ("NV_RENDER_THREAD", "1"),
-        ]);
-        assert_eq!(crate::draw_thread::refusal(&real_render), None);
-        let stepped = with(&[("NV_DRAW_THREAD", "1"), ("NV_DRAW_THREAD_CHECK", "1")]);
-        assert_eq!(stepped.threads, "stepped");
-        assert_eq!(crate::draw_thread::refusal(&stepped), None);
-    }
-
-    /// While its first posted frame stops the run, the row is refused in play and in any run that does not name the
-    /// drawing thread's own check (`NV_DRAW_THREAD_CHECK=1`): a `Fallout.ini` `bWorldDrawThread=1`, the variable alone,
-    /// `poison`, real threads with the render thread. So the world is drawn on main as before.
-    #[test]
-    fn the_drawing_thread_is_refused_until_its_first_post_works() {
-        use crate::draw_thread::{refusal, NOT_WORKING_YET};
-        let play = with_ini(None, "[mojave-ci Fixes]\nbWorldDrawThread=1\n", &[]);
-        assert!(play.is_on(&DRAW_THREAD));
-        assert!(!play.draw_check);
-        assert_eq!(refusal(&play), Some(NOT_WORKING_YET));
-        assert!(
-            play.describe().contains("(refused: "),
-            "{}",
-            play.describe()
-        );
-        for pairs in [
-            &[("NV_DRAW_THREAD", "1")][..],
-            &[("NV_DRAW_THREAD", "poison")],
-            &[
-                ("NV_DRAW_THREAD", "1"),
-                ("NV_THREADS", "real"),
-                ("NV_RENDER_THREAD", "1"),
-            ],
-            &[("NV_DRAW_THREAD", "1"), ("NV_DRAW_THREAD_CHECK", "0")],
-        ] {
-            let choice = Choice::from_parts(None, env_of(pairs)).unwrap();
-            assert_eq!(refusal(&choice), Some(NOT_WORKING_YET), "{pairs:?}");
-        }
-        // The check variable is a test's: a play run that names it runs as a test.
-        assert!(TEST_VARIABLES.contains(&DRAW_THREAD_CHECK));
     }
 
     /// A script that records and was never told about the preset still measures the original; to
@@ -2876,31 +2680,6 @@ bThreadHeap=0
             install(&mut e, &choice);
             assert_eq!(e.mem.thread_heap_on(), choice.is_on(&THREAD_HEAP));
         }
-    }
-
-    /// LOD Fixes and Improvements built in: off in every preset, on only by its own variable or
-    /// `Fallout.ini` line, in either preset.
-    #[test]
-    fn lod_fixes_installed_is_off_in_every_preset() {
-        let row = &crate::lod_fixes::FIX;
-        assert_eq!(row.env, "NV_LOD_FIXES_INSTALLED");
-        assert!(OFF_IN_EVERY_PRESET.contains(&row.env));
-        assert!(!Choice::vanilla().is_on(row));
-        assert!(!Choice::from_parts(None, no_env).unwrap().is_on(row));
-        let on = Choice::from_parts(None, env_of(&[("NV_LOD_FIXES_INSTALLED", "1")])).unwrap();
-        assert!(on.is_on(row));
-        for preset in ["fixes", "vanilla"] {
-            let line = with_ini(
-                Some(&format!("Preset={preset}\n")),
-                "[mojave-ci Fixes]
-bLODFixesInstalled=1
-",
-                &[],
-            );
-            assert!(line.is_on(row), "{preset}");
-        }
-        let off = Choice::from_parts(None, env_of(&[("NV_LOD_FIXES_INSTALLED", "0")])).unwrap();
-        assert!(!off.is_on(row));
     }
 
     #[test]

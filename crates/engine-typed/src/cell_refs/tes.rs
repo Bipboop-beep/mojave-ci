@@ -98,11 +98,6 @@ fn exterior_cell_loader(e: &mut Engine) -> u32 {
     e.global(EXTERIOR_CELL_LOADER)
 }
 
-/// The `TESDataHandler` singleton.
-fn data_handler(e: &mut Engine) -> u32 {
-    e.global(DATA_HANDLER)
-}
-
 /// The `TES` singleton.
 fn tes_singleton(e: &mut Engine) -> u32 {
     e.global(TES_SINGLETON)
@@ -204,106 +199,6 @@ fn copy_grid_centre_to_previous(e: &mut Engine) {
     e.set_global(GRID_PREVIOUS_CENTRE + 4, second);
 }
 
-/// How many pending cells the "cell borders in steps" row brings up per grid update.
-const GRID_STEPS_PER_FRAME: usize = 2;
-
-use engine_core::grid_steps::{self, grid_steps_on, grid_steps_pending, GridStepsCell};
-
-/// Brings up every pending cell now.
-pub(crate) fn grid_steps_finish(e: &mut Engine) {
-    grid_steps_bring_up(e, usize::MAX);
-}
-
-/// Brings up at most `limit` pending cells, oldest first, with the Havok world's `+0x18` count
-/// raised around them and dropped with flag 1.
-fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
-    if grid_steps_pending(e) == 0 {
-        return;
-    }
-    let world = havok_world(e);
-    if world != 0 {
-        typed_call!(
-            crate::havok::FAMILY,
-            0x00c6_6300,
-            crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
-        );
-    }
-    let mut done = 0;
-    while done < limit {
-        let Some(pending) = grid_steps::take_next(e) else {
-            break;
-        };
-        if let Some(cell) = grid_steps_cell(e, pending) {
-            grid_bring_up_cell(e, Ptr::new(pending.tes), cell, pending.flag);
-        }
-        done += 1;
-    }
-    let world = havok_world(e);
-    if world != 0 {
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c6_b540,
-            crate::havok::entity_simulation::update_call(
-                e,
-                crate::word_as(world),
-                crate::word_as(1u32)
-            )
-        );
-    }
-}
-
-/// The cell a pending entry names when the loop would still bring it up now.
-fn grid_steps_cell(e: &mut Engine, pending: GridStepsCell) -> Option<u32> {
-    let this = Ptr::<TES>::new(pending.tes);
-    if typed_call!(
-        crate::ai::FAMILY,
-        0x005f_36f0,
-        crate::ai::movement::word_at_34(e, crate::word_as(this))
-    ) != 0
-    {
-        return None;
-    }
-    if typed_call!(
-        crate::multibound::FAMILY,
-        0x004f_d3e0,
-        crate::multibound::getters::world_space(e, crate::word_as(this))
-    ) != pending.world_space
-    {
-        return None;
-    }
-    let size = grids_to_load(e) as i32;
-    let half = (grids_to_load(e) >> 1) as i32;
-    let origin_x = e.get(this, TES::iCurrentGridX).wrapping_sub(half);
-    let origin_y = e.get(this, TES::iCurrentGridY).wrapping_sub(half);
-    let inside = |at: i32, origin: i32| (0..size).contains(&at.wrapping_sub(origin));
-    if !inside(pending.x, origin_x) || !inside(pending.y, origin_y) {
-        return None;
-    }
-    let data_handler = data_handler(e);
-    if data_handler == 0 {
-        return None;
-    }
-    let cell = e
-        .call(
-            DATA_HANDLER_GET_CELL,
-            &args![
-                data_handler,
-                pending.x,
-                pending.y,
-                pending.world_space,
-                0u32
-            ],
-        )
-        .u32();
-    (cell != 0
-        && typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0045_0fd0,
-            crate::cell_refs::fields::tes_read_u8_at_26(e, crate::word_as(cell))
-        ) == 5)
-        .then_some(cell)
-}
-
 /// `TES::GridArrayLoad`'s second loop for one cell in load state 5.
 fn grid_bring_up_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, flag: u8) {
     typed_call!(
@@ -353,7 +248,6 @@ fn grid_bring_up_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, flag: u8) {
 /// `TES::UpdateCurrentGridCell` (Xbox PDB): follows the player (or camera) position `pos` (two
 /// floats) across the exterior grid.
 pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, flag: u8) -> bool {
-    grid_steps_bring_up(e, GRID_STEPS_PER_FRAME);
     let base = this.addr();
     let list = typed_call!(
         crate::draw::FAMILY,
@@ -610,7 +504,6 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     }
 
     // The position left the cell: move the grid.
-    grid_steps_finish(e);
     typed_call!(
         crate::game_update::FAMILY,
         0x0045_2e40,
@@ -987,7 +880,6 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
 /// `TES::GridArrayLoad` (Xbox PDB): loads every cell of the `uGridsToLoad` square around the
 /// current grid cell, then attaches them.
 pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
-    grid_steps_finish(e);
     e.with_stack(SCOPE_GUARD_SIZE, |e, guard| {
         typed_call!(
             crate::scene::FAMILY,
@@ -1200,8 +1092,6 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                 crate::havok::lifecycle::bhk_world_increment_batch_add(e, crate::word_as(world))
             );
         }
-        let in_steps = loading_menu_visible == 0 && grid_steps_on(e);
-        let steps_size = if in_steps { grids_to_load(e) } else { 0 };
         let mut x = 0u32;
         while x < grids_to_load(e) {
             let mut y = 0u32;
@@ -1238,20 +1128,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                         ) == 5
                         {
                             let flag = (loading_menu_visible == 0) as u8;
-                            let outer = steps_size >= 5
-                                && (x == 0 || y == 0 || x + 1 == steps_size || y + 1 == steps_size);
-                            if outer {
-                                let pending = GridStepsCell {
-                                    tes: this.addr(),
-                                    world_space,
-                                    x: origin_x.wrapping_add(x as i32),
-                                    y: origin_y.wrapping_add(y as i32),
-                                    flag,
-                                };
-                                grid_steps::enqueue(e, pending);
-                            } else {
-                                grid_bring_up_cell(e, this, cell, flag);
-                            }
+                            grid_bring_up_cell(e, this, cell, flag);
                         }
                         e.with_stack(4, |e, slot| {
                             e.mem.set_u32(slot.addr(), cell);
@@ -1505,7 +1382,6 @@ pub fn tes_update_cell_main_thread(e: &mut Engine, this: Ptr<TES>) {
 /// Switches the loaded area to `cell` (null: back to the exterior at `pos`, two floats).
 pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
     engine_core::draw_thread::finish_at(e, 0x0045_3dc0);
-    grid_steps_finish(e);
     let script_context: u32 = e.global(SCRIPT_CONTEXT);
     if !typed_call!(
         crate::game_update::FAMILY,

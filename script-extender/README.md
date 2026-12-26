@@ -25,8 +25,8 @@ input for objdump.
 ## How it differs from nv-viewer
 
 - The game's threads run one at a time, without a render thread, and none of MCI's fixes is on, whatever the
-  settings say. That is how it was measured. `NV_THREADS=real`, `NV_PAR_RENDER`, `NV_PAR_TASKS` and
-  `NV_DRAW_THREAD` are refused.
+  settings say. That is how it was measured. `NV_THREADS=real`, `NV_PAR_RENDER` and
+  `NV_PAR_TASKS` are refused.
 - When the player quits, the game ends where it would start to take itself apart, as `bFastExit` of New Vegas
   Tick Fix does. Settings changed in the game's menu are written first. The original writes its settings once more
   at the end; that is left out.

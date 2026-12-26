@@ -107,12 +107,10 @@ pub enum List {
 /// `backend_of`, and it is a Windows API).
 const WINDOWS_ONLY: [&str; 2] = ["bNotBackground", "bShaderWarm"];
 
-/// Keys whose rows are not shown: they do nothing in a play run, or are the engineers' until their
-/// checks pass. The world drawn on a second thread: the host refuses it in every play run
-/// (`host::draw_thread::refusal` lets it in only with its own check variable, which a play run never
-/// has). The world's still lit objects drawn from kept records (`sDrawItems`): off until its picture
-/// proof and speed check pass.
-const HIDDEN: [&str; 2] = ["bWorldDrawThread", "sDrawItems"];
+/// Keys whose rows are not shown: they are the engineers' until their checks pass. The world's
+/// still lit objects drawn from kept records (`sDrawItems`): off until its picture proof and speed
+/// check pass.
+const HIDDEN: [&str; 1] = ["sDrawItems"];
 
 impl List {
     /// Its rows on this system.
@@ -208,9 +206,7 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bCellOffsets", "Faster area loads with mods", "Areas from mods (and from YUP or TTW) are found through a table made as the game loads, not by searching the file each time."),
     ("bFacialHairByRaceFolder", "Facial hair kept to its race", "Facial hair a race mod brings for its own heads is offered only to that race in the character menu."),
     ("bStripLodWater", "No hidden water under the Strip", "The distant water under the Strip's ground, which is never seen, is no longer made."),
-    ("bLODFixesInstalled", "Full distant LOD", "Distant buildings and objects made with LOD generators draw whole, not only the first part of each block, as with LOD Fixes and Improvements."),
     ("bDirectFiles", "More mods and larger files", "The game reads its files directly, without its limits of about 140 plugins and 2 GB for a file or an archive."),
-    ("bHavokRefCounts", "No physics wait", "The game no longer waits for the physics step to end each time it takes up or lets go of a physics object, so frames stall less. Still being checked."),
 ];
 
 /// The mark of a row still being tried, in its label.
@@ -295,8 +291,8 @@ fn plain_of(note: &str) -> String {
     }
 }
 
-/// The name a note starts with (`Thread heap: ...`), without a part in brackets (`Cell
-/// borders in steps (off in every preset until checked): ...`); none for a note that says what a value
+/// The name a note starts with (`Thread heap: ...`), without a part in brackets (`Loads in
+/// steps (off in every preset until checked): ...`); none for a note that says what a value
 /// does (`1 = ...`) or has no name.
 fn name_in(note: &str) -> Option<&str> {
     let (name, _) = note.split_once(':')?;
@@ -1242,11 +1238,9 @@ mod tests {
             List::More.rows_on(cfg!(windows)).len()
         );
         assert_eq!(List::Main.rows(), ROWS);
-        // The world drawn on a second thread does nothing in play: in no list on any system.
+        // The still objects drawn from kept records are the engineers': in no list on any system.
         for windows in [true, false] {
-            assert!(!List::Fixes
-                .rows_on(windows)
-                .contains(&row("bWorldDrawThread")));
+            assert!(!List::More.rows_on(windows).contains(&row("sDrawItems")));
         }
         assert!(!List::Fixes.rows_on(false).contains(&row("bShaderWarm")));
         assert!(List::Fixes.rows_on(true).contains(&row("bShaderWarm")));
@@ -1407,10 +1401,6 @@ mod tests {
             assert_eq!(half_loaded.current(&f), "Off", "{bad:?}");
             assert_eq!(half_loaded.chosen_here(&f), None);
         }
-        // A row off in every preset (the table's 0) is off with either.
-        let havok = row("bHavokRefCounts");
-        assert_eq!(havok.current(&fixes), "Off");
-        assert_eq!(havok.choices(&fixes, (1, 1)), ["Off", "On"]);
         // Rows outside the fixes keep the table's default under vanilla: no preset of theirs.
         let sky = row("bSunLightFromSky");
         assert_eq!(sky.current(&vanilla), "On");
@@ -1589,8 +1579,8 @@ mod tests {
             Some("Thread heap")
         );
         assert_eq!(
-            name_in("Cell borders in steps (off in every preset until checked): at"),
-            Some("Cell borders in steps")
+            name_in("Loads in steps (off in every preset until checked): at"),
+            Some("Loads in steps")
         );
         assert_eq!(name_in("1 = new lighting: ambient occlusion"), None);
         assert_eq!(
@@ -1599,8 +1589,8 @@ mod tests {
         );
         assert_eq!(words_of("bCellEntryWait", LABEL_MAX), "Cell entry wait");
         assert_eq!(
-            words_of("bLODFixesInstalled", LABEL_MAX),
-            "LOD fixes installed"
+            words_of("bPartLockFaceGen", LABEL_MAX),
+            "Part lock face gen"
         );
         assert_eq!(
             words_of("bTheVeryLongKeyNameThatGoesOnAndOnPastTheRow", LABEL_MAX),
@@ -1665,10 +1655,6 @@ mod tests {
                 .all(|n| !n.contains("Vulkan") && !n.contains("Metal")));
         }
         assert_eq!(List::More.notes_on(true)[1], "Direct3D 9 does not draw it.");
-        assert_eq!(
-            row("bHavokRefCounts").label(),
-            "No physics wait (experimental)"
-        );
         assert!(row("bGridShiftWait")
             .about()
             .is_some_and(|t| t.contains("no longer freezes the game")));

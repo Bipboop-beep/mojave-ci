@@ -56,7 +56,6 @@ fn get_slot(e: &mut Engine, this: Ptr<GridCellArray>, x: u32, y: u32) -> Ptr {
 /// `GridCellArray::Detach`: when slot `(x, y)` holds a cell, detaches it and clears the slot
 /// through the virtual `ClearItem`.
 pub fn grid_cell_array_detach(e: &mut Engine, this: Ptr<GridCellArray>, x: u32, y: u32) {
-    crate::cell_refs::tes::grid_steps_finish(e);
     let slot = get_slot(e, this, x, y);
     let cell = cell_in(e, slot);
     if !cell.is_null() {

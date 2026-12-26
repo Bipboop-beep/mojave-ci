@@ -677,9 +677,9 @@ static TOTALS: std::sync::Mutex<capture::Report> = std::sync::Mutex::new(capture
     kept_main: 0,
 });
 
-/// The cut, as the world draw's first half starts with a scene renderer and a camera: with `NV_DRAW_THREAD` set
-/// the packet is opened and filled ([`fill`]); with `poison`, scribbled. A packet still open (a draw that did not
-/// end) is closed first.
+/// The cut, as the world draw's first half starts with a scene renderer and a camera: with a mode
+/// set ([`capture::mode`]) the packet is opened and filled ([`fill`]); with POISON, scribbled. A
+/// packet still open (a draw that did not end) is closed first.
 pub fn cut(e: &mut Engine, camera: u32, acc: Ptr<BSShaderAccumulator>) {
     let mode = capture::mode();
     if mode == capture::Mode::Off {

@@ -591,7 +591,6 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
     if world_space.is_null() || e.get(this, TES::pWorldSpace) == world_space {
         return;
     }
-    super::tes::grid_steps_finish(e);
     let setting = typed_call!(
         crate::game_update::FAMILY,
         0x0040_8d60,

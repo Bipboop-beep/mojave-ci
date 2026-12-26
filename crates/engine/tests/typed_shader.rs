@@ -11200,7 +11200,7 @@ fn property_fade_reads_the_packet() {
     );
 }
 
-/// The world draw's first half with `NV_DRAW_THREAD=poison` (this thread's mode): the cut fills the packet from
+/// The world draw's first half with POISON (this thread's mode): the cut fills the packet from
 /// the accumulator's lists (each listed geometry held) and scribbles it, and the half (the camera handed to the
 /// scene renderer through an image of the copy, the render mode's draw) does what it does with the switch off.
 /// The join gives the references back.
@@ -11274,7 +11274,7 @@ fn own_geometry_pass(e: &mut Engine, d: &DrawW) -> u32 {
     pass
 }
 
-/// The whole world draw with `NV_DRAW_THREAD=poison`, the way the world pass runs it: render mode 0 (the
+/// The whole world draw with POISON, the way the world pass runs it: render mode 0 (the
 /// accumulator's own slots 0xa8 and 0xac), the first half then the second, with the cut's packet open from the
 /// cut to the join. The lists hold pass groups through each renderer's pass map, register group and alpha holders,
 /// sorted alpha groups at +0x78 and grouped alphas at +0x90, in one renderer or two; the second half copies the
@@ -15661,7 +15661,7 @@ fn stop_message(stop: &(dyn std::any::Any + Send)) -> String {
 }
 
 /// The whole draw of the acceptance world (with `setups`) run twice without the census: with the switch off, and
-/// with `NV_DRAW_THREAD=poison` (the own state taken): what the packet and the own state hold scribbled in guest
+/// with POISON (the own state taken): what the packet and the own state hold scribbled in guest
 /// memory from the cut to the join, so a read of it in place reads the scribble. Compares the answers and the
 /// memory each leaves, and notes which tagged bytes the cut scribbled ([`held_probe`]). `scribble_set`: the one this
 /// thread's cuts use (`cut::set_thread_scribble`), which a stop's trail run uses too.

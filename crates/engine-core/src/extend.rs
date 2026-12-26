@@ -85,34 +85,15 @@ pub struct Entry {
     pub step: &'static str,
 }
 
-/// The fix row of LOD Fixes and Improvements' every shape of an object LOD block
-/// (`crates/host/src/lod_fixes.rs`), by its variable.
-const LOD_FIXES: &[Owner] = &[Owner::Row("NV_LOD_FIXES_INSTALLED")];
-
 /// Every exe address a built-in may wrap, by address: a function entry registered by a translation
 /// (or a fix row's copy of it) and reached by address. Empty: no built-in wraps one.
 pub const WRAPS: &[Entry] = &[];
 
 /// Every seam: an instruction inside a translated function where a built-in (or a fix row whose
-/// patch is inside a large function) takes part (ADR-0016 §12), by address. The translation
-/// calls [`Engine::site`] there once the step named on the row has made it.
-pub const SITES: &[Entry] = &[
-    // The object LOD block's prepare 006f66e0, its mesh part's start: the block's other shapes
-    // prepared too (the row of LOD Fixes and Improvements built in).
-    Entry {
-        addr: 0x006f_67d7,
-        owners: LOD_FIXES,
-        step: "LOD Fixes",
-    },
-    // BGSTerrainNode::UpdateBlockVisibility 006fee90, the mesh's shape asked for: the segments of
-    // the block's other shapes shown and hidden too (the row of LOD Fixes and Improvements built
-    // in).
-    Entry {
-        addr: 0x006f_eeea,
-        owners: LOD_FIXES,
-        step: "LOD Fixes",
-    },
-];
+/// patch is inside a large function) takes part (ADR-0016 §12), by address. The translation calls
+/// [`Engine::site`] there once the step named on the row has made it. Empty: no built-in takes part
+/// at one.
+pub const SITES: &[Entry] = &[];
 
 /// Checks a table at build time: addresses in increasing order (each once), at least one owner,
 /// owners in the order rows, `nvse`, none twice, and at most 255 owners.
@@ -254,19 +235,10 @@ impl WrapSlot {
 /// ```compile_fail
 /// use engine_core::extend::{Owner, SiteSlot};
 /// engine_core::assemble!();
-/// // The fix row `a.row` is no owner of the LOD block's prepare.
+/// // The table lists no seam, so none for the fix row `a.row`.
 /// const NOT_LISTED: SiteSlot = SiteSlot::new(Owner::Row("a.row"), 0x006f_67d7);
 /// fn main() {
 ///     let _ = NOT_LISTED;
-/// }
-/// ```
-///
-/// ```
-/// use engine_core::extend::{Owner, SiteSlot};
-/// engine_core::assemble!();
-/// const PREPARE: SiteSlot = SiteSlot::new(Owner::Row("NV_LOD_FIXES_INSTALLED"), 0x006f_67d7);
-/// fn main() {
-///     assert_eq!(PREPARE.addr(), 0x006f_67d7);
 /// }
 /// ```
 #[derive(Debug, Clone, Copy)]
@@ -1340,22 +1312,9 @@ mod tests {
     #[should_panic(expected = "has a handler at this seam already")]
     fn a_seam_slot_takes_one_handler() {
         let mut e = engine();
-        const PREPARE: SiteSlot = SiteSlot::new(Owner::Row("NV_LOD_FIXES_INSTALLED"), 0x006f_67d7);
-        e.on_site(PREPARE, row_a);
-        e.on_site(PREPARE, row_a);
-    }
-
-    /// The real seam table lists the two seams of LOD Fixes and Improvements' every shape of an
-    /// object LOD block, for its fix row alone.
-    #[test]
-    fn the_seam_table_lists_the_lod_fixes_seams() {
-        assert_eq!(SITES.len(), 2);
-        for a in [0x006f_67d7, 0x006f_eeea] {
-            assert!(
-                find(SITES, Owner::Row("NV_LOD_FIXES_INSTALLED"), a).is_some(),
-                "{a:08x}"
-            );
-        }
+        const SLOT: SiteSlot = SiteSlot::of(TEST_SITES, Owner::Row("a.row"), AT);
+        e.on_site(SLOT, row_a);
+        e.on_site(SLOT, row_a);
     }
 
     /// The tables' order rules, checked at build time, also reject a bad table here.
