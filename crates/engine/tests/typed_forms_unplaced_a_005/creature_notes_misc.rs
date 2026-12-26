@@ -1044,7 +1044,7 @@ fn creature_set_word() {
 }
 
 #[test]
-fn creature_clone_and_register_models() {
+fn creature_clone_and_release_models() {
     Diff::new(entry!(
         0x005f_8bf0,
         creature_notes_misc::tes_creature_clone_3d(Ptr, Ptr) -> u32

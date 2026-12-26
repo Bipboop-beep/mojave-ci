@@ -256,7 +256,7 @@ const FORM_SET_FLAG_8: u32 = 0x00484ab0;
 const FORM_SLOT_NAME: u32 = 0x0f00_0205;
 const FORM_START_FORM: u32 = 0x0048_55a0;
 const FORM_TYPE_BYTE: u32 = 0x0040_1170;
-const FORTY_EIGHT_DOUBLE: u32 = 0x0103_57a0;
+const FORTY_NINE_DOUBLE: u32 = 0x0103_57a0;
 const FREE: u32 = 0x0040_1030;
 const FULL_TURN: u32 = 0x0101_ff48;
 const FULL_TURN_FLOAT: u32 = 0x0101_ff50;
@@ -922,7 +922,7 @@ pub(super) fn formula_engine(e: &mut Engine) {
     e.set_global(TEN_THOUSAND_DOUBLE, 10000.0f64);
     e.set_global(ONE_AND_A_HALF_DOUBLE, 1.5f64);
     e.set_global(THREE_QUARTERS_DOUBLE, 0.75f64);
-    e.set_global(FORTY_EIGHT_DOUBLE, 48.0f64);
+    e.set_global(FORTY_NINE_DOUBLE, 49.0f64);
     e.set_global(ONE_HUNDREDTH_DOUBLE, 0.01f32 as f64);
     e.set_global(FIVE_HUNDREDTHS_DOUBLE, 0.05f32 as f64);
     e.set_global(CONDITION_CURVE_SCALE_DOUBLE, 0.68f32 as f64);

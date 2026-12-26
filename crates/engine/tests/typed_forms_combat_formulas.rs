@@ -281,11 +281,11 @@ const DOUBLES: &[(u32, f64)] = &[
     (0x0101_7b70, 1000.0),
     (0x0102_f078, 10000.0),
     (0x0101_6ff0, 1.5),
-    (0x0103_57a0, 48.0),
-    (0x0101_6408, 0.01),
-    (0x0103_c7c8, 0.05),
-    (0x0101_ff40, std::f64::consts::PI),
-    (0x0102_3128, 0.017_453_292_519_943_295),
+    (0x0103_57a0, 49.0),
+    (0x0101_6408, 0.01f32 as f64),
+    (0x0103_c7c8, 0.05f32 as f64),
+    (0x0101_ff40, std::f32::consts::PI as f64),
+    (0x0102_3128, (std::f32::consts::PI / 180.0) as f64),
     (0x0105_1678, 1.3),
 ];
 const FLOAT_HUNDRED: u32 = 0x0101_6410;
@@ -724,12 +724,17 @@ fn dodge_decision() {
         Input::Flag,
         Input::Flag,
         Input::Of(&[0, 1, 2, 4, 8, 0xc, 0xf]),
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
     ])
-    .max_cases(4096)
+    .max_cases(12_096)
     .setup(|e, case| {
         world(e);
         e.mem.set_u32(ROLLS, case.word(7));
+        // The extra start makes the fourth roll pass and the fifth hit the cutoff.
+        if case.word(7) == 8 {
+            e.mem.set_u32(ROLLS + 4 + 4 * 11, 0);
+            e.mem.set_u32(ROLLS + 4 + 4 * 12, 49);
+        }
         let s = style(e, 0.3, 1.1);
         vec![
             s,

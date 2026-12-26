@@ -21,7 +21,7 @@ fn movable_static_differs() {
 }
 
 #[test]
-fn register_reference_model() {
+fn release_reference_model() {
     Diff::new(entry!(
         0x004f_d440,
         movable::register_reference_model(Ptr, u32)

@@ -7939,7 +7939,7 @@ fn ob_model_path_slot() {
 }
 
 #[test]
-fn ob_register_model() {
+fn ob_release_model() {
     Diff::new(entry!(0x0050_f600, object::release_model(u32, u32) -> bool))
         .ob()
         .inputs(&[Input::Of(WORDS), Input::Of(&[0, 0x0101_2345])])
@@ -8059,7 +8059,7 @@ fn ob_bound_anim_object_destruct() {
 }
 
 #[test]
-fn ob_register_model_again() {
+fn ob_release_model_again() {
     Diff::new(entry!(0x0050_f760, object::register_model_again(u32, u32) -> bool))
         .ob()
         .inputs(&[Input::Of(WORDS)])
@@ -8260,7 +8260,7 @@ fn ob_zero() {
 }
 
 #[test]
-fn ob_register_form_model() {
+fn ob_release_form_model() {
     Diff::new(entry!(0x0050_fbf0, object::release_form_model(u32, u32)))
         .ob()
         .inputs(&[

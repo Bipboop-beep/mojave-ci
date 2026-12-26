@@ -376,21 +376,19 @@ fn body_part_deleting_destructor_deletes_on_flag_one() {
     .assert_same();
 }
 
-fn two_members() -> Engine {
-    let mut e = Engine::new();
+fn two_members(e: &mut Engine) {
     e.put_vtable(0x0200_0000, &[0x0090_0000, 0x0090_0010]);
     e.put_vtable(0x0200_0100, &[0x0090_0020, 0x0090_0030]);
     for target in [0x0090_0000, 0x0090_0010, 0x0090_0020, 0x0090_0030] {
         e.register(target, |_, _| Ret::default());
     }
-    e
 }
 
 #[test]
 fn members_slot_0_calls_both_members() {
     Diff::new(entry!(0x005e_3d20, run_005e::members_slot_0(Ptr)))
         .setup(|e, _| {
-            *e = two_members();
+            two_members(e);
             let this = e.mem.alloc(0x50);
             e.mem.set_u32(this + 0x2c, 0x0200_0000);
             e.mem.set_u32(this + 0x44, 0x0200_0100);
@@ -404,7 +402,7 @@ fn members_slot_0_calls_both_members() {
 fn members_slot_1_calls_both_members() {
     Diff::new(entry!(0x005e_3d50, run_005e::members_slot_1(Ptr)))
         .setup(|e, _| {
-            *e = two_members();
+            two_members(e);
             let this = e.mem.alloc(0x50);
             e.mem.set_u32(this + 0x2c, 0x0200_0000);
             e.mem.set_u32(this + 0x44, 0x0200_0100);
