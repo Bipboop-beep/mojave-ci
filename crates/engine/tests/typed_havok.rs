@@ -25593,6 +25593,28 @@ fn havok_ragdoll_motors() {
 }
 
 #[test]
+fn havok_ragdoll_body_space_nan_destinations() {
+    let mut e = Engine::new_untyped_for_test();
+    ragdoll_world(&mut e);
+    let this = block(&mut e, 0x140, &[0; 0x50]);
+    let [pa, pb, sa, sb, a, b] = [1, 2, 3, 4, 5, 6].map(|id| {
+        let nan = 0x7fc0_0000 + id;
+        block(&mut e, 32, &[nan, nan + 0x10, nan + 0x20, 0])
+    });
+    ragdoll::ragdoll_set_in_body_space(&mut e, Ptr::new(this), pa, pb, sa, sb, a, b);
+
+    // GOG 00cded30 broadcasts the z payload, then keeps opposite cross-product operands.
+    for (base, ids) in [(0x20, [5, 3, 3]), (0x60, [6, 4, 6]), (0xb0, [6, 4, 6])] {
+        for (row, id) in ids.into_iter().enumerate() {
+            for lane in 0..4 {
+                let offset = base + 16 * row as u32 + 4 * lane;
+                assert_eq!(e.mem.u32(this + offset), 0x7fc0_0020 + id, "{offset:#x}");
+            }
+        }
+    }
+}
+
+#[test]
 fn havok_ragdoll_set_in_body_space() {
     Diff::new(entry!(
         0x00cd_ed30,
