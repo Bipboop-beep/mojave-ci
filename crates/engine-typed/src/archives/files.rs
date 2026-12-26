@@ -4,8 +4,8 @@
 //! byte-swapping read and write functions it installs, the buffer resize (`00affd80`), the last
 //! write time (`00b003c0`) and the `BSStringT<wchar_t>` set and append its wide reads use. The same
 //! reads, writes and calls in the same order as the exe. `Open` (`00aff300`) and the size
-//! (`00b004e0`) are the wrapped family's: the direct file access and ModLimitFix override them, so they are
-//! called by address.
+//! (`00b004e0`) are the wrapped family's: ModLimitFix overrides them, so they are called by
+//! address.
 
 use super::FAMILY;
 use crate::crt;

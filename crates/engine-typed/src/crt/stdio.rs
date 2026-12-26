@@ -6,12 +6,12 @@
 //! base (+8), the flags (+0xc), the handle (+0x10), the buffer size (+0x18), a temporary file's
 //! name (+0x1c) and, outside the static `_iob` table, its own critical section (+0x20).
 //!
-//! `fclose` (`00ec9907`) is in `wrapped/crt.rs`: it is overridable (`data/overridable.tsv`: ModLimitFix,
-//! and nv-rs's direct file access, a row of the fixes preset, registers over it), and a
-//! registration over a member turns the whole family's direct calls off for the run. `free`
-//! (`00ecd291`, HeapReplacer's) is called by address. The structured exception frames of `fprintf`,
-//! `_fsopen` and `fwrite` are not modelled: their `__finally` unlock runs inline, as in the
-//! translation, and so does the one `_fsopen` reaches through `__local_unwind4` for an empty path.
+//! `fclose` (`00ec9907`) is in `wrapped/crt.rs`: it is overridable (`data/overridable.tsv`:
+//! ModLimitFix registers over it), and a registration over a member turns the whole family's direct
+//! calls off for the run. `free` (`00ecd291`, HeapReplacer's) is called by address. The structured
+//! exception frames of `fprintf`, `_fsopen` and `fwrite` are not modelled: their `__finally` unlock
+//! runs inline, as in the translation, and so does the one `_fsopen` reaches through
+//! `__local_unwind4` for an empty path.
 //! The low-level I/O (`_write`, `_close`, `_freebuf`, `_getstream`, `_openfile`, `_stbuf`,
 //! `_ftbuf`, `_output_l`, `_flsbuf`), the locks (`_lock`, `_unlock`) and the Windows imports are
 //! called by address; the error routines, `_vsnprintf_l` and `_fileno` are this family's

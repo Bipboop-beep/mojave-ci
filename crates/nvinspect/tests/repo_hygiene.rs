@@ -3228,7 +3228,6 @@ const FIX_ROWS: &[(&str, bool)] = &[
     ("NV_CRASH_FIX_TEXTURE_ENTRIES", true),
     ("NV_CRASH_FIX_TEXTURE_LOOKUPS", true),
     ("NV_DEAD_LIGHT_GUARD", true),
-    ("NV_DIRECT_FILES", true),
     ("NV_GRID_SHIFT_WAIT", true),
     ("NV_HALF_LOADED_MOVE", true),
     ("NV_IO_WAIT", true),

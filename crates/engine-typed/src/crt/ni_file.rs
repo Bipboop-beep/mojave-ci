@@ -6,7 +6,7 @@
 //!
 //! **Native.** The exe's order of reads, stores and calls stays. The `NiFile` constructor
 //! (`00aa14d0`), its file size (`00aa15f0`) and its seek (`00aa16d0`) belong to `wrapped`
-//! so direct file access can replace them without slowing the rest of the CRT. The
+//! so ModLimitFix can replace them without slowing the rest of the CRT. The
 //! access test calls the constructor by address. The allocator's methods stay virtual; the CRT's
 //! file calls, `memcpy`, the memory manager and the imports are called by address.
 //!

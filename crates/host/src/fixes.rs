@@ -48,7 +48,6 @@ pub static FIXES: &[Fix] = &[
     SCRIPTS_AFTER_AI_TASKS,
     crate::cell_offsets::FIX,
     crate::patch_data::STRIP_LOD_WATER,
-    crate::direct_files::FIX,
     crate::crash_fixes::FIX,
 ];
 
