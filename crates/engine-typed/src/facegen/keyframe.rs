@@ -18,7 +18,7 @@
 //!
 //! The translations of `AddToList` and the multiple keyframe's scalar deleting destructor also take
 //! notes for the speech diagnostic (`NV_SPEECH_CHECK`, not exe behaviour); while this family is on
-//! they take none here (`NV_TYPED=facegen:off` for them).
+//! they take none here. Use `NV_TYPED=off` to include the list helpers in other families.
 //!
 //! Native floats (ADR-0014's float rule): the compares are exact in any width; a result that is one
 //! operation on two floats, stored, is plain `f32`; the three chains (`UpdateToTarget`'s step and the
