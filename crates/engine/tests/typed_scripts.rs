@@ -1226,14 +1226,22 @@ fn expressions_of(code: &[u8], out: &mut Vec<Vec<u8>>) {
             .map(|b| u16::from_le_bytes([b[0], b[1]]) as usize)
     };
     let mut at = 0;
-    while let (Some(opcode), Some(length)) = (word(at), word(at + 2)) {
+    while let Some(mut opcode) = word(at) {
+        // 005e13a0 reads 0x1c and a reference index before the actual line header.
+        if opcode == 0x1c {
+            at += 4;
+            let Some(command) = word(at) else { break };
+            opcode = command;
+        }
+        let Some(length) = word(at + 2) else { break };
         let body = at + 4;
         let end = body + length;
         if end > code.len() {
             break;
         }
         let expression_at = match opcode {
-            0x16 | 0x18 => Some(body),
+            // The jump count precedes the expression length in if and elseif.
+            0x16 | 0x18 => Some(body + 2),
             // `set`: the variable (`s`/`f`/`l` and an id, or `r` and an index first), then the
             // expression's length.
             0x15 => match code.get(body) {
@@ -1252,6 +1260,19 @@ fn expressions_of(code: &[u8], out: &mut Vec<Vec<u8>>) {
         }
         at = end;
     }
+}
+
+#[test]
+fn expressions_after_a_reference_command_stay_aligned() {
+    let code = [
+        0x1c, 0, 7, 0, // reference index 7
+        0x01, 0x10, 2, 0, 0, 0, // command with a two-byte body
+        0x16, 0, 6, 0, 1, 0, 2, 0, b' ', b'1', // if
+        0x18, 0, 6, 0, 3, 0, 2, 0, b' ', b'2', // elseif
+    ];
+    let mut expressions = Vec::new();
+    expressions_of(&code, &mut expressions);
+    assert_eq!(expressions, [b" 1", b" 2"]);
 }
 
 /// `NV_DATA="...\Data" cargo test -p engine --test typed_scripts -- --ignored real_scda`: every
