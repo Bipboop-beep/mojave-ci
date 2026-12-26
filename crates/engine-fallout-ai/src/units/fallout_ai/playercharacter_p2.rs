@@ -418,7 +418,7 @@ const FORMAT_OVERRUN_FORM: u32 = 0x0101_5588;
 const FORMAT_UNDERRUN_FORM: u32 = 0x0101_5500;
 const FORMAT_OVERRUN: u32 = 0x0101_54a0;
 const FORMAT_UNDERRUN: u32 = 0x0101_5440;
-/// Appends the item whose address is the argument to a `BSSimpleList`
+/// Prepends the item whose address is the argument to a `BSSimpleList`
 /// (`005ae3d0`, `ECX` = the list).
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// Type descriptors the second load pass casts to.
@@ -3990,7 +3990,7 @@ pub fn fn_009527b0(e: &mut Engine, this: Ptr<PlayerCharacter>, list: u32) {
 
 // Translated from 00952830 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Adds `item` to the player's topic list (`+0x6a8`, whose head `00464e30`
-/// returns) unless it is null or already in it (`005ae3d0` appends it);
+/// returns) unless it is null or already in it (`005ae3d0` prepends it);
 /// when `refresh` is non-zero then refreshes the list (`0061a5a0(1, head)`).
 /// Returns whether it was added. The fourth word is not read.
 pub fn fn_00952830(
@@ -4030,7 +4030,7 @@ pub fn fn_00952830(
 }
 
 // Translated from 009528c0 (decompiled, FalloutNV.exe 1.4.0.525)
-/// `PlayerCharacter::AddQuestStageItem` (Xbox PDB): appends `item` to the
+/// `PlayerCharacter::AddQuestStageItem` (Xbox PDB): prepends `item` to the
 /// quest log (`+0x6b0`). Returns false for a null item, or when the log
 /// already holds it and `0060d5e0` refuses the item's quest; otherwise
 /// true. When scripts are processed (`005ac740`) and `0060fd70(item)` says
@@ -7203,7 +7203,7 @@ fn buffer_version(e: &mut Engine, buffer: u32) -> u32 {
     u32::from(e.vcall(buffer, 0, &args![]).u8())
 }
 
-/// Appends `item` to the list object `list` (`005ae3d0` / `00905820`).
+/// Inserts `item` at the head (`005ae3d0`) or tail (`00905820`) of `list`.
 fn append_item(e: &mut Engine, append: u32, list: u32, item: u32) {
     let slot = e.mem.alloc(4);
     e.mem.set_u32(slot, item);
@@ -12067,7 +12067,7 @@ mod tests {
         assert!(fn_00952730(&mut e, player, 0x36, 0.0));
     }
 
-    /// Records the item stored in the word the list append `005ae3d0` is given.
+    /// Records the item stored in the word the list prepend `005ae3d0` is given.
     fn record_appends(e: &mut Engine) -> Rc<RefCell<Vec<(u32, u32)>>> {
         let seen = Rc::new(RefCell::new(Vec::new()));
         let record = seen.clone();
@@ -12134,7 +12134,7 @@ mod tests {
         let player = new_player(&mut e);
         let appended = record_appends(&mut e);
         assert!(!player_character_add_quest_stage_item(&mut e, player, 0));
-        // Not in the log; scripts are not processed: only appended.
+        // Not in the log; scripts are not processed: only prepended.
         let log = node(&mut e, 0xa0a, 0);
         double(&mut e, 0x0060_da90, eax(log));
         double(&mut e, 0x005a_c740, eax(0));
@@ -13256,7 +13256,7 @@ mod tests {
         }
         fn_00956f70(&mut e, player, 0x10, 0x55);
         let appended = appended.borrow();
-        // The quest log, the targets and the topics were appended.
+        // The quest log, the targets and the topics were inserted.
         assert!(appended.contains(&(p + 0x6b0, 0x9200)));
         assert!(appended.contains(&(p + 0x6bc, 0x9300)));
         assert!(appended.contains(&(p + 0x6a8, 0x2300)));
