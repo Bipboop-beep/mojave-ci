@@ -59,6 +59,12 @@ fn vdf_library(path: &Path) -> String {
 }
 
 #[test]
+fn only_valid_nonempty_scalars_fold_until_the_first_blank_line() {
+    let text = "exe: 'unclosed\nexe: \"\\U00110000\"\nexe: ''\nexe: good\n  next\n\n    ignored";
+    assert_eq!(yaml_values(text, "exe"), ["good next"]);
+}
+
+#[test]
 fn invalid_surrogates_leave_the_next_install_path_readable() {
     let text = r#"{"install_path":"\udc00","install_path":"\ud800\u0041","install_path":"ok"}"#;
     assert_eq!(json_strings(text, "install_path"), ["ok"]);
