@@ -362,15 +362,18 @@ pub fn apply_hard_keyframe(e: &mut Engine, this: Ptr, position: Ptr, rotation: P
 /// to unit length by the refined reciprocal root (`RSQRTSS`, one Newton step with 0.5 and 3.0; a
 /// zero length gives zero), all negated when its fourth lane is below zero, stored at `out`.
 pub fn quaternion_axis(e: &mut Engine, this: Ptr, out: Ptr) {
+    use engine_core::sse;
+
     let v = maths::load(e, this.addr());
     let squares = mul(v, v);
-    let sum = squares[2] + (squares[1] + squares[0]);
+    // ADDSS and the final MULPS keep the destination NaN when both operands are NaNs.
+    let sum = sse::add(squares[2], sse::add(squares[1], squares[0]));
     let zero = e.mem.f32(ZERO);
     let (three, half) = (e.mem.f32(THREE), e.mem.f32(ONE_HALF));
     let estimate = rsqrt_estimate(sum);
     let refined = (half * estimate) * (three - (sum * estimate) * estimate);
     let scale = if sum == zero { 0.0 } else { refined };
-    let mut scaled = mul([scale; 4], v);
+    let mut scaled = v.map(|lane| sse::mul(scale, lane));
     if v[3] < 0.0 {
         for (lane, value) in (0u32..).zip(scaled.iter_mut()) {
             *value = f32::from_bits(value.to_bits() ^ e.mem.u32(SIGNS + 4 * lane));

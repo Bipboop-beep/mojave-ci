@@ -2103,14 +2103,18 @@ const ROOT_HALF: u32 = 0x0101_6248;
 /// `(half * r) * (three - (s * r) * r)`, 0 when `s` equals the float `01011d78`; all four lanes
 /// are multiplied by it.
 fn refined_normal(e: &Engine, vector: Lanes) -> Lanes {
-    let sum = dot_xyz(mulps(vector, vector));
+    use engine_core::sse;
+
+    let squares = mulps(vector, vector);
+    // ADDSS and the final MULPS keep the destination NaN when both operands are NaNs.
+    let sum = sse::add(squares[2], sse::add(squares[1], squares[0]));
     let fill = e.mem.f32(VECTOR_FILL);
     let three = e.mem.f32(ROOT_THREE);
     let half = e.mem.f32(ROOT_HALF);
     let estimate = crate::x87::rsqrt_estimate(sum);
     let refined = (half * estimate) * (three - (sum * estimate) * estimate);
     let scale = if sum == fill { 0.0 } else { refined };
-    mulps([scale; 4], vector)
+    vector.map(|lane| sse::mul(scale, lane))
 }
 
 /// The cache record of the next ray: the controller's array of 0xd0-byte elements at `+0x22c`

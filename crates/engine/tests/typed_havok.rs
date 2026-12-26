@@ -2415,6 +2415,26 @@ fn havok_apply_hard_keyframe() {
 }
 
 #[test]
+fn havok_quaternion_axis_nan_lanes() {
+    // At 00c74c90 the adds prefer z, then y, then x. The scale is the
+    // destination of MULPS even for w. A negative w flips all four signs.
+    let mut e = Engine::new_untyped_for_test();
+    motion_world(&mut e);
+    let out = block(&mut e, 0x10, &[0; 4]);
+    for (z, w, expected) in [
+        (0x7fc0_0033, 0xffc0_0044, 0x7fc0_0033),
+        (0x7f80_0033, 0xbf80_0000, 0xffc0_0033),
+        (0, 0x7fc0_0044, 0xffc0_0022),
+    ] {
+        let q = block(&mut e, 0x10, &[0x7fc0_0011, 0xffc0_0022, z, w]);
+        keyframe::quaternion_axis(&mut e, Ptr::new(q), Ptr::new(out));
+        for lane in 0..4 {
+            assert_eq!(e.mem.u32(out + 4 * lane), expected);
+        }
+    }
+}
+
+#[test]
 fn havok_quaternion_axis() {
     // The quaternions (a negative fourth lane among them); the floats.
     Diff::new(entry!(0x00c7_4c90, keyframe::quaternion_axis(Ptr, Ptr)))
