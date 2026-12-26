@@ -115,7 +115,7 @@ pub fn tes_patrol_package_data_compare(e: &mut Engine, this: Ptr, other: Ptr) ->
 // Translated from 0067c570 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `TESPatrolPackageData::Save` (Xbox PDB name in the engine map; no stack
 /// word): a two-byte `PKPT` chunk (`00485990`) holding the byte at +4 and a
-/// 0 (a stack word cleared by `00403d30`), byte-swapped before and after
+/// 0 (a stack word cleared by `00403d30`), with the PC no-op before and after
 /// (`00483710`) when `00401500` says so.
 pub fn tes_patrol_package_data_save(e: &mut Engine, this: Ptr) {
     e.with_stack(4, |e, buffer| {
