@@ -1095,6 +1095,30 @@ fn sample_text(report: &Report) -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn unix_signals_and_panics_have_inclusive_boundaries() {
+        for (status, expected) in [
+            (128, Ending::Exit(128)),
+            (129, Ending::Signal(1)),
+            (192, Ending::Signal(64)),
+            (193, Ending::Exit(193)),
+        ] {
+            assert_eq!(ending("", Some(status), Shell::Unix), Some(expected));
+        }
+        for frames in ["", "  0: first\n  1: second\n"] {
+            let mut tail = format!("thread panicked at x\n{frames}{}", "ordinary\n".repeat(11));
+            assert_eq!(
+                ending(&tail, Some(101), Shell::Unix),
+                Some(Ending::Panic("thread panicked at x ordinary".into()))
+            );
+            tail.push_str("ordinary\n");
+            assert_eq!(
+                ending(&tail, Some(101), Shell::Unix),
+                Some(Ending::Exit(101))
+            );
+        }
+    }
+
     /// The example is made from this PC and says it is an example; it writes nothing, shows the
     /// newest log's end scrubbed (and how much of it a report keeps), says so when there is no
     /// log yet, and shows mods, the machine table's card and an F12 report's note when there are
