@@ -22627,13 +22627,19 @@ fn geo_distance_to_line() {
 fn geo_dot_2d_nan_sign() {
     // GOG 006b99e0_7. The equal NaN significands have opposite signs.
     for word in [MAIN_THREAD, OTHER_THREADS] {
-        let mut e = Engine::new_untyped_for_test();
-        let a = point(&mut e, [3, 0xffff_ffff, 0]);
-        let b = point(&mut e, [0x8000_0000, 0x7fff_ffff, 0]);
-        engine_core::units::crt::set_x87_control_word(&mut e, word);
-        let result = geometry::dot_2d(&mut e, Ptr::new(a), Ptr::new(b));
-        engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
-        assert_eq!(result.to_bits(), 0x7fff_ffff, "{word:#06x}");
+        for (this, other, expected) in [
+            ([3, 0xffff_ffff], [0x8000_0000, 0x7fff_ffff], 0x7fff_ffff),
+            // FMUL reads `other` from memory: the loaded quiet NaN wins over its signalling one.
+            ([0x7fc0_0000; 2], [0x7f80_0001; 2], 0x7fc0_0000),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            let a = point(&mut e, [this[0], this[1], 0]);
+            let b = point(&mut e, [other[0], other[1], 0]);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            let result = geometry::dot_2d(&mut e, Ptr::new(a), Ptr::new(b));
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            assert_eq!(result.to_bits(), expected, "{word:#06x} {this:08x?}");
+        }
     }
 }
 
@@ -25316,20 +25322,30 @@ fn sol_current_last() {
 fn sol_curve_sum_nan_sign() {
     // GOG 006e9000_8. FADDP selects the positive NaN on a significand tie.
     for word in [MAIN_THREAD, OTHER_THREADS] {
-        let mut e = Engine::new_untyped_for_test();
-        let seg = e.mem.alloc(0x44);
-        for (i, weight) in (1u32..).zip([0xffff_ffff, 0x8000_0000, 0x7fff_ffff, 0x3f80_0000]) {
-            e.mem.set_u32(seg + 4 * i, weight);
+        for (weights, values, expected) in [
+            (
+                [0xffff_ffff, 0x8000_0000, 0x7fff_ffff, ONE],
+                [MINUS_ONE, 0x3fc0_0000, HALF, 0x7fc0_0000],
+                0x7fff_ffff,
+            ),
+            // FMUL reads each value from memory: the quiet weight wins over its signalling NaN.
+            ([0x7fc0_0000; 4], [0x7f80_0001; 4], 0x7fc0_0000),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            let seg = e.mem.alloc(0x44);
+            for (i, weight) in (1u32..).zip(weights) {
+                e.mem.set_u32(seg + 4 * i, weight);
+            }
+            let [start, end, st, et] = values.map(|v| {
+                let a = e.mem.alloc(4);
+                e.mem.set_u32(a, v);
+                Ptr::new(a)
+            });
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            let result = solution::curve_sum(&mut e, Ptr::new(seg), start, end, st, et);
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            assert_eq!(result.to_bits(), expected, "{word:#06x} {weights:08x?}");
         }
-        let [start, end, st, et] = [0xbf80_0000, 0x3fc0_0000, 0x3f00_0000, 0x7fc0_0000].map(|v| {
-            let a = e.mem.alloc(4);
-            e.mem.set_u32(a, v);
-            Ptr::new(a)
-        });
-        engine_core::units::crt::set_x87_control_word(&mut e, word);
-        let result = solution::curve_sum(&mut e, Ptr::new(seg), start, end, st, et);
-        engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
-        assert_eq!(result.to_bits(), 0x7fff_ffff, "{word:#06x}");
     }
 }
 
