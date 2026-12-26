@@ -691,6 +691,10 @@ pub enum Arg {
     /// The barter menu's enter ids: an item of either list (0x17), the player's and the vendor's side
     /// (0, 1), and an id no case takes (0x16).
     BarterEnterId,
+    /// Both sets of filters, accept, cancel, item and an unrelated tile.
+    BarterClickId,
+    /// Previous and next filter, switch list in either direction and an unhandled button.
+    BarterButton,
     /// The repair menu's click ids: the repair (0xe), play sound (0xc), 0, 1 and a menu id.
     RepairId,
 }
@@ -789,6 +793,8 @@ fn values(arg: Arg) -> &'static [u32] {
         Arg::MapId => &MAP_IDS,
         Arg::LockClickId => &LOCK_CLICK_IDS,
         Arg::BarterEnterId => &BARTER_ENTER_IDS,
+        Arg::BarterClickId => &[2, 3, 4, 7, 8, 9, 0xd, 0x13, 0x17, 0],
+        Arg::BarterButton => &[3, 4, 0xd, 0xe, 0],
         Arg::RepairId => &REPAIR_IDS,
         Arg::Group => &GROUPS,
         Arg::Effect => &EFFECTS,
