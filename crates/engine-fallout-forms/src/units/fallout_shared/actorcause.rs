@@ -223,7 +223,7 @@ pub fn actor_cause_save_actor_causes_list(e: &mut Engine, buffer: u32) {
 
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the item whose word is at the
 /// given address to the list.
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// `00905330` (`thiscall`, `RET 4`): removes from the list the item whose
 /// word is at the given address (the callers free the item right after).
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
@@ -260,7 +260,7 @@ pub fn fn_0066deb0(e: &mut Engine, this: Ptr<ActorCause>) -> Ptr<ActorCause> {
     e.mem.set_u32(CAUSE_ID_COUNTER, next);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), base);
-        e.call(LIST_APPEND, &args![CAUSE_LIST, slot]);
+        e.call(LIST_PREPEND, &args![CAUSE_LIST, slot]);
     });
     this
 }
@@ -413,7 +413,7 @@ fn load_game(e: &mut Engine, this: Ptr<ActorCause>, buffer: u32) {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), state);
             let witnesses = e.get(this, ActorCause::pWitnesses);
-            e.call(LIST_APPEND, &args![witnesses, slot]);
+            e.call(LIST_PREPEND, &args![witnesses, slot]);
         });
     }
 }
@@ -802,7 +802,7 @@ mod n036_tests {
             e.mem.set_u32(a[0] + 4, 0);
             Ret::default()
         });
-        for callee in [OPERATOR_DELETE, LIST_DELETE, LIST_REMOVE_ITEM, LIST_APPEND] {
+        for callee in [OPERATOR_DELETE, LIST_DELETE, LIST_REMOVE_ITEM, LIST_PREPEND] {
             e.register(callee, |_, _| Ret::default());
         }
         // The functions of this unit its callers now call by address.
@@ -854,7 +854,7 @@ mod n036_tests {
             (1, 3)
         );
         let log = e.call_log.take().unwrap();
-        assert_eq!(calls_to(&log, LIST_APPEND)[0][0], CAUSE_LIST);
+        assert_eq!(calls_to(&log, LIST_PREPEND)[0][0], CAUSE_LIST);
     }
 
     #[test]
@@ -956,9 +956,9 @@ mod n036_tests {
         let list = e.get(cause, ActorCause::pWitnesses);
         assert_ne!(list, 0);
         assert_eq!(calls_to(&log, 0x008d_7140).len(), 2);
-        let appended = calls_to(&log, LIST_APPEND);
-        assert_eq!(appended.len(), 2);
-        assert!(appended.iter().all(|w| w[0] == list));
+        let prepended = calls_to(&log, LIST_PREPEND);
+        assert_eq!(prepended.len(), 2);
+        assert!(prepended.iter().all(|w| w[0] == list));
         // With a list it is cleared instead.
         e.call_log = Some(vec![]);
         e.call(0x0066_e440, &args![cause, 0x9000u32]);
