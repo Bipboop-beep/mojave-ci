@@ -2,13 +2,21 @@
 //! engine's own
 //! Windows functions, Wine's 32-bit C runtime (its folder: [`set_runtime`]); else a stub that
 //! answers 0 and says so.
+//!
+//! Several threads may be in here at once. What the handlers keep for themselves has a lock of its
+//! own, never held across a call of the engine or of a DLL.
 use super::counts::{self, Failure};
 use super::waits::WAITS;
-use super::x86::{self, cpu, note, pages, pop_of, put, run, stub, text, Call, Do, HostFn, TEXT};
+use super::x86::{
+    self, engine_function, import, modules, note, pages, pop_of, put, run, stub, text, Call, Do,
+    HostFn, TEXT,
+};
 use engine_core::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::string::String;
+use std::sync::atomic::{AtomicU32, Ordering::*};
+use std::sync::{Mutex, PoisonError};
 
 type Table = HashMap<&'static str, AbiFn>;
 /// The engine's Windows functions as they are.
@@ -19,7 +27,8 @@ pub fn engine_functions() -> Table {
         .map(|(_, name, f)| (name, f))
         .collect()
 }
-/// The Windows functions the DLLs get from the engine: its own, but for the main thread's waits.
+/// The Windows functions the DLLs get from the engine: its own, but for the main thread's waits
+/// while the game's threads run one at a time.
 fn engine_table() -> &'static Table {
     static T: std::sync::OnceLock<Table> = std::sync::OnceLock::new();
     T.get_or_init(|| {
@@ -34,7 +43,7 @@ pub fn set_runtime(folder: PathBuf) {
     let _ = RUNTIME.set(folder);
 }
 /// Loads one of the C runtime's DLLs.
-fn attach_runtime(e: &mut Engine, dll: &str) -> Result<x86::Module, String> {
+fn attach_runtime(e: &mut Engine, dll: &str) -> Result<&'static x86::Module, String> {
     let bytes = std::fs::read(
         RUNTIME
             .get()
@@ -95,21 +104,17 @@ fn windows(name: &str) -> u32 {
         return stub(name, 0, Do::Missing);
     };
     if let Some(&f) = engine_table().get(name) {
-        return stub(name, pop, Do::Engine(f, pop / 4));
+        return stub(name, pop, Do::Engine(f, pop / 4, import(name)));
     }
     stub(name, pop, Do::Zero)
 }
-fn find(name: &str) -> Option<x86::Module> {
+fn find(name: &str) -> Option<&'static x86::Module> {
     let n = name
         .rsplit(['\\', '/'])
         .next()
         .unwrap()
         .to_ascii_lowercase();
-    cpu()
-        .modules
-        .iter()
-        .find(|m| m.name == n || m.name.strip_suffix(".dll") == Some(&n))
-        .cloned()
+    modules().find(|m| m.name == n || m.name.strip_suffix(".dll") == Some(&n))
 }
 /// Loads a DLL and runs its `DllMain` (attach).
 pub fn attach(
@@ -117,7 +122,7 @@ pub fn attach(
     name: &str,
     file: Option<&Path>,
     bytes: &[u8],
-) -> Result<x86::Module, String> {
+) -> Result<&'static x86::Module, String> {
     // A damaged file must not end the game: what is wrong with it shows as an index out of range.
     let m = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         x86::load(e, name, file, bytes, resolve)
@@ -168,7 +173,14 @@ fn eng(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
         .get(name)
         .copied()
         .unwrap_or_else(|| panic!("the engine has no {name}"));
-    f(e, words).eax
+    engine_function(e, f, import(name), words).eax
+}
+/// The error the engine's last call on this thread left.
+fn last_error(e: &mut Engine) -> u32 {
+    if e.real.is_some() {
+        return eng(e, "GetLastError", &[]);
+    }
+    e.kernel.last_error
 }
 /// The words of a `W` call with the path at argument `i` turned to the engine's code page, given to
 /// the `A` function.
@@ -210,11 +222,12 @@ pub fn error(e: &mut Engine, n: u32) {
 /// The engine's file functions leave their error in its own kernel; the DLLs ask nt.dll's.
 fn file(e: &mut Engine, name: &str, w: &[u32]) -> u32 {
     let r = eng(e, name, w);
-    let n = e.kernel.last_error;
+    let n = last_error(e);
     error(e, n);
     r
 }
 fn folder(e: &Engine) -> String {
+    let _guard = engine_core::real_threads::kernel_guard(e);
     String::from_utf8_lossy(&e.kernel.current_directory).into_owned()
 }
 pub fn host_path(e: &Engine, p: &str) -> PathBuf {
@@ -295,7 +308,27 @@ fn module(e: &Engine, name: &str) -> u32 {
     note(format!("no module {name}"));
     0
 }
+/// Loads a DLL unless it is there. One thread at a time, as under Windows' loader lock; the thread
+/// that loads may load more on the way (`DllMain`, imports).
 fn library(e: &mut Engine, name: &str) -> u32 {
+    /// The thread that loads (its number and 1), and how deep it is in here.
+    static LOADING: Mutex<(usize, u32)> = Mutex::new((0, 0));
+    let loading = || LOADING.lock().unwrap_or_else(PoisonError::into_inner);
+    let me = e.thread_index() + 1;
+    loop {
+        let mut l = loading();
+        if l.1 == 0 || l.0 == me {
+            *l = (me, l.1 + 1);
+            break;
+        }
+        drop(l);
+        eng(e, "Sleep", &[1]);
+    }
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| library_now(e, name)));
+    loading().1 -= 1;
+    r.unwrap_or_else(|stop| std::panic::resume_unwind(stop))
+}
+fn library_now(e: &mut Engine, name: &str) -> u32 {
     if let Some(m) = Some(name)
         .filter(|n| n.contains(['\\', '/']) || find(n).is_some())
         .and_then(find)
@@ -340,11 +373,7 @@ fn proc_address(e: &mut Engine, m: u32, n: u32) -> u32 {
     } else {
         text(e, n)
     };
-    if let Some(x) = cpu()
-        .modules
-        .iter()
-        .find(|x| x.base == m && x.name != "nt.dll")
-    {
+    if let Some(x) = modules().find(|x| x.base == m && x.name != "nt.dll") {
         return match x.exports.get(&name) {
             Some(&v) => v,
             None => {
@@ -370,28 +399,19 @@ fn proc_address(e: &mut Engine, m: u32, n: u32) -> u32 {
     0
 }
 const GAME_PROC: u32 = 0x0086_a0a0;
-fn wndproc() -> &'static mut (u32,) {
-    static mut P: (u32,) = (GAME_PROC,);
-    #[allow(static_mut_refs)]
-    unsafe {
-        &mut P
-    }
-}
+/// The window procedure in force.
+static WNDPROC: AtomicU32 = AtomicU32::new(GAME_PROC);
 /// The game's window procedure, once a DLL has put its own in front.
 fn window_message(e: &mut Engine, w: &[u32]) -> Ret {
-    let p = wndproc().0;
+    let p = WNDPROC.load(Acquire);
     if p == GAME_PROC {
         x86::original(p);
     }
     run(e, p, w, 0, 0).unwrap_or_else(|m| panic!("window procedure: {m}"))
 }
-fn maps() -> &'static mut HashMap<u32, u32> {
-    static mut M: Option<HashMap<u32, u32>> = None;
-    #[allow(static_mut_refs)]
-    unsafe {
-        M.get_or_insert_with(HashMap::new)
-    }
-}
+/// The file mappings: their handles are [`MAPPING`] and four times their number here.
+static MAPS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+const MAPPING: u32 = 0x5a00_0000;
 fn section(e: &mut Engine, path: &str, key: Option<&str>) -> Option<Vec<String>> {
     let t = std::fs::read(host_path(e, path)).ok()?;
     let t: String = t.iter().map(|&b| b as char).collect();
@@ -450,6 +470,16 @@ fn handler(name: &str) -> Option<HostFn> {
         "hSleep" => |e, c| {
             let n = c.arg(e, 0);
             eng(e, "Sleep", &[n])
+        },
+        // The `n`th wait for the same lock. Where threads run in turn, each wait sleeps: to yield
+        // first would change the order of their turns.
+        "hNap" => |e, c| match c.arg(e, 0) {
+            _ if e.real.is_none() => eng(e, "Sleep", &[1]),
+            ..64 => {
+                std::hint::spin_loop();
+                0
+            }
+            n => eng(e, "Sleep", &[(n >= 80) as u32]),
         },
         "hTid" => |e, _| eng(e, "GetCurrentThreadId", &[]),
         "hSlot" => |e, _| e.thread_index() as u32,
@@ -550,7 +580,7 @@ fn handler(name: &str) -> Option<HostFn> {
         },
         "GetModuleFileNameA" | "GetModuleFileNameW" => |e, c| {
             let (m, to, room) = (c.arg(e, 0), c.arg(e, 1), c.arg(e, 2));
-            let t = match cpu().modules.iter().find(|x| x.base == m) {
+            let t = match modules().find(|x| x.base == m) {
                 Some(x86::Module {
                     file: Some(file), ..
                 }) => engine_core::exe::game_view(file),
@@ -664,7 +694,7 @@ fn handler(name: &str) -> Option<HostFn> {
         "CreateFileW" => |e, c| {
             let w = args(e, c, 7);
             let r = as_a(e, "CreateFileA", w, &[0]);
-            let n = e.kernel.last_error;
+            let n = last_error(e);
             error(e, n);
             r
         },
@@ -676,7 +706,7 @@ fn handler(name: &str) -> Option<HostFn> {
                 vec![w[0], w[1], w[2], 0, w[3], 0x80, 0],
                 &[0],
             );
-            let n = e.kernel.last_error;
+            let n = last_error(e);
             error(e, n);
             r
         },
@@ -783,7 +813,7 @@ fn handler(name: &str) -> Option<HostFn> {
             e.with_stack(0x140, |e, p| {
                 let p = p.addr();
                 let h = as_a(e, "FindFirstFileA", vec![n, p], &[0]);
-                let n = e.kernel.last_error;
+                let n = last_error(e);
                 error(e, n);
                 if h != u32::MAX {
                     find_w(e, p, to);
@@ -876,16 +906,21 @@ fn handler(name: &str) -> Option<HostFn> {
                     eng(e, "ReadFile", &[h, at, size, p, 0]);
                     eng(e, "SetFilePointer", &[h, stood, p + 8, 0]);
                 }
-                let id = 0x5a00_0000 + 4 * maps().len() as u32;
-                maps().insert(id, at);
-                id
+                let mut maps = MAPS.lock().unwrap_or_else(PoisonError::into_inner);
+                maps.push(at);
+                MAPPING + 4 * (maps.len() as u32 - 1)
             })
         },
-        "MapViewOfFile" => |e, c| maps().get(&c.arg(e, 0)).map_or(0, |a| a + c.arg(e, 3)),
+        "MapViewOfFile" => |e, c| {
+            let maps = MAPS.lock().unwrap_or_else(PoisonError::into_inner);
+            let n = c.arg(e, 0).wrapping_sub(MAPPING);
+            let at = maps.get((n / 4) as usize).filter(|_| n % 4 == 0);
+            at.map_or(0, |a| a + c.arg(e, 3))
+        },
         "UnmapViewOfFile" => |_, _| 1,
         "CloseHandle" => |e, c| {
             let h = c.arg(e, 0);
-            if h & 0xff00_0000 == 0x5a00_0000 {
+            if h & 0xff00_0000 == MAPPING {
                 return 1;
             }
             eng(e, "CloseHandle", &[h])
@@ -983,7 +1018,7 @@ fn handler(name: &str) -> Option<HostFn> {
         "GetWindowLongA" => |e, c| {
             let w = args(e, c, 2);
             if w[1] as i32 == -4 {
-                return wndproc().0;
+                return WNDPROC.load(Acquire);
             }
             eng(e, "GetWindowLongA", &w)
         },
@@ -993,9 +1028,8 @@ fn handler(name: &str) -> Option<HostFn> {
                 note(format!("SetWindowLongA({}) ignored", w[1] as i32));
                 return 0;
             }
-            let old = wndproc().0;
-            wndproc().0 = w[2];
-            e.register(GAME_PROC, window_message);
+            let old = WNDPROC.swap(w[2], AcqRel);
+            x86::register(e, GAME_PROC, window_message);
             old
         },
         "CallWindowProcA" => |e, c| {

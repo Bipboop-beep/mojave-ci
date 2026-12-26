@@ -1,6 +1,7 @@
 LIBRARY host.dll
 EXPORTS
 hSleep
+hNap
 hTid
 hSlot
 hPages

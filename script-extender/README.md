@@ -24,9 +24,17 @@ input for objdump.
 
 ## How it differs from nv-viewer
 
-- The game's threads run one at a time, without a render thread, and none of MCI's fixes is on, whatever the
-  settings say. That is how it was measured. `NV_THREADS=real`, `NV_PAR_RENDER` and
-  `NV_PAR_TASKS` are refused.
+- The game's threads run one at a time by default. `NV_THREADS=real` opts into experimental
+  parallel execution with a render thread (`NV_RENDER_THREAD=0` disables the render thread).
+  If a plugin patches a game function during play, a thread already in the game's code can go on calling
+  the old function until its next call into a plugin or its next Windows call that takes the engine's lock. If the
+  engine registers a late function of its own (Direct3D's, for example) at the moment another thread takes a patch
+  or loads a DLL, one of the two can miss the other's for the rest of the session, or stop. A patch written in two
+  steps can be seen half. A thread that enters a function while another takes a patch of it can still call it the way
+  that was right before, and an exception the patch throws is then lost. Use disposable saves for tests.
+- None of MCI's fixes is on, whatever the settings say.
+- The engine's extra helper threads are off: mods change functions for the threads the game has. `NV_PAR_RENDER`,
+  `NV_PAR_TASKS` and `NV_PAR_BONES` are refused, and so is a value of `NV_THREADS` with more in it than `real`.
 - When the player quits, the game ends where it would start to take itself apart, as `bFastExit` of New Vegas
   Tick Fix does. Settings changed in the game's menu are written first. The original writes its settings once more
   at the end; that is left out.
@@ -48,8 +56,45 @@ flag for large addresses, which GOG's has. Middle of 16 timings of 60 frames eac
 The port in this folder was tried the same day on the same laptop with GOG's program, the real clock and a
 window. Sound was on at volume 0; nobody listened to it. The list with its 31 DLLs started through `play.sh`,
 loaded the save of the run before, walked, saved and quit from the game with status 0. This full round ran once
-with the final code. Quitting from the main menu was not tried with it. Frame time was not measured in a way to
-compare.
+with the final code. Quitting from the main menu was not tried with it.
+
+On 2026-12-26 the threads were compared on the same laptop, with the 31 DLLs, the real clock, one save and one key
+route. Middle frame time in ms, two runs each, taken in turn:
+
+| Threads | Doc Mitchell's house | Goodsprings, standing | Goodsprings, walking |
+|---|---|---|---|
+| one at a time, before the translator could be shared | 40.5, 41.5 | 82.9, 84.9 | 78.4, 77.4 |
+| one at a time (the default) | 44.3, 43.0 | 84.5, 84.5 | 78.0, 80.0 |
+| `NV_THREADS=real` | 20.7, 25.4 | 37.6, 38.4 | 32.8, 35.4 |
+
+The first two rows differ in the house by chance: each number is from 370 frames. Over 2,000 frames each, the
+translator from before took 43.5 and 43.2 ms there, the default 40.3 and 38.5. With a test clock, where every run does
+the same work, it was 39.9 and 38.1 against 39.5 and 39.4 on average, with 0.3 % more instructions.
+
+With a test clock, the first two gave the same saves, plugin logs and settings, byte for byte. With `NV_THREADS=real`
+a scripted walk of 20 minutes outdoors, with 14 jumps over the map, 5 saves and 4 loads, ran without a stall. It was
+done once, and nobody listened to the sound. In another run with `NV_THREADS=real` one loading stood 61 seconds in one
+frame and then went on; why is not known.
+
+## Threads
+
+With `NV_THREADS=real`, several game threads can enter a DLL at once. They share the following state:
+
+| Shared | Rule |
+|---|---|
+| translated code, and the table that leads to it | code is written once and never moved; its table word is set after it is complete. A jump between two pieces is turned with one aligned write |
+| the translator's own lists | one lock. No lock of the game, a plugin or Windows is taken under it, and it is never held while their code runs |
+| code that a DLL changes while others run it | the page is write-protected; the write itself marks it. A thread looks at that mark at each entry and takes the change before it goes on. The other threads learn of it at their next entry |
+| the functions the engine calls | installed by the engine's own way for all threads (`Engine::register`) |
+| Windows calls | through the game's import table, with the engine's own locks. Loading a DLL has a lock of its own, as Windows' loader |
+| locks, one-time functions, lists and the heap in `nt.c` | the processor's locked instructions |
+| the x86 stack, the thread block, registers, the last error | each thread has its own |
+
+With one thread at a time, a second caller of a one-time function and a second `LoadLibrary` now wait for the first, as
+on Windows; before, they were let through.
+
+`src/bridge/tests.rs` runs translation, turned jumps, changed code, locks, lists and the heap from six threads. It passed
+90 of 90 times. With the translator from before, an earlier form of the test failed 7 of 7 (wrong results, or a crash).
 
 ## Counting what the plugins do
 
@@ -93,7 +138,10 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
 - A start can stop with "would block forever" in the log, at once or after a minute: then start again. It was
   seen three times on 2026-12-25. `waits.rs` is made against its cause, which was read in the code and not
   watched. That it cures it is not proven.
-- Never tried: threads side by side, other lists and plugin versions, other graphics cards, other versions of Wine
+- With `NV_THREADS=real` the fixes that MCI's normal play has for threads side by side are off, as all fixes are here.
+  One of them, `NV_SCRIPTS_AFTER_AI_TASKS`, keeps scripts and the physics step apart; without it the game can freeze.
+  It was not seen in the runs above.
+- Never tried: other lists and plugin versions, other graphics cards, other versions of Wine
   (used: 11.23).
 
 ## The files

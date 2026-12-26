@@ -1,5 +1,5 @@
 //! The program: `viewer/src/main.rs`'s start and frame loop, with the script extender put in at the
-//! start and the game's threads one at a time.
+//! start.
 
 use crate::bridge;
 use crate::checks::Found;
@@ -24,15 +24,21 @@ USAGE:
 ENVIRONMENT:
     MOJAVE_CI_SE_RUNTIME  the folder with Wine's 32-bit Windows files (ucrtbase.dll and others),
                           when they are not where Wine's packages put them
-    NV_SE_CALLS=FILE      counts once a second what the plugins' code does and what of it does not
-                          work, and writes that to FILE
-    The other variables are nv-viewer's; its fixes and its threads side by side are off here.
+    The other variables are nv-viewer's; its fixes are off here, whatever they say.
+    Threads run one at a time by default. NV_THREADS=real is experimental and may miss hooks.
+    NV_SE_CALLS=FILE counts once a second what the plugins' code does and
+    what of it does not work, and writes that to FILE.
 ";
 
 /// The mods' code uses the thread's stack for every call into the engine and back.
 const STACK: usize = 1 << 30;
 
 pub fn main() {
+    // The engine's own way to walk the scene on several cores at once calls game functions on
+    // threads the game does not have, and mods change such functions. Before any other thread is.
+    if blank(std::env::var("NV_PAR_RENDER").ok()) {
+        std::env::set_var("NV_PAR_RENDER", "off");
+    }
     let ended = std::thread::Builder::new()
         .name("nv-viewer-se".to_owned())
         .stack_size(STACK)
@@ -46,6 +52,11 @@ pub fn main() {
             host::end_process(1);
         }
     }
+}
+
+/// Whether a variable names nothing.
+fn blank(value: Option<String>) -> bool {
+    value.is_none_or(|v| v.trim().is_empty())
 }
 
 /// The game's folder and whether only to check; `None` for the usage text.
@@ -63,11 +74,14 @@ fn parse(raw: &[OsString]) -> Option<(PathBuf, bool)> {
     ))
 }
 
-/// The player's choice as this mode can take it: nothing but how the picture is shown. No fix is
-/// on (they replace game functions that mods change too, and were never tried together) and the
-/// threads are stepped, whatever the settings say.
-fn choice(players: &Choice) -> Choice {
+/// Keep the stepped schedule and fixes off regardless of the player's normal settings.
+/// Only an explicit request enables the experimental parallel translator.
+fn choice(players: &Choice, env: impl Fn(&str) -> Option<String>) -> Choice {
     let mut choice = Choice::vanilla();
+    if env("NV_THREADS").as_deref() == Some("real") {
+        choice.threads = "real".to_owned();
+        choice.render_thread = env("NV_RENDER_THREAD").is_none_or(|v| v == "1");
+    }
     choice.renderer = players.renderer;
     choice.borderless = players.borderless;
     choice.show_frame_rate = players.show_frame_rate;
@@ -111,7 +125,7 @@ fn run() {
 /// Starts the game and runs main's frames until the process ends.
 fn play(data: &Path, found: Found) {
     let choice = match Choice::read_with(false) {
-        Ok(players) => choice(&players),
+        Ok(players) => choice(&players, |name| std::env::var(name).ok()),
         Err(e) => stop(&e, 1),
     };
     eprintln!(
@@ -198,7 +212,12 @@ mod tests {
         assert_eq!(parse(&[]), None);
     }
 
-    /// The fixes, the real threads and the render thread of a play run never reach this mode.
+    #[test]
+    fn a_blank_value_does_not_turn_the_parallel_walk_on() {
+        assert!(blank(None) && blank(Some(String::new())) && blank(Some(" ".to_owned())));
+        assert!(!blank(Some("off".to_owned())));
+    }
+
     #[test]
     fn a_play_run_s_settings_do_not_change_the_mode() {
         let mut players = Choice::vanilla();
@@ -206,10 +225,18 @@ mod tests {
         players.threads = "real".to_owned();
         players.render_thread = true;
         players.borderless = Some(true);
-        let ours = choice(&players);
+        let ours = choice(&players, |_| None);
         assert_eq!(ours.threads, "stepped");
         assert!(ours.preset == host::fixes::Preset::Vanilla && !ours.render_thread);
         assert_eq!(ours.borderless, Some(true));
         assert!(host::fixes::FIXES.iter().all(|fix| !ours.is_on(fix)));
+        let real = choice(&players, |n| (n == "NV_THREADS").then(|| "real".into()));
+        assert!(real.threads == "real" && real.render_thread);
+        let named = choice(&players, |name| match name {
+            "NV_THREADS" => Some("real".to_owned()),
+            "NV_RENDER_THREAD" => Some("0".to_owned()),
+            _ => None,
+        });
+        assert!(named.threads == "real" && !named.render_thread);
     }
 }

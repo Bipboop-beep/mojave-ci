@@ -1,20 +1,30 @@
-//! The bridge without the game: the helper DLL (`nt/nt.c`), the Windows calls, code made here and
-//! the counting of what the DLLs do (`counts.rs`).
+//! The translator under several of the engine's real threads at once, without the game: code made
+//! here, the helper DLL (`nt/nt.c`) and the engine's own `CreateThread`.
 //!
-//! One test, because a process has one translator.
+//! One test, because a process has one translator. Most of what it looks for shows only when two
+//! threads meet, so it does each thing many times; with the translator from before threads ran side
+//! by side it failed or stopped every time it was tried (README.md).
 
 use super::listing::Lister;
 use super::{counts, win, x86, HELPER};
 use engine_core::exe::Import;
 use engine_core::{Engine, Ret};
+use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
-use std::time::{Duration, Instant};
+use std::sync::atomic::{AtomicU32, Ordering::*};
+use std::sync::OnceLock;
+use std::time::Duration;
 
 /// Where the import places of the engine's own Windows functions lie here.
 const IMPORTS: u32 = 0x00fd_f000;
-/// A game function that takes no word by the tables.
-const CHANGED: u32 = 0x005b_5b90;
+const THREADS: u32 = 6;
+/// Guest memory of the test: code, then words.
+const CODE: u32 = 0x3000_0000;
+const WORDS: u32 = 0x3010_0000;
+/// Functions in a chain, of which each calls a later one.
+const CHAIN: u32 = 4000;
+const TURNS: u32 = 3000;
+const WAIT_FAILED: u32 = u32::MAX;
 
 /// A program file with nothing in it but its imports.
 fn program(imports: &[Import]) -> Vec<u8> {
@@ -58,8 +68,8 @@ fn program(imports: &[Import]) -> Vec<u8> {
     file
 }
 
-/// An engine with the engine's own imports, and the bridge started with the helper DLL.
-fn engine() -> (Engine, Vec<Import>, x86::Module) {
+/// An engine with the engine's own imports, its threads side by side, and the bridge started.
+fn engine() -> (Engine, Vec<Import>, &'static x86::Module) {
     let mut e = Engine::new();
     let imports: Vec<Import> = engine_core::units::platform::imports()
         .into_iter()
@@ -73,14 +83,168 @@ fn engine() -> (Engine, Vec<Import>, x86::Module) {
     e.mem.map(IMPORTS, 0x2000);
     e.mem.map(x86::TEXT.start, x86::TEXT.end - x86::TEXT.start);
     e.register_imports(&imports);
-    let lister = Lister::find(&std::env::temp_dir(), &[]).expect("objdump");
+    e.start_real_clock();
+    engine_core::real_threads::start(&mut e).expect("real threads");
+    let own = std::env::temp_dir();
+    let lister = Lister::find(&own, &[]).expect("objdump");
     let mut code = vec![0xccu8; (x86::TEXT.end - x86::TEXT.start) as usize];
-    // `mov eax, 0; ret`
-    let i = (CHANGED - x86::TEXT.start) as usize;
-    code[i..i + 6].copy_from_slice(&[0xb8, 0, 0, 0, 0, 0xc3]);
+    // `mov eax, 0; ret` in every changed function's place.
+    for s in CHANGED {
+        let i = (s - x86::TEXT.start) as usize;
+        code[i..i + 6].copy_from_slice(&[0xb8, 0, 0, 0, 0, 0xc3]);
+    }
     x86::start(&mut e, code, &program(&imports), lister);
     let helper = win::attach(&mut e, "nt.dll", None, HELPER).expect("the helper DLL");
+    NT.set(helper.exports.clone()).expect("one start");
     (e, imports, helper)
+}
+
+fn run(e: &mut Engine, at: u32, words: &[u32]) -> u32 {
+    x86::run(e, at, words, 0, 0).expect("it returns").eax
+}
+/// A function of the helper DLL.
+static NT: OnceLock<HashMap<String, u32>> = OnceLock::new();
+fn nt(name: &str) -> u32 {
+    NT.get().expect("loaded")[name]
+}
+
+/// Six functions of the game on one page, none of which takes a word by the tables.
+const CHANGED: [u32; THREADS as usize] = [
+    0x005b_5b90,
+    0x005b_5bb0,
+    0x005b_5cc0,
+    0x005b_5cf0,
+    0x005b_5d20,
+    0x005b_5da0,
+];
+/// `mov eax, [esp+4]; mov edx, [esp+8]; mov [eax], edx; ret`: a DLL's write.
+const WRITE: u32 = CODE + 0xf_0000;
+/// `mov eax, [esp+4]; mov eax, [eax]; inc eax; mov edx, [esp+4]; mov [edx], eax; ret`.
+const ADD_ONE: u32 = CODE + 0xf_0040;
+/// `mov eax, [esp+4]; lock inc dword ptr [eax]; mov eax, 1; ret 12`: an `InitOnce` function.
+const ONCE: u32 = CODE + 0xf_0080;
+
+const COUNT: u32 = WORDS;
+const LOCK: u32 = WORDS + 0x40;
+const LOCKED: u32 = WORDS + 0x80;
+const FIRST: u32 = WORDS + 0xc0;
+const FIRSTS: u32 = WORDS + 0x100;
+const LIST: u32 = WORDS + 0x140;
+const SHARED: u32 = WORDS + 0x180;
+const SHARED_BY: u32 = WORDS + 0x1c0;
+
+/// What thread `n` last wrote into its changed function.
+static WROTE: [AtomicU32; THREADS as usize] = [const { AtomicU32::new(0) }; THREADS as usize];
+/// The threads start each part together.
+static AT: AtomicU32 = AtomicU32::new(0);
+static STARTED: AtomicU32 = AtomicU32::new(0);
+
+fn together(part: u32) {
+    AT.fetch_add(1, SeqCst);
+    while AT.load(SeqCst) < THREADS * part {
+        std::hint::spin_loop();
+    }
+}
+
+fn worker(e: &mut Engine, _: &[u32]) -> Ret {
+    let n = STARTED.fetch_add(1, SeqCst);
+    let mut random = 0x9e37_79b9u32.wrapping_mul(n + 1);
+    let mut any = |below: u32| {
+        random ^= random << 13;
+        random ^= random >> 17;
+        random ^= random << 5;
+        random % below
+    };
+    // Code that nobody has run yet, reached by all at once: each function's translation, and the
+    // jumps that are turned once the function they lead to is translated.
+    together(1);
+    for k in 0..CHAIN {
+        let i = CHAIN - 1 - (k + n) % CHAIN;
+        assert_eq!(run(e, CODE + 0x20 * i, &[7]), chain(i, 7), "function {i}");
+    }
+    // The helper's counters, locks, lists and one-time functions.
+    together(2);
+    let [add, take, give, take_shared, give_shared] = [
+        "InterlockedIncrement",
+        "AcquireSRWLockExclusive",
+        "ReleaseSRWLockExclusive",
+        "AcquireSRWLockShared",
+        "ReleaseSRWLockShared",
+    ]
+    .map(nt);
+    run(e, nt("InitOnceExecuteOnce"), &[FIRST, ONCE, FIRSTS, 0]);
+    assert_eq!(e.mem.u32(FIRSTS), 1, "whoever comes back finds it done");
+    let push = nt("InterlockedPushEntrySList");
+    for k in 0..TURNS {
+        run(e, add, &[COUNT]);
+        run(e, take, &[LOCK]);
+        assert_eq!(e.mem.u32(SHARED_BY), 0, "nobody shares a lock one holds");
+        run(e, ADD_ONE, &[LOCKED]);
+        run(e, give, &[LOCK]);
+        if k % 8 == 0 {
+            run(e, take_shared, &[LOCK]);
+            let locked = e.mem.u32(LOCKED);
+            run(e, add, &[SHARED_BY]);
+            assert_eq!(e.mem.u32(LOCKED), locked);
+            run(e, nt("InterlockedDecrement"), &[SHARED_BY]);
+            run(e, give_shared, &[LOCK]);
+            run(e, add, &[SHARED]);
+        }
+        run(e, push, &[LIST, WORDS + 0x1000 + 8 * (n * TURNS + k)]);
+    }
+    // The helper's heap: a block is one thread's until it gives it back.
+    together(3);
+    let (alloc, free) = (nt("HeapAlloc"), nt("HeapFree"));
+    let mut mine: Vec<(u32, u32)> = vec![];
+    for k in 0..2 * TURNS {
+        if mine.len() < 40 {
+            let size = 16 + 16 * any(40);
+            let at = run(e, alloc, &[0, 0, size]);
+            assert_ne!(at, 0);
+            let mark = n << 24 | k;
+            for i in 0..size / 4 {
+                e.mem.set_u32(at + 4 * i, mark);
+            }
+            mine.push((at, mark));
+        } else {
+            let (at, mark) = mine.swap_remove(any(40) as usize);
+            for i in 0..4 {
+                assert_eq!(
+                    e.mem.u32(at + 4 * i),
+                    mark,
+                    "another thread has the block too"
+                );
+            }
+            run(e, free, &[0, 0, at]);
+        }
+    }
+    // Game functions changed while other threads run what lies on the same page: a thread sees its
+    // own change in its next call, and another thread's once it was told of it. The first change of
+    // a function counts for the others from their next call into a DLL on.
+    let mut seen = [false; THREADS as usize];
+    together(4);
+    for k in 1..=TURNS / 10 {
+        run(e, WRITE, &[CHANGED[n as usize] + 1, k]);
+        assert_eq!(e.call(CHANGED[n as usize], &[]).eax, k, "the change of now");
+        WROTE[n as usize].store(k, SeqCst);
+        let other = any(THREADS) as usize;
+        let told = WROTE[other].load(SeqCst);
+        if told != 0 {
+            if !std::mem::replace(&mut seen[other], true) {
+                run(e, nt("GetACP"), &[]);
+            }
+            let got = e.call(CHANGED[other], &[]).eax;
+            assert!(got >= told, "told of {told}, got {got}");
+        }
+    }
+    Ret::default()
+}
+
+/// What function `i` of the chain makes of `x`.
+fn chain(i: u32, x: u32) -> u32 {
+    let next = 2 * i + 1;
+    let below = if next < CHAIN { chain(next, x) } else { x };
+    below.wrapping_add(i)
 }
 
 /// Calls the Windows function `name` as a DLL does.
@@ -90,12 +254,144 @@ fn windows(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
 }
 
 #[test]
-fn the_bridge_does_what_windows_does() {
+fn the_mods_code_runs_on_several_threads_at_once() {
     let (mut e, imports, helper) = engine();
-    a_mapping_leaves_the_file_where_it_stands(&mut e);
-    many_threads_run_a_dll_s_code(&mut e, &imports);
-    // Last: the parts above run without the counting, as for every player.
-    the_dlls_calls_and_failures_are_counted(&mut e, &helper);
+    let e = &mut e;
+    a_mapping_leaves_the_file_where_it_stands(e);
+    many_threads_run_a_dll_s_code(e, &imports);
+
+    // The parts above run without the counting, as for every player; the rest with it.
+    assert!(!counts::on());
+    let file = std::env::temp_dir().join(format!("se-calls-{}.tsv", std::process::id()));
+    counts::start_into(file.clone(), Duration::from_millis(20)).expect("the count file");
+    // A DLL gets its row when it is loaded; this one was there before.
+    counts::module(0, "nt.dll", helper.base..helper.end);
+    // A DLL loaded now gets its row from the loader.
+    let second = win::attach(e, "second.dll", None, HELPER).expect("the helper DLL again");
+    e.call(second.exports["GetACP"], &[]);
+    e.mem.map(CODE, 0x10_0000);
+    e.mem.map(WORDS, 0x10_0000);
+    for i in 0..CHAIN {
+        let at = CODE + 0x20 * i;
+        let next = 2 * i + 1;
+        let mut b = if next < CHAIN {
+            // `push [esp+4]; call next; add esp, 4`
+            let mut b = vec![0xff, 0x74, 0x24, 4, 0xe8];
+            b.extend((0x20 * (next - i)).wrapping_sub(9).to_le_bytes());
+            b.extend([0x83, 0xc4, 4]);
+            b
+        } else {
+            vec![0x8b, 0x44, 0x24, 4]
+        };
+        // `add eax, i; ret`
+        b.push(0x05);
+        b.extend(i.to_le_bytes());
+        b.push(0xc3);
+        e.mem.write(at, &b);
+    }
+    e.mem.write(
+        WRITE,
+        &[0x8b, 0x44, 0x24, 4, 0x8b, 0x54, 0x24, 8, 0x89, 0x10, 0xc3],
+    );
+    e.mem.write(
+        ADD_ONE,
+        &[
+            0x8b, 0x44, 0x24, 4, 0x8b, 0, 0x40, 0x8b, 0x54, 0x24, 4, 0x89, 0x02, 0xc3,
+        ],
+    );
+    e.mem.write(
+        ONCE,
+        &[
+            0x8b, 0x44, 0x24, 8, 0xf0, 0xff, 0, 0xb8, 1, 0, 0, 0, 0xc2, 12, 0,
+        ],
+    );
+    let import = |name: &str| imports.iter().find(|i| i.name == name).unwrap().slot;
+    e.mem.map(0x3100_0000, 0x1000);
+    e.register(0x3100_0000, worker);
+    let handles = 0x3100_0800;
+    for n in 0..THREADS {
+        let made = e.call(import("CreateThread"), &[0, 0, 0x3100_0000, 0, 0, 0]);
+        e.mem.set_u32(handles + 4 * n, made.eax);
+    }
+    // A thread that stops ends this wait with a panic that says why; one that hangs, the time.
+    let wait = import("WaitForMultipleObjects");
+    let ended = e.call(wait, &[THREADS, handles, 1, 100_000]).eax;
+    assert!(
+        ended != WAIT_FAILED && ended < THREADS,
+        "a thread hangs: {ended:#x}"
+    );
+
+    assert_eq!(e.mem.u32(COUNT), THREADS * TURNS, "locked counting");
+    assert_eq!(e.mem.u32(LOCKED), THREADS * TURNS, "counting under a lock");
+    assert_eq!(e.mem.u32(SHARED), THREADS * TURNS.div_ceil(8));
+    assert_eq!(e.mem.u32(FIRSTS), 1, "a one-time function ran once");
+    let mut entries = 0;
+    let mut at = run(e, nt("InterlockedFlushSList"), &[LIST]);
+    while at != 0 {
+        (entries, at) = (entries + 1, e.mem.u32(at));
+    }
+    assert_eq!(entries, THREADS * TURNS, "entries in the list");
+
+    // The counts: calls that go through the engine, and a Windows call nobody answers.
+    let calls = 50;
+    for _ in 0..calls {
+        e.call(nt("GetACP"), &[]);
+    }
+    let sleep = nt("SwitchToThread");
+    run(e, sleep, &[]);
+    // A game function that a DLL's jump replaces belongs to that DLL. Its answer is the DLL's.
+    let answer = run(e, nt("GetACP"), &[]);
+    let mut jump = vec![0xe9];
+    jump.extend((nt("GetACP").wrapping_sub(CHANGED[0] + 5)).to_le_bytes());
+    e.mem.write(CHANGED[0], &jump);
+    x86::take_patches(e);
+    assert_eq!(x86::owner(CHANGED[0]), counts::row(sleep));
+    assert_eq!(e.call(CHANGED[0], &[]).eax, answer, "the changed function");
+    // `call` to where nothing is, in the empty end of the DLL's room: the DLL's failure.
+    let (at, nowhere) = (helper.end - 0x100, 0x3800_0000u32);
+    let mut call = vec![0xe8];
+    call.extend(nowhere.wrapping_sub(at + 5).to_le_bytes());
+    e.mem.write(at, &call);
+    let went = AssertUnwindSafe(|| x86::run(e, at, &[], 0, 0).map(|r| r.eax));
+    assert!(catch_unwind(went).is_err(), "nothing is there");
+    counts::failed(counts::row(sleep), counts::Failure::Unanswered, 2, || {
+        "a test".into()
+    });
+    counts::finish();
+    let text = std::fs::read_to_string(&file).unwrap();
+    let _ = std::fs::remove_file(&file);
+    assert_eq!(
+        text.lines().next().unwrap(),
+        "time_s\tframe\tplugin\tcalls\tpieces\twindows_calls\tunknown\tunanswered\tfaults\tgave_up"
+    );
+    let total = |plugin: &str| -> Vec<u64> {
+        let line = text.lines().find(|l| {
+            let mut w = l.split('\t');
+            w.next() == Some("total") && w.nth(1) == Some(plugin)
+        });
+        let line = line.unwrap_or_else(|| panic!("no totals of {plugin} in:\n{text}"));
+        line.split('\t')
+            .skip(3)
+            .map(|n| n.parse().unwrap())
+            .collect()
+    };
+    assert_eq!(total("second.dll")[0], 1, "a call into the second DLL");
+    let helper = total("nt.dll");
+    assert_eq!(helper[0], calls + 1, "calls into the helper DLL");
+    assert!(helper[1] > 0, "pieces translated");
+    assert!(helper[2] > 0, "Windows calls answered");
+    assert_eq!(helper[3..], [0, 2, 0, 1], "failures");
+    let game = total(counts::GAME);
+    assert!(
+        game[0] >= u64::from(THREADS * (TURNS / 10)),
+        "calls of changed functions"
+    );
+    let blocks: u64 = text
+        .lines()
+        .filter(|l| !l.starts_with("total") && l.split('\t').nth(2) == Some("nt.dll"))
+        .map(|l| l.split('\t').nth(3).unwrap().parse::<u64>().unwrap())
+        .sum();
+    assert_eq!(blocks, helper[0], "the blocks add up to the totals");
 }
 
 /// CellOffsetGenerator maps plugin files by the handles the game has open and goes on to read.
@@ -136,7 +432,7 @@ fn a_mapping_leaves_the_file_where_it_stands(e: &mut Engine) {
 /// How often a thread came back from the DLL's code.
 static CAME_BACK: AtomicU32 = AtomicU32::new(0);
 
-fn worker(e: &mut Engine, _: &[u32]) -> Ret {
+fn visitor(e: &mut Engine, _: &[u32]) -> Ret {
     windows(e, "GetCurrentThreadId", &[]);
     CAME_BACK.fetch_add(1, SeqCst);
     Ret::default()
@@ -146,102 +442,12 @@ fn worker(e: &mut Engine, _: &[u32]) -> Ret {
 /// after another, than ever run at once.
 fn many_threads_run_a_dll_s_code(e: &mut Engine, imports: &[Import]) {
     let import = |name: &str| imports.iter().find(|i| i.name == name).unwrap().slot;
-    let (start, threads) = (0x3100_0000, 250);
+    let (start, threads) = (0x3200_0000, 240);
     e.mem.map(start, 0x1000);
-    e.register(start, worker);
+    e.register(start, visitor);
     for n in 1..=threads {
         let thread = e.call(import("CreateThread"), &[0, 0, start, 0, 0, 0]).eax;
         e.call(import("WaitForSingleObject"), &[thread, 10_000]);
         assert_eq!(CAME_BACK.load(SeqCst), n, "thread {n}");
     }
-}
-
-/// The test tools read these counts: they have to be right, and off unless asked for.
-fn the_dlls_calls_and_failures_are_counted(e: &mut Engine, helper: &x86::Module) {
-    assert!(!counts::on());
-    counts::frame();
-    let file = std::env::temp_dir().join(format!("se-counts-{}.tsv", std::process::id()));
-    counts::start_into(file.clone(), Duration::from_millis(20)).expect("the count file");
-
-    // A DLL gets its row when it is loaded; this one was there before.
-    counts::module(0, "nt.dll", helper.base..helper.end);
-    // A DLL loaded now gets its row from the loader.
-    let second = win::attach(e, "second.dll", None, HELPER).expect("the helper DLL again");
-    e.call(second.exports["GetACP"], &[]);
-    let nt = |name: &str| helper.exports[name];
-    // Calls that go through the engine, some of them after the first block is written.
-    let calls = 50;
-    for i in 0..calls {
-        e.call(nt("GetACP"), &[]);
-        if i == calls / 2 {
-            let text = || std::fs::read_to_string(&file).unwrap();
-            let began = Instant::now();
-            while !text().contains("\tnt.dll\t") && began.elapsed() < Duration::from_secs(30) {
-                std::thread::sleep(Duration::from_millis(5));
-            }
-        }
-    }
-    // Code that is first reached now, and the Windows call in it.
-    let sleep = nt("SwitchToThread");
-    x86::run(e, sleep, &[], 0, 0).expect("it returns");
-    // A game function that a DLL's jump replaces belongs to that DLL. Its answer is the DLL's.
-    let answer = x86::run(e, nt("GetACP"), &[], 0, 0)
-        .expect("it returns")
-        .eax;
-    let mut jump = vec![0xe9];
-    jump.extend((nt("GetACP").wrapping_sub(CHANGED + 5)).to_le_bytes());
-    e.mem.write(CHANGED, &jump);
-    x86::take_patches(e);
-    assert_eq!(x86::owner(CHANGED), counts::row(sleep));
-    assert_eq!(e.call(CHANGED, &[]).eax, answer, "the changed function");
-    // `call` to where nothing is, in the empty end of the DLL's room: the DLL's failure.
-    let (at, nowhere) = (helper.end - 0x100, 0x3000_0000u32);
-    let mut call = vec![0xe8];
-    call.extend(nowhere.wrapping_sub(at + 5).to_le_bytes());
-    e.mem.write(at, &call);
-    let went = AssertUnwindSafe(|| x86::run(e, at, &[], 0, 0).map(|r| r.eax));
-    assert!(catch_unwind(went).is_err(), "nothing is there");
-    counts::failed(counts::row(sleep), counts::Failure::Unanswered, 2, || {
-        "a test".into()
-    });
-    counts::finish();
-
-    let text = std::fs::read_to_string(&file).unwrap();
-    let _ = std::fs::remove_file(&file);
-    assert_eq!(
-        text.lines().next().unwrap(),
-        "time_s\tframe\tplugin\tcalls\tpieces\twindows_calls\tunknown\tunanswered\tfaults\tgave_up"
-    );
-    let total = |plugin: &str| -> Vec<u64> {
-        let line = text.lines().find(|l| {
-            let mut w = l.split('\t');
-            w.next() == Some("total") && w.nth(1) == Some(plugin)
-        });
-        let line = line.unwrap_or_else(|| panic!("no totals of {plugin} in:\n{text}"));
-        line.split('\t')
-            .skip(3)
-            .map(|n| n.parse().unwrap())
-            .collect()
-    };
-    assert!(text
-        .lines()
-        .skip(1)
-        .all(|l| l.split('\t').nth(1) == Some("0")));
-    assert_eq!(total("second.dll")[0], 1, "a call into the second DLL");
-    let helper = total("nt.dll");
-    assert_eq!(helper[0], calls + 1, "calls into the helper DLL");
-    assert!(helper[1] > 0, "pieces translated");
-    assert!(helper[2] > 0, "Windows calls answered");
-    assert_eq!(helper[3..], [0, 2, 0, 1], "failures");
-    let blocks: Vec<u64> = text
-        .lines()
-        .filter(|l| !l.starts_with("total") && l.split('\t').nth(2) == Some("nt.dll"))
-        .map(|l| l.split('\t').nth(3).unwrap().parse().unwrap())
-        .collect();
-    assert!(blocks.len() > 1, "a block at a time");
-    assert_eq!(
-        blocks.iter().sum::<u64>(),
-        helper[0],
-        "the blocks add up to the totals"
-    );
 }

@@ -3,15 +3,27 @@
 //! into. Every other game
 //! function, and every Windows call the engine has, is the engine's own native code.
 //!
-//! Not made for threads that run side by side: what is known is held in one place, changed without
-//! locks.
+//! **Threads.** What this file knows is of three kinds:
+//! - [`Fixed`]: set at the start, or added to and never changed after ([`Module`], [`Stub`]). Read
+//!   without a lock.
+//! - [`State`]: everything that changes, the translator ([`Jit`]) included, behind one lock
+//!   ([`state`]). No lock of the game, a plugin or Windows is taken under it, and nobody holds it
+//!   while their code runs, so it cannot be part of a deadlock. What runs all the time does not
+//!   take it: translated code, calls in both directions once they are known.
+//! - Each thread's own: its x86 stack, thread block and registers, by [`Engine::thread_index`].
+//!
+//! With real threads the engine's Windows functions are called through the game's import places
+//! (`Do::Engine`), where the engine has put the versions for threads side by side.
 use super::counts::{self, Failure, Work};
-use super::jit::{self, jit, Ctx, CTX};
+use super::jit::{self, Ctx, Jit, CTX};
 use super::listing::Lister;
 use engine_core::prelude::*;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::string::String;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering::*};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 pub const TEXT: std::ops::Range<u32> = 0x0040_0000..0x00fd_f000;
 /// Threads in a session: none gets the place of one that ended. The stacks reach to `BIG`, the
@@ -31,7 +43,9 @@ pub type HostFn = fn(&mut Engine, &Call) -> u32;
 #[derive(Clone, Copy)]
 pub enum Do {
     Host(HostFn),
-    Engine(AbiFn, u32),
+    /// One of the engine's Windows functions: itself, the words it reads, and the place of the
+    /// game's import of it (0: the game has none).
+    Engine(AbiFn, u32, u32),
     Zero,
     Missing,
 }
@@ -50,7 +64,7 @@ impl Call {
         e.mem.u32(self.esp + 4 + 4 * i)
     }
 }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Conv {
     pub this: bool,
     pub words: u32,
@@ -69,49 +83,96 @@ pub struct Module {
     pub code: Vec<std::ops::Range<u32>>,
 }
 
-pub struct Cpu {
-    pub seen: Vec<u8>,
+/// What every thread reads without a lock.
+pub struct Fixed {
     original: Vec<u8>,
-    stubs: Vec<Stub>,
-    by_name: HashMap<String, u32>,
     slots: HashMap<u32, (String, (u32, u32))>,
+    imports: HashMap<String, u32>,
+    starts: BTreeSet<u32>,
+    names: HashMap<u32, String>,
+    /// The conventions known at the start, and those earlier runs worked out.
+    rows: HashMap<u32, Conv>,
+    kept: HashMap<(u32, Option<u32>), Conv>,
+    lister: Lister,
+    /// A mark for each byte of game code that may run here.
+    runs: Box<[AtomicU8]>,
+    /// The first [`OnceLock`]s are set, in order, under the lock.
+    stubs: Box<[OnceLock<Stub>]>,
+    modules: Box<[OnceLock<Module>]>,
+    /// For each guest address its newest [`Entry`]'s number, 0 for none.
+    index: *const AtomicU32,
+    entries: *mut Entry,
+}
+// Its two pointers are to memory that is there for good; `entry` says how it is used.
+unsafe impl Sync for Fixed {}
+unsafe impl Send for Fixed {}
+/// What changes, under the lock.
+pub struct State {
+    pub jit: Jit,
+    seen: Vec<u8>,
+    by_name: HashMap<String, u32>,
     tebs: BTreeSet<usize>,
     data_top: u32,
     page_top: u32,
     big_top: u32,
     dll_top: u32,
-    pub modules: Vec<Module>,
+    modules: usize,
     tls: Vec<(u32, Vec<u8>, u32)>,
     convs: HashMap<u32, Conv>,
-    starts: BTreeSet<u32>,
-    pub names: HashMap<u32, String>,
-    floats: HashMap<u32, bool>,
     /// Game functions registered to run as x86, and the ones only x86 code runs as x86.
-    pub routed: BTreeSet<u32>,
+    routed: BTreeSet<u32>,
     inner: BTreeSet<u32>,
-    pub notes: BTreeSet<String>,
-    kept: HashMap<(u32, Option<u32>), Conv>,
-    lister: Lister,
-    base: *mut u8,
-    sites: Vec<Box<Site>>,
-    entries: Vec<Entry>,
+    entries: u32,
 }
-static mut CPU: *mut Cpu = std::ptr::null_mut();
-static mut RUNS: Vec<u8> = Vec::new(); // a mark for each byte of game code that may run here
-pub fn cpu() -> &'static mut Cpu {
-    unsafe { &mut *CPU }
+static FIXED: OnceLock<Fixed> = OnceLock::new();
+static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+/// How many functions are in [`State::routed`]: a thread that has not looked since asks the engine
+/// ([`take_patches`]).
+static ROUTED: AtomicU32 = AtomicU32::new(0);
+fn fixed() -> &'static Fixed {
+    FIXED.get().expect("the DLLs' code runs after the start")
+}
+/// The lock. Never keep it across [`run`] or a call of an engine function.
+fn state() -> MutexGuard<'static, State> {
+    let state = STATE.get().expect("the DLLs' code runs after the start");
+    // A stop while it was held ends the run; until then what is known is whole enough.
+    state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 pub fn started() -> bool {
-    unsafe { !CPU.is_null() }
+    STATE.get().is_some()
 }
-#[allow(static_mut_refs)]
+/// Registers a function with the engine under the lock [`State::take`] registers under. The engine
+/// looks for other threads' functions before it adds its own, and one added in between would be
+/// lost to this thread for good.
+pub fn register(e: &mut Engine, at: u32, f: AbiFn) {
+    let _one_at_a_time = state();
+    e.register(at, f);
+}
+/// For the report of a fault: the guest address whose translation holds offset `at` of the cache.
+pub fn guest_of(at: u32) -> Option<u32> {
+    STATE.get()?.try_lock().ok()?.jit.guest_of(at)
+}
+pub fn modules() -> impl Iterator<Item = &'static Module> {
+    fixed().modules.iter().map_while(OnceLock::get)
+}
+pub fn routed() -> usize {
+    ROUTED.load(Relaxed) as usize
+}
+/// The place of the game's import of this name, 0 for none.
+pub fn import(name: &str) -> u32 {
+    fixed().imports.get(name).copied().unwrap_or(0)
+}
 #[inline(always)]
 fn allowed(a: u32) -> bool {
-    unsafe { RUNS.get((a - TEXT.start) as usize).is_some_and(|m| *m != 0) }
+    fixed()
+        .runs
+        .get((a - TEXT.start) as usize)
+        .is_some_and(|m| m.load(Relaxed) != 0)
 }
 /// Said once each in the log, 400 at most.
 pub fn note(s: String) {
-    let n = &mut cpu().notes;
+    static NOTES: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+    let mut n = NOTES.lock().unwrap_or_else(PoisonError::into_inner);
     if n.len() < 400 && !n.contains(&s) {
         eprintln!("script extender: {s}");
         n.insert(s);
@@ -130,7 +191,7 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
     e.mem.write(STUBS, &vec![0xf4; 0x2_0000]);
     let host = e.mem.atomic_u32(STUBS).expect("mapped") as *const _ as usize - STUBS as usize;
     let base = host as *mut u8;
-    jit::start(base);
+    let jit = jit::start(base);
     unsafe {
         std::ptr::copy_nonoverlapping(code.as_ptr(), base.add(TEXT.start as usize), code.len());
     }
@@ -219,8 +280,9 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
         starts.insert(u32::from_str_radix(&l[..8], 16).unwrap());
     }
     let pops = |n: &str| pop_of(n).unwrap_or(0);
-    let slots = engine_core::exe::imports(exe)
-        .unwrap()
+    let imports = engine_core::exe::imports(exe).unwrap();
+    let by_import = imports.iter().map(|i| (i.name.clone(), i.slot)).collect();
+    let slots = imports
         .into_iter()
         .map(|i| {
             let p = slot_pops(&i.dll, &i.name).unwrap_or_else(|| {
@@ -236,43 +298,51 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
             convs.remove(s);
         }
     }
-    let c = Cpu {
-        seen,
+    let kept = read_kept(&kept_file(&lister));
+    let set = FIXED.set(Fixed {
         original: code,
-        stubs: vec![],
-        by_name: HashMap::new(),
         slots,
+        imports: by_import,
+        starts,
+        names,
+        rows: convs,
+        kept,
+        lister,
+        runs: (0..TEXT.end - TEXT.start)
+            .map(|_| AtomicU8::new(0))
+            .collect(),
+        stubs: (0..(LEAF_BACK - STUBS) / 8)
+            .map(|_| OnceLock::new())
+            .collect(),
+        modules: (0..MODULES).map(|_| OnceLock::new()).collect(),
+        index: jit::zeroed(4usize << 32).cast(),
+        entries: jit::zeroed(ENTRIES as usize * size_of::<Entry>()).cast(),
+    });
+    assert!(set.is_ok(), "one start in a process");
+    let _ = STATE.set(Mutex::new(State {
+        jit,
+        seen,
+        by_name: HashMap::new(),
         tebs: BTreeSet::new(),
         data_top: DATA + 0x1000,
         page_top: PAGES.start,
         big_top: BIG.start,
         dll_top: DLLS.start,
-        modules: vec![],
+        modules: 0,
         tls: vec![],
-        convs,
-        starts,
-        names,
-        floats: HashMap::new(),
+        convs: HashMap::new(),
         routed: BTreeSet::new(),
         inner: BTreeSet::new(),
-        notes: BTreeSet::new(),
-        kept: read_kept(&kept_file(&lister)),
-        lister,
-        base,
-        sites: vec![],
-        entries: vec![Entry::none()],
-    };
-    unsafe {
-        CPU = Box::into_raw(Box::new(c));
-        INDEX = jit::zeroed(4usize << 32).cast();
-    }
+        entries: 1,
+    }));
     for p in TEXT.start >> 12..TEXT.end >> 12 {
         jit::protect(p);
     }
-    let mut b = vec![0xdd, 0x05];
-    b.extend((DATA + 16).to_le_bytes());
-    b.extend([0xff, 0x25]);
-    b.extend((DATA + 24).to_le_bytes());
+    // `fld qword ptr fs:[RAW]`, `jmp dword ptr fs:[RAW + 8]`: see `entry_any`.
+    let mut b = vec![0x64, 0xdd, 0x05];
+    b.extend(RAW.to_le_bytes());
+    b.extend([0x64, 0xff, 0x25]);
+    b.extend((RAW + 8).to_le_bytes());
     e.mem.write(DATA, &b);
     stub("<return>", 0, Do::Zero);
 }
@@ -326,56 +396,72 @@ pub fn pop_of(name: &str) -> Option<u32> {
     .copied()
 }
 pub fn stub(name: &str, pop: u32, what: Do) -> u32 {
-    let c = cpu();
-    if let Some(&at) = c.by_name.get(name) {
+    let mut s = state();
+    if let Some(&at) = s.by_name.get(name) {
         return at;
     }
-    let at = STUBS + 8 * c.stubs.len() as u32;
-    assert!(at < LEAF_BACK);
-    c.stubs.push(Stub {
+    let n = s.by_name.len();
+    let stub = Stub {
         name: name.into(),
         pop,
         what,
-    });
-    c.by_name.insert(name.into(), at);
+    };
+    assert!(n < fixed().stubs.len(), "too many Windows functions");
+    assert!(fixed().stubs[n].set(stub).is_ok());
+    let at = STUBS + 8 * n as u32;
+    s.by_name.insert(name.into(), at);
     at
 }
+fn stub_at(at: u32) -> Option<&'static Stub> {
+    fixed()
+        .stubs
+        .get((at.checked_sub(STUBS)? / 8) as usize)?
+        .get()
+}
 pub fn put(e: &mut Engine, b: &[u8]) -> u32 {
-    let at = cpu().data_top;
-    cpu().data_top += (b.len() as u32 + 7) & !3;
-    assert!(cpu().data_top < DATA + 0x10_0000);
+    let at = {
+        let mut s = state();
+        let at = s.data_top;
+        s.data_top += (b.len() as u32 + 7) & !3;
+        assert!(s.data_top < DATA + 0x10_0000);
+        at
+    };
     e.mem.write(at, b);
     at
 }
 /// New zeroed pages, 0 when there is no room for them (as Windows answers).
 pub fn pages(n: u32) -> u32 {
-    let Some(n) = n.checked_add(0xffff).map(|n| n & !0xffff) else {
-        return 0;
-    };
-    let c = cpu();
-    let mut take = |big: bool| {
-        let (top, end) = if big {
-            (&mut c.big_top, BIG.end)
-        } else {
-            (&mut c.page_top, PAGES.end)
-        };
-        let at = *top;
-        if n > end - at {
+    state().pages(n)
+}
+impl State {
+    fn pages(&mut self, n: u32) -> u32 {
+        let Some(n) = n.checked_add(0xffff).map(|n| n & !0xffff) else {
             return 0;
+        };
+        let mut take = |big: bool| {
+            let (top, end) = if big {
+                (&mut self.big_top, BIG.end)
+            } else {
+                (&mut self.page_top, PAGES.end)
+            };
+            let at = *top;
+            if n > end - at {
+                return 0;
+            }
+            *top += n;
+            at
+        };
+        let big = n >= 0x10_0000;
+        let at = take(big);
+        if at != 0 {
+            return at;
         }
-        *top += n;
+        let at = take(!big);
+        if at == 0 {
+            note(format!("no room for {n:#x} bytes"));
+        }
         at
-    };
-    let big = n >= 0x10_0000;
-    let at = take(big);
-    if at != 0 {
-        return at;
     }
-    let at = take(!big);
-    if at == 0 {
-        note(format!("no room for {n:#x} bytes"));
-    }
-    at
 }
 pub fn text(e: &Engine, at: u32) -> String {
     if at == 0 {
@@ -384,14 +470,10 @@ pub fn text(e: &Engine, at: u32) -> String {
     e.mem.cstr(at).iter().map(|&b| b as char).collect()
 }
 pub fn bytes(at: u32, n: usize) -> &'static [u8] {
-    unsafe { std::slice::from_raw_parts(cpu().base.add(at as usize), n) }
+    unsafe { std::slice::from_raw_parts(jit::base().add(at as usize), n) }
 }
 pub fn is_code(v: u32) -> bool {
-    cpu()
-        .modules
-        .iter()
-        .any(|m| m.code.iter().any(|r| r.contains(&v)))
-        || TEXT.contains(&v)
+    modules().any(|m| m.code.iter().any(|r| r.contains(&v))) || TEXT.contains(&v)
 }
 pub fn guest(e: &Engine, at: u32, n: u32) -> Vec<u8> {
     if TEXT.contains(&at) {
@@ -412,7 +494,7 @@ pub fn load(
     file: Option<&Path>,
     f: &[u8],
     resolve: fn(&mut Engine, &str, &str) -> u32,
-) -> Result<Module, String> {
+) -> Result<&'static Module, String> {
     if !is_pe32(f) {
         return Err("not a 32-bit x86 PE".into());
     }
@@ -421,12 +503,16 @@ pub fn load(
     let pe = r32(0x3c) as usize;
     let opt = pe + 24;
     let (want, size, entry) = (r32(opt + 28), r32(opt + 56), r32(opt + 16));
-    let base = cpu().dll_top;
     let len = (size + 0xffff) & !0xffff;
-    if base + len > DLLS.end {
-        return Err("no room for DLLs".into());
-    }
-    cpu().dll_top += len;
+    let base = {
+        let mut s = state();
+        let base = s.dll_top;
+        if base + len > DLLS.end {
+            return Err("no room for DLLs".into());
+        }
+        s.dll_top += len;
+        base
+    };
     e.mem
         .write(base, &f[..(r32(opt + 60) as usize).min(f.len())]);
     let mut code = vec![];
@@ -516,20 +602,21 @@ pub fn load(
     let t = dir(9).0;
     if t != 0 {
         let w: Vec<u32> = (0..6).map(|i| e.mem.u32(base + t + 4 * i)).collect();
-        let i = 1 + cpu().tls.len() as u32;
+        let mut s = state();
+        let i = 1 + s.tls.len() as u32;
         let b = e.mem.bytes(w[0], w[1] - w[0]);
         e.mem.set_u32(w[2], i);
-        cpu().tls.push((i, b, w[4]));
-        for k in cpu().tebs.clone() {
-            thread_storage(e, k, cpu().tls.len() - 1);
+        s.tls.push((i, b, w[4]));
+        for k in s.tebs.clone() {
+            s.thread_storage(e, k, i as usize - 1);
         }
     }
     for v in held {
-        e.register(v, entry_any);
+        register(e, v, entry_any);
     }
     for v in exports.values() {
         if code.iter().any(|r| r.contains(v)) {
-            e.register(*v, entry_any);
+            register(e, *v, entry_any);
         }
     }
     let m = Module {
@@ -541,9 +628,12 @@ pub fn load(
         exports,
         code,
     };
-    counts::module(cpu().modules.len(), &m.name, m.base..m.end);
-    cpu().modules.push(m.clone());
-    Ok(m)
+    let mut s = state();
+    let n = s.modules;
+    let room = fixed().modules.get(n).ok_or("too many DLLs")?;
+    s.modules += 1;
+    counts::module(n, &m.name, m.base..m.end);
+    Ok(room.get_or_init(|| m))
 }
 /// Whether these bytes start as a 32-bit x86 program or DLL does.
 pub fn is_pe32(f: &[u8]) -> bool {
@@ -557,51 +647,52 @@ pub fn is_pe32(f: &[u8]) -> bool {
         && f.get(pe.saturating_add(24)..pe.saturating_add(26)) == Some(b"\x0b\x01")
         && f.len() >= pe + 0x400
 }
-fn thread_storage(e: &mut Engine, k: usize, i: usize) {
-    let (idx, b, zeros) = cpu().tls[i].clone();
-    let at = pages(b.len() as u32 + zeros + 16);
-    assert!(at != 0, "no room for a plugin's thread storage");
-    e.mem.write(at, &b);
-    e.mem
-        .set_u32(TEBS + 0x2000 * k as u32 + 0x1000 + 4 * idx, at);
-}
-fn teb(e: &mut Engine, k: usize) -> u32 {
-    let at = TEBS + 0x2000 * k as u32;
-    if cpu().tebs.insert(k) {
-        let top = STACKS + 0x4_0000 * (k as u32 + 1);
-        for (o, v) in [
-            (0, u32::MAX),
-            (4, top),
-            (8, top - 0x4_0000),
-            (0x18, at),
-            (0x24, k as u32),
-            (0x2c, at + 0x1000),
-            (0x30, at + 0xe00),
-            (0xe10, at + 0xf00),
-        ] {
-            e.mem.set_u32(at + o, v);
-        }
-        e.mem.set_u32(at + 0xe08, 0x0040_0000);
-        e.mem.set_u32(at + 0xe18, 0x1234);
-        let g = DATA + 0x100 + 8 * (1 + k as u32);
-        e.mem.set_u32(g, at << 16 | 0x1fff);
-        e.mem.set_u32(
-            g + 4,
-            at & 0xff00_0000 | 0x0040_0000 | 0xf300 | at >> 16 & 0xff,
-        );
-        for i in 0..cpu().tls.len() {
-            thread_storage(e, k, i);
-        }
+impl State {
+    fn thread_storage(&mut self, e: &mut Engine, k: usize, i: usize) {
+        let (idx, b, zeros) = self.tls[i].clone();
+        let at = self.pages(b.len() as u32 + zeros + 16);
+        assert!(at != 0, "no room for a plugin's thread storage");
+        e.mem.write(at, &b);
+        e.mem
+            .set_u32(TEBS + 0x2000 * k as u32 + 0x1000 + 4 * idx, at);
     }
-    let (i, t) = (e.mem.u32(0x0126_fd98), e.tls());
-    e.mem.set_u32(at + 0x1000 + 4 * i, t);
-    at
+    /// Thread `k`'s block, made at its first run.
+    fn teb(&mut self, e: &mut Engine, k: usize) -> u32 {
+        let at = TEBS + 0x2000 * k as u32;
+        if self.tebs.insert(k) {
+            let top = STACKS + 0x4_0000 * (k as u32 + 1);
+            for (o, v) in [
+                (0, u32::MAX),
+                (4, top),
+                (8, top - 0x4_0000),
+                (0x18, at),
+                (0x24, k as u32),
+                (0x2c, at + 0x1000),
+                (0x30, at + 0xe00),
+                (0xe10, at + 0xf00),
+            ] {
+                e.mem.set_u32(at + o, v);
+            }
+            e.mem.set_u32(at + 0xe08, 0x0040_0000);
+            e.mem.set_u32(at + 0xe18, 0x1234);
+            let g = DATA + 0x100 + 8 * (1 + k as u32);
+            e.mem.set_u32(g, at << 16 | 0x1fff);
+            e.mem.set_u32(
+                g + 4,
+                at & 0xff00_0000 | 0x0040_0000 | 0xf300 | at >> 16 & 0xff,
+            );
+            for i in 0..self.tls.len() {
+                self.thread_storage(e, k, i);
+            }
+        }
+        let (i, t) = (e.mem.u32(0x0126_fd98), e.tls());
+        e.mem.set_u32(at + 0x1000 + 4 * i, t);
+        at
+    }
 }
 /// The DLLs that lie in a `Plugins` folder.
 pub fn plugins() -> usize {
-    cpu()
-        .modules
-        .iter()
+    modules()
         .filter(|m| {
             m.file.as_ref().is_some_and(|f| {
                 Path::new(f)
@@ -625,7 +716,7 @@ pub fn owner(at: u32) -> u8 {
         bytes(s, (end_of(s) - s) as usize),
         (s - TEXT.start) as usize,
     );
-    let was = &cpu().original[i..i + now.len()];
+    let was = &fixed().original[i..i + now.len()];
     (0..now.len().saturating_sub(4))
         .filter(|&i| matches!(now[i], 0xe8 | 0xe9) && now[i..i + 5] != was[i..i + 5])
         .map(|i| {
@@ -636,7 +727,7 @@ pub fn owner(at: u32) -> u8 {
         .unwrap_or(0)
 }
 pub fn module_at(at: u32) -> Option<&'static Module> {
-    cpu().modules.iter().find(|m| (m.base..m.end).contains(&at))
+    modules().find(|m| (m.base..m.end).contains(&at))
 }
 pub fn place(at: u32) -> String {
     if let Some(m) = module_at(at) {
@@ -646,22 +737,24 @@ pub fn place(at: u32) -> String {
         let s = start_of(at);
         return format!(
             "{at:08x} (in {s:08x} {})",
-            cpu().names.get(&s).map_or("", |n| n)
+            fixed().names.get(&s).map_or("", |n| n)
         );
     }
     if (STUBS..STUBS + 0x2_0000).contains(&at) {
-        return cpu()
-            .stubs
-            .get(((at - STUBS) / 8) as usize)
-            .map_or(String::new(), |s| s.name.clone());
+        return stub_at(at).map_or(String::new(), |s| s.name.clone());
     }
     format!("{at:08x}")
 }
 fn start_of(at: u32) -> u32 {
-    cpu().starts.range(..=at).next_back().copied().unwrap_or(at)
+    fixed()
+        .starts
+        .range(..=at)
+        .next_back()
+        .copied()
+        .unwrap_or(at)
 }
 fn end_of(at: u32) -> u32 {
-    cpu()
+    fixed()
         .starts
         .range(at + 1..)
         .next()
@@ -675,11 +768,12 @@ fn end_of(at: u32) -> u32 {
 fn listing(e: &Engine, from: u32, len: u32) -> Vec<String> {
     let b = if TEXT.contains(&from) {
         let i = (from - TEXT.start) as usize;
-        cpu().original[i..(i + len as usize).min(cpu().original.len())].to_vec()
+        let code = &fixed().original;
+        code[i..(i + len as usize).min(code.len())].to_vec()
     } else {
         e.mem.bytes(from, len.min(0xf000_0000 - from))
     };
-    cpu()
+    fixed()
         .lister
         .list(&b, from)
         .unwrap_or_else(|why| panic!("the code at {} could not be read: {why}", place(from)))
@@ -731,156 +825,158 @@ fn reads(l: &[String], reg: &str, low: &str) -> Option<bool> {
 fn m_len(i: &str, reg: &str) -> usize {
     i.find(reg).unwrap_or(0) + reg.len()
 }
-pub fn conv(e: &Engine, at: u32, given: Option<u32>) -> Conv {
-    if let Some(c) = cpu().convs.get(&at) {
-        return *c;
-    }
-    if let Some(&c) = cpu().kept.get(&(at, given)) {
-        cpu().convs.insert(at, c);
-        return c;
-    }
-    let l = listing(e, at, 0x4000);
-    if let Some(to) = l.first().and_then(|i| i.strip_prefix("jmp 0x")) {
-        let to = u32::from_str_radix(to, 16).unwrap();
-        if !(STUBS..STUBS + 0x2_0000).contains(&to) {
-            let c = conv(e, to, given);
-            cpu().convs.insert(at, c);
+impl State {
+    /// How the function at `at` takes its words; `given`: how many the engine gave it.
+    fn conv(&mut self, e: &Engine, at: u32, given: Option<u32>) -> Conv {
+        let known = self.convs.get(&at).or_else(|| fixed().rows.get(&at));
+        if let Some(&c) = known {
             return c;
         }
+        let c = match fixed().kept.get(&(at, given)) {
+            Some(&c) => c,
+            None => self.conv_new(e, at, given),
+        };
+        self.convs.insert(at, c);
+        c
     }
-    // A hook that ends in a jump through a pointer to what it replaced takes its words the same
-    // way.
-    if !TEXT.contains(&at) {
-        if let Some(j) = l
-            .iter()
-            .position(|i| i.starts_with("ret") || i.starts_with("jmp DWORD PTR ds:0x"))
-        {
-            if let Some(p) = l[j]
-                .strip_prefix("jmp DWORD PTR ds:0x")
+    fn conv_new(&mut self, e: &Engine, at: u32, given: Option<u32>) -> Conv {
+        let l = listing(e, at, 0x4000);
+        if let Some(to) = l.first().and_then(|i| i.strip_prefix("jmp 0x")) {
+            let to = u32::from_str_radix(to, 16).unwrap();
+            if !(STUBS..STUBS + 0x2_0000).contains(&to) {
+                return self.conv(e, to, given);
+            }
+        }
+        // A hook that ends in a jump through a pointer to what it replaced takes its words the same
+        // way.
+        if !TEXT.contains(&at) {
+            if let Some(j) = l
+                .iter()
+                .position(|i| i.starts_with("ret") || i.starts_with("jmp DWORD PTR ds:0x"))
+            {
+                if let Some(p) = l[j]
+                    .strip_prefix("jmp DWORD PTR ds:0x")
+                    .and_then(|x| u32::from_str_radix(x, 16).ok())
+                {
+                    let to = if e.mem.is_mapped(p) { e.mem.u32(p) } else { 0 };
+                    if TEXT.contains(&to)
+                        && l[..j].iter().filter(|i| i.starts_with("push")).count()
+                            == l[..j]
+                                .iter()
+                                .filter(|i| i.starts_with("pop") || i.starts_with("leave"))
+                                .count()
+                    {
+                        return self.conv(e, to, given);
+                    }
+                }
+            }
+        }
+        // A jump straight into one of the exe's imports: the import's own words.
+        if TEXT.contains(&at) {
+            if let Some(s) = l
+                .first()
+                .and_then(|i| i.strip_prefix("jmp DWORD PTR ds:0x"))
                 .and_then(|x| u32::from_str_radix(x, 16).ok())
             {
-                let to = if e.mem.is_mapped(p) { e.mem.u32(p) } else { 0 };
-                if TEXT.contains(&to)
-                    && l[..j].iter().filter(|i| i.starts_with("push")).count()
-                        == l[..j]
-                            .iter()
-                            .filter(|i| i.starts_with("pop") || i.starts_with("leave"))
-                            .count()
-                {
-                    let c = conv(e, to, given);
-                    cpu().convs.insert(at, c);
+                if let Some((_, (pop, words))) = fixed().slots.get(&s).cloned() {
+                    let w = native_words(at).map_or(words, |n| n.0);
+                    let c = Conv {
+                        this: false,
+                        words: w,
+                        pops: pop / 4,
+                        float: Some(false),
+                        edx: false,
+                    };
+                    note(format!(
+                        "import thunk {}: {w} words, {} popped",
+                        place(at),
+                        c.pops
+                    ));
                     return c;
                 }
             }
         }
-    }
-    // A jump straight into one of the exe's imports: the import's own words.
-    if TEXT.contains(&at) {
-        if let Some(s) = l
-            .first()
-            .and_then(|i| i.strip_prefix("jmp DWORD PTR ds:0x"))
-            .and_then(|x| u32::from_str_radix(x, 16).ok())
-        {
-            if let Some((_, (pop, words))) = cpu().slots.get(&s).cloned() {
-                let w = native_words(at).map_or(words, |n| n.0);
-                let c = Conv {
-                    this: false,
-                    words: w,
-                    pops: pop / 4,
-                    float: Some(false),
-                    edx: false,
-                };
-                note(format!(
-                    "import thunk {}: {w} words, {} popped",
-                    place(at),
-                    c.pops
-                ));
-                cpu().convs.insert(at, c);
-                return c;
-            }
-        }
-    }
-    let end = l
-        .iter()
-        .position(|i| i.starts_with("ret"))
-        .unwrap_or(l.len() - 1);
-    let pops = l[end]
-        .strip_prefix("ret 0x")
-        .map_or(0, |n| u32::from_str_radix(n, 16).unwrap_or(0) / 4);
-    let deepest = l[..=end]
-        .iter()
-        .filter_map(|i| {
-            let s = i.split("[ebp+0x").nth(1)?;
-            u32::from_str_radix(s.split(']').next()?, 16).ok()
-        })
-        .filter(|&n| (8..0x80).contains(&n))
-        .max()
-        .map_or(0, |n| (n - 8) / 4 + 1);
-    let this = reads(&l[..=end], "ecx", "cl").unwrap_or_else(|| {
-        // Never touched (a hook that hands it on) or only pushed: the caller's count of words
-        // tells.
-        let kept = l[..=end]
+        let end = l
             .iter()
-            .take_while(|i| !i.starts_with("call"))
-            .any(|i| i == "push ecx");
-        let stack = l[..=end]
+            .position(|i| i.starts_with("ret"))
+            .unwrap_or(l.len() - 1);
+        let pops = l[end]
+            .strip_prefix("ret 0x")
+            .map_or(0, |n| u32::from_str_radix(n, 16).unwrap_or(0) / 4);
+        let deepest = l[..=end]
             .iter()
-            .any(|i| i.contains("[esp+0x") && !(kept && i.contains("[esp+0x4]")));
-        given
-            .or_else(|| native_words(at).map(|n| n.0))
-            .is_some_and(|g| {
-                if pops > 0 {
-                    g == pops + 1
-                } else {
-                    !stack && kept && deepest == 0 && g > 0
-                }
+            .filter_map(|i| {
+                let s = i.split("[ebp+0x").nth(1)?;
+                u32::from_str_radix(s.split(']').next()?, 16).ok()
             })
-    });
-    // The engine's own count settles it where the code pops its words.
-    let this = match native_words(at) {
-        Some((n, _)) if TEXT.contains(&at) && pops > 0 && (n == pops || n == pops + 1) => {
-            n == pops + 1
-        }
-        _ => this,
-    };
-    // A name that says cdecl or stdcall settles it: no `this`.
-    let this = this && !cpu().names.get(&at).is_some_and(|n| n.contains('F'));
-    let edx = this && reads(&l[..=end], "edx", "dl") == Some(true);
-    let words = if pops > 0 {
-        pops
-    } else {
-        native_words(at).map_or(deepest, |n| n.0.saturating_sub(this as u32))
-    };
-    let c = Conv {
-        this,
-        words,
-        pops,
-        float: native_words(at).map(|n| n.1),
-        edx,
-    };
-    cpu().convs.insert(at, c);
-    if TEXT.contains(&at) {
-        use std::io::Write;
-        let _ = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(kept_file(&cpu().lister))
-            .and_then(|mut f| {
-                f.write_all(
-                    format!(
-                        "{at:x} {} {} {} {} {} {}\n",
-                        given.map_or(-1, |g| g as i32),
-                        c.this as u8,
-                        c.words,
-                        c.pops,
-                        c.float.map_or(2, |f| f as u8),
-                        c.edx as u8
+            .filter(|&n| (8..0x80).contains(&n))
+            .max()
+            .map_or(0, |n| (n - 8) / 4 + 1);
+        let this = reads(&l[..=end], "ecx", "cl").unwrap_or_else(|| {
+            // Never touched (a hook that hands it on) or only pushed: the caller's count of words
+            // tells.
+            let kept = l[..=end]
+                .iter()
+                .take_while(|i| !i.starts_with("call"))
+                .any(|i| i == "push ecx");
+            let stack = l[..=end]
+                .iter()
+                .any(|i| i.contains("[esp+0x") && !(kept && i.contains("[esp+0x4]")));
+            given
+                .or_else(|| native_words(at).map(|n| n.0))
+                .is_some_and(|g| {
+                    if pops > 0 {
+                        g == pops + 1
+                    } else {
+                        !stack && kept && deepest == 0 && g > 0
+                    }
+                })
+        });
+        // The engine's own count settles it where the code pops its words.
+        let this = match native_words(at) {
+            Some((n, _)) if TEXT.contains(&at) && pops > 0 && (n == pops || n == pops + 1) => {
+                n == pops + 1
+            }
+            _ => this,
+        };
+        // A name that says cdecl or stdcall settles it: no `this`.
+        let this = this && !fixed().names.get(&at).is_some_and(|n| n.contains('F'));
+        let edx = this && reads(&l[..=end], "edx", "dl") == Some(true);
+        let words = if pops > 0 {
+            pops
+        } else {
+            native_words(at).map_or(deepest, |n| n.0.saturating_sub(this as u32))
+        };
+        let c = Conv {
+            this,
+            words,
+            pops,
+            float: native_words(at).map(|n| n.1),
+            edx,
+        };
+        if TEXT.contains(&at) {
+            use std::io::Write;
+            let _ = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(kept_file(&fixed().lister))
+                .and_then(|mut f| {
+                    f.write_all(
+                        format!(
+                            "{at:x} {} {} {} {} {} {}\n",
+                            given.map_or(-1, |g| g as i32),
+                            c.this as u8,
+                            c.words,
+                            c.pops,
+                            c.float.map_or(2, |f| f as u8),
+                            c.edx as u8
+                        )
+                        .as_bytes(),
                     )
-                    .as_bytes(),
-                )
-            });
+                });
+        }
+        c
     }
-    c
 }
 /// What earlier runs of the same build worked out ([`conv`]): a build with other tables or other
 /// code has a file of its own.
@@ -960,7 +1056,8 @@ fn device_method(at: u32) -> Option<(u32, &'static str)> {
     .copied()
 }
 fn takes_float(back: u32) -> bool {
-    if let Some(&f) = cpu().floats.get(&back) {
+    thread_local!(static KNOWN: RefCell<HashMap<u32, bool>> = RefCell::default());
+    if let Some(f) = KNOWN.with_borrow(|k| k.get(&back).copied()) {
         return f;
     }
     let mut d = iced_x86::Decoder::with_ip(32, bytes(back, 32), back as u64, 0);
@@ -971,142 +1068,152 @@ fn takes_float(back: u32) -> bool {
         }
         break format!("{:?}", i.mnemonic()).starts_with('F');
     };
-    cpu().floats.insert(back, f);
+    KNOWN.with_borrow_mut(|k| k.insert(back, f));
     f
 }
 
 // ---- game functions as x86 ----
-#[allow(static_mut_refs)]
-fn allow(at: u32, end: u32) {
-    unsafe {
-        if RUNS.is_empty() {
-            RUNS.resize((TEXT.end - TEXT.start) as usize, 0);
+impl State {
+    fn allow(&mut self, at: u32, end: u32) {
+        for m in &fixed().runs[(at - TEXT.start) as usize..(end - TEXT.start) as usize] {
+            m.store(1, Relaxed);
         }
-        RUNS[(at - TEXT.start) as usize..(end - TEXT.start) as usize].fill(1);
+        self.jit.forget(at, end);
     }
-    jit().forget(at, end);
+    /// Lets x86 code run the original code of the function that starts at `s`.
+    fn original(&mut self, s: u32) -> u32 {
+        let end = end_of(s);
+        self.inner.insert(s);
+        self.allow(s, end);
+        end
+    }
 }
 /// Lets x86 code run this function's original code.
 pub fn original(s: u32) {
     if !allowed(s) {
-        let end = end_of(s);
-        cpu().inner.insert(s);
-        allow(s, end);
+        state().original(s);
     }
 }
 /// Every game function written into since the last look runs as x86 from now on, for native callers
-/// too.
+/// too. A thread calls this before it goes on into the host, so what it wrote itself, or saw
+/// another thread write, counts from there on.
 #[inline(always)]
 pub fn take_patches(e: &mut Engine) {
-    if jit::DIRTY.load(std::sync::atomic::Ordering::Relaxed) {
+    if jit::news() {
         take_now(e);
+    }
+    if ROUTED.load(Acquire) != KNOWN_ROUTED.get() {
+        catch_up(e);
+    }
+}
+thread_local!(static KNOWN_ROUTED: Cell<u32> = const { Cell::new(0) });
+/// Another thread registered functions with its engine. This thread's engine looks for such at a
+/// Windows call under the engine's lock, so it makes a harmless one.
+#[cold]
+#[inline(never)]
+fn catch_up(e: &mut Engine) {
+    KNOWN_ROUTED.set(ROUTED.load(Acquire));
+    let harmless = import("GetCurrentProcess");
+    if e.real.is_some() && harmless != 0 {
+        e.call(harmless, &[]);
     }
 }
 #[cold]
 #[inline(never)]
 fn take_now(e: &mut Engine) {
-    let pages = jit::written();
-    let mut w = vec![];
-    for p in pages {
-        let a = p << 12;
-        if !TEXT.contains(&a) {
-            continue;
-        }
-        let i = (a - TEXT.start) as usize;
-        let now = bytes(a, 4096);
-        let c = cpu();
-        for k in 0..4096 {
-            if now[k] != c.seen[i + k] {
-                c.seen[i + k] = now[k];
-                w.push(a + k as u32);
-            }
-        }
-        jit::protect(p);
-    }
-    if w.is_empty() {
-        return;
-    }
-    for x in &mut cpu().entries {
-        x.ready = false;
-    }
-    for at in w {
-        let i = (at - TEXT.start) as usize;
-        let s = start_of(at);
-        if cpu().routed.contains(&s) || cpu().seen[i] == cpu().original[i] {
-            continue;
-        }
-        let end = end_of(s);
-        if at < s || at >= end {
-            note(format!("patch at {at:08x}: in no function"));
-            continue;
-        }
-        if !e.is_registered(s) {
-            note(format!(
-                "patch at {at:08x}: {} is not a function of its own in the engine",
-                place(s)
-            ));
-        }
-        cpu().routed.insert(s);
-        allow(s, end);
-        e.register(s, entry_any);
+    let mut s = state();
+    if jit::news() {
+        s.take(e);
+        jit::done();
     }
 }
-/// What is known of a function the engine calls here.
-pub struct Entry {
-    ready: bool,
+impl State {
+    fn take(&mut self, e: &mut Engine) {
+        let mut w = vec![];
+        for p in jit::written() {
+            let a = p << 12;
+            self.jit.forget(a, a + 0x1000);
+            if !TEXT.contains(&a) {
+                continue;
+            }
+            // Held again before it is read: a write after this makes a new note.
+            jit::protect(p);
+            let i = (a - TEXT.start) as usize;
+            for (k, now) in bytes(a, 4096).iter().enumerate() {
+                if *now != self.seen[i + k] {
+                    self.seen[i + k] = *now;
+                    w.push(a + k as u32);
+                }
+            }
+        }
+        if w.is_empty() {
+            return;
+        }
+        PATCHES.fetch_add(1, Release);
+        for at in w {
+            let i = (at - TEXT.start) as usize;
+            let s = start_of(at);
+            if self.routed.contains(&s) || self.seen[i] == fixed().original[i] {
+                continue;
+            }
+            let end = end_of(s);
+            if at < s || at >= end {
+                note(format!("patch at {at:08x}: in no function"));
+                continue;
+            }
+            if !e.is_registered(s) {
+                note(format!(
+                    "patch at {at:08x}: {} is not a function of its own in the engine",
+                    place(s)
+                ));
+            }
+            self.routed.insert(s);
+            self.allow(s, end);
+            e.register(s, entry_any);
+        }
+        ROUTED.store(self.routed.len() as u32, Release);
+    }
+}
+/// What is known of a function the engine calls here, for one count of words. Never changed once
+/// another thread can see it, but for `patches`.
+struct Entry {
+    /// [`PATCHES`] when it was last found right.
+    patches: AtomicU32,
+    /// The number of the entry made before it for the same address, 0 for none.
+    older: u32,
+    words: u32,
+    off: u32,
+    k: Conv,
+    quick: u8,
     leaf: bool,
     fp: bool,
-    quick: u8,
-    off: u32,
     raw: bool,
-    k: Conv,
-    words: u32,
     /// For [`counts`].
     row: u8,
 }
-impl Entry {
-    fn none() -> Entry {
-        Entry {
-            ready: false,
-            leaf: false,
-            fp: false,
-            quick: 0,
-            off: 0,
-            raw: false,
-            k: Conv {
-                this: false,
-                words: 0,
-                pops: 0,
-                float: None,
-                edx: false,
-            },
-            words: u32::MAX,
-            row: 0,
-        }
-    }
-}
-static mut HAVE: [bool; THREADS as usize] = [false; THREADS as usize];
-static mut INDEX: *mut u32 = std::ptr::null_mut();
+/// Goes up whenever game code was written into, which can change what an [`Entry`] says.
+static PATCHES: AtomicU32 = AtomicU32::new(1);
+/// Room for entries; only what is used takes memory.
+const ENTRIES: u32 = 1 << 22;
 #[inline(always)]
-fn entry(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
-    let i = unsafe { *INDEX.add(at as usize) } as usize;
-    let x = &mut cpu().entries[i];
-    if x.ready && x.words == n {
-        return x;
+fn entry(e: &mut Engine, at: u32, n: u32) -> &'static Entry {
+    let f = fixed();
+    let now = PATCHES.load(Acquire);
+    let mut i = unsafe { (*f.index.add(at as usize)).load(Acquire) };
+    while i != 0 {
+        let x = unsafe { &*f.entries.add(i as usize) };
+        if x.words == n && x.patches.load(Relaxed) == now {
+            return x;
+        }
+        i = x.older;
     }
     entry_new(e, at, n)
 }
 #[cold]
 #[inline(never)]
-fn entry_new(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
-    let mut i = unsafe { *INDEX.add(at as usize) } as usize;
-    if i == 0 {
-        i = cpu().entries.len();
-        cpu().entries.push(Entry::none());
-        unsafe {
-            *INDEX.add(at as usize) = i as u32;
-        }
-    }
+fn entry_new(e: &mut Engine, at: u32, n: u32) -> &'static Entry {
+    let mut s = state();
+    let now = PATCHES.load(Acquire);
     let (mut quick, mut off) = (0, 0);
     if TEXT.contains(&at) {
         let b = bytes(at, 28);
@@ -1171,26 +1278,60 @@ fn entry_new(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
     }
     let r = n == 2 && at >= 0x00ec_4000 && TEXT.contains(&at) && raw(at);
     let k = if quick == 0 && !r {
-        conv(e, at, Some(n))
+        s.conv(e, at, Some(n))
     } else {
-        Entry::none().k
+        Conv {
+            this: false,
+            words: 0,
+            pops: 0,
+            float: None,
+            edx: false,
+        }
     };
     let leaf = quick == 0 && !r && jit::is_leaf(at, false);
     let fp = !leaf && quick == 0 && !r && jit::is_leaf(at, true);
-    let row = owner(at);
-    let x = &mut cpu().entries[i];
-    *x = Entry {
-        ready: true,
+    let f = fixed();
+    let index = unsafe { &*f.index.add(at as usize) };
+    let first = index.load(Relaxed);
+    let new = Entry {
+        patches: AtomicU32::new(now),
+        older: first,
+        words: n,
+        off,
+        k,
+        quick,
         leaf: leaf || fp,
         fp,
-        quick,
-        off,
         raw: r,
-        k,
-        words: n,
-        row,
+        row: owner(at),
     };
-    x
+    // Mostly nothing about it has changed.
+    let mut i = first;
+    while i != 0 {
+        let x = unsafe { &*f.entries.add(i as usize) };
+        if x.says() == new.says() {
+            x.patches.store(now, Release);
+            return x;
+        }
+        i = x.older;
+    }
+    assert!(s.entries < ENTRIES, "too many functions");
+    let i = s.entries;
+    s.entries += 1;
+    unsafe { f.entries.add(i as usize).write(new) };
+    index.store(i, Release);
+    unsafe { &*f.entries.add(i as usize) }
+}
+impl Entry {
+    fn says(&self) -> (u32, u32, Conv, [u8; 2], [bool; 3]) {
+        (
+            self.words,
+            self.off,
+            self.k,
+            [self.quick, self.row],
+            [self.leaf, self.fp, self.raw],
+        )
+    }
 }
 /// Not small, but busy: the original asks the device only when a state changes, or calls mostly
 /// what a mod has replaced.
@@ -1219,6 +1360,10 @@ fn own_more(a: u32) -> bool {
 }
 const LEAF_FP_BACK: u32 = STUBS + 0x1_7fe0;
 const LEAF_BACK: u32 = STUBS + 0x1_7ff0; // where a leaf's return goes
+/// In each thread block: the number and the target of the call that `DATA` starts with.
+const RAW: u32 = 0x1f00;
+/// DLLs in one run at most.
+const MODULES: usize = 1024;
 pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
     let at = *e.call_stack.last().expect("called by address");
     take_patches(e);
@@ -1279,11 +1424,8 @@ pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
             e.mem.set_u32(words[0], words[1]);
             if words[1] != 0 {
                 unsafe {
-                    (*cpu()
-                        .base
-                        .add(words[1] as usize + 4)
-                        .cast::<std::sync::atomic::AtomicU32>())
-                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    (*jit::base().add(words[1] as usize + 4).cast::<AtomicU32>())
+                        .fetch_add(1, SeqCst);
                 }
             }
             return Ret {
@@ -1303,17 +1445,11 @@ pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
     }
     // A replaced helper of the C runtime that takes its number in the FPU's register.
     if x.raw {
-        let t = DATA + 0x40;
-        if e.mem.u8(t) != 0xdd {
-            e.mem.write(t, &[0xdd, 5]);
-            e.mem.set_u32(t + 2, DATA + 0x50);
-            e.mem.write(t + 6, &[0xff, 0x25]);
-            e.mem.set_u32(t + 8, DATA + 0x58);
+        let own = TEBS + 0x2000 * slot(e) as u32 + RAW;
+        for (o, v) in [(0, words[0]), (4, words[1]), (8, at)] {
+            e.mem.set_u32(own + o, v);
         }
-        e.mem.set_u32(DATA + 0x50, words[0]);
-        e.mem.set_u32(DATA + 0x54, words[1]);
-        e.mem.set_u32(DATA + 0x58, at);
-        return run(e, t, &[], 0, 0)
+        return run(e, DATA, &[], 0, 0)
             .unwrap_or_else(|why| panic!("x86 code {} stopped: {why}", place(at)));
     }
     let k = x.k;
@@ -1333,7 +1469,7 @@ pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
             let old = (c.esp, c.engine);
             c.engine = e;
             let mut sp = (c.esp - 0x40) & !0xf;
-            let b = cpu().base;
+            let b = jit::base();
             for &a in rest.iter().rev() {
                 sp -= 4;
                 unsafe {
@@ -1369,13 +1505,12 @@ pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
 
 fn ctx(k: usize) -> *mut Ctx {
     unsafe {
-        cpu()
-            .base
+        jit::base()
             .add((TEBS + 0x2000 * k as u32 + CTX) as usize)
             .cast()
     }
 }
-/// The running thread's number, which is the place of its stack and its block.
+/// The number of this game thread, by which it has its stack and its block here.
 fn slot(e: &Engine) -> usize {
     let k = e.thread_index();
     assert!((k as u32) < THREADS, "a stack for thread {k}");
@@ -1385,10 +1520,12 @@ fn slot(e: &Engine) -> usize {
 pub fn run(e: &mut Engine, at: u32, args: &[u32], ecx: u32, edx: u32) -> Result<Ret, String> {
     jit::own_gs();
     let k = slot(e);
-    let fs = if unsafe { HAVE[k] } {
+    // Only thread `k` asks for `k`.
+    static HAVE: [AtomicBool; THREADS as usize] = [const { AtomicBool::new(false) }; _];
+    let fs = if HAVE[k].load(Relaxed) {
         let at = TEBS + 0x2000 * k as u32;
         let t = e.tls();
-        let b = cpu().base;
+        let b = jit::base();
         unsafe {
             b.add((at + 0x1000 + 4 * b.add(0x0126_fd98).cast::<u32>().read()) as usize)
                 .cast::<u32>()
@@ -1396,14 +1533,12 @@ pub fn run(e: &mut Engine, at: u32, args: &[u32], ecx: u32, edx: u32) -> Result<
         }
         at
     } else {
-        unsafe {
-            HAVE[k] = true;
-        }
-        teb(e, k)
+        HAVE[k].store(true, Relaxed);
+        state().teb(e, k)
     };
     let x = unsafe { &mut *ctx(k) };
     if x.cache == 0 {
-        x.cache = jit().cache_at();
+        x.cache = jit::cache_at();
         x.esp = STACKS + 0x4_0000 * (k as u32 + 1) - 0x100;
         x.k = k as u32;
     }
@@ -1413,7 +1548,7 @@ pub fn run(e: &mut Engine, at: u32, args: &[u32], ecx: u32, edx: u32) -> Result<
     }
     let seh = e.mem.u32(fs);
     let mut sp = (old_sp - 0x40) & !0xf;
-    let b = cpu().base;
+    let b = jit::base();
     for &a in args.iter().rev() {
         sp -= 4;
         unsafe {
@@ -1457,7 +1592,8 @@ pub fn run(e: &mut Engine, at: u32, args: &[u32], ecx: u32, edx: u32) -> Result<
     take_patches(e);
     Ok(r)
 }
-/// What stands at a guest address that x86 code calls and the host answers.
+/// What stands at a guest address that x86 code calls and the host answers. Never changed, and
+/// never given back: a crossing in the cache points at it.
 pub struct Site {
     at: u32,
     what: What,
@@ -1477,8 +1613,8 @@ fn threw(x: &mut Ctx, b: Box<dyn std::any::Any + Send>) -> u32 {
 
 /// x86 code called something of the host's. 0: go on at `eip`, 1: with a number on the FPU's stack,
 /// 2: something was thrown.
-pub unsafe extern "sysv64" fn cross(x: *mut Ctx, s: *mut Site) -> u32 {
-    let (x, s) = unsafe { (&mut *x, &mut *s) };
+pub unsafe extern "sysv64" fn cross(x: *mut Ctx, s: *const Site) -> u32 {
+    let (x, s) = unsafe { (&mut *x, &*s) };
     let e = unsafe { &mut *x.engine };
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cross_in(e, x, s))) {
         Ok(f) => f as u32,
@@ -1486,7 +1622,7 @@ pub unsafe extern "sysv64" fn cross(x: *mut Ctx, s: *mut Site) -> u32 {
     }
 }
 #[inline(always)]
-fn cross_in(e: &mut Engine, x: &mut Ctx, s: &mut Site) -> bool {
+fn cross_in(e: &mut Engine, x: &mut Ctx, s: &Site) -> bool {
     take_patches(e);
     if let What::Stub(i) = s.what {
         cross_stub(e, x, s, i);
@@ -1509,7 +1645,9 @@ fn counted_call(e: &Engine, back: u32, t: &Stub) {
 fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
     let esp = x.esp;
     let back = e.mem.u32(esp);
-    let t = &cpu().stubs[i as usize];
+    let t = fixed().stubs[i as usize]
+        .get()
+        .expect("a crossing for a stub");
     let (what, pop) = (t.what, t.pop);
     if counts::on() {
         counted_call(e, back, t);
@@ -1522,9 +1660,9 @@ fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
                 ..Ret::default()
             }
         }
-        Do::Engine(f, words) => {
+        Do::Engine(f, words, import) => {
             let w: Vec<u32> = (0..words).map(|i| e.mem.u32(esp + 4 + 4 * i)).collect();
-            f(e, &w)
+            engine_function(e, f, import, &w)
         }
         Do::Zero => {
             note(format!("Windows call answered with 0: {}", t.name));
@@ -1544,6 +1682,18 @@ fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
     x.edx = ret.edx;
     x.eip = back;
 }
+/// Calls one of the engine's Windows functions. With real threads the engine keeps the right one
+/// for the game's import at its place: with a lock around it, or made for threads side by side.
+pub fn engine_function(e: &mut Engine, f: AbiFn, import: u32, words: &[u32]) -> Ret {
+    if e.real.is_none() {
+        return f(e, words);
+    }
+    if import != 0 {
+        return e.call(import, words);
+    }
+    let _guard = engine_core::real_threads::kernel_guard(e);
+    f(e, words)
+}
 /// The thread's id, for [`jit::Jit::known_thread`].
 #[cold]
 fn know(x: &mut Ctx, v: u32) {
@@ -1559,9 +1709,9 @@ fn know(x: &mut Ctx, v: u32) {
 /// One of the engine's functions, by far the most frequent: the words read straight from the stack
 /// and nothing cleared first.
 #[inline(always)]
-fn cross_engine(e: &mut Engine, x: &mut Ctx, s: &mut Site) -> bool {
+fn cross_engine(e: &mut Engine, x: &mut Ctx, s: &Site) -> bool {
     let (esp, eip) = (x.esp, s.at);
-    let sp = unsafe { cpu().base.add(esp as usize).cast::<u32>() };
+    let sp = unsafe { jit::base().add(esp as usize).cast::<u32>() };
     let back = unsafe { sp.read_unaligned() };
     let (this, words, pop, float) = match s.what {
         What::Engine(k, more) => (k.this as usize, k.words + more, k.pops * 4, k.float),
@@ -1604,7 +1754,7 @@ pub unsafe extern "sysv64" fn miss(x: *mut Ctx) -> u32 {
     let e = unsafe { &mut *x.engine };
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         take_patches(e);
-        settle(e, x.eip, x);
+        state().settle(e, x.eip, x);
     })) {
         Ok(()) => 0,
         Err(b) => {
@@ -1623,139 +1773,135 @@ pub unsafe extern "sysv64" fn miss(x: *mut Ctx) -> u32 {
     }
 }
 fn site(at: u32, what: What, known: bool) -> u64 {
-    let s = Box::new(Site { at, what, known });
-    let p = &*s as *const Site as u64;
-    cpu().sites.push(s);
-    p
-}
-fn cross_at(at: u32, what: What) {
-    let s = site(at, what, false);
-    jit().crossing(at, s);
+    Box::leak(Box::new(Site { at, what, known })) as *const Site as u64
 }
 fn range_of(eip: u32) -> std::ops::Range<u32> {
     let s = start_of(eip);
     s..end_of(s)
 }
-fn translate(e: &Engine, at: u32, within: std::ops::Range<u32>) {
-    let left_out = jit().translate(at, within);
-    if counts::on() {
-        let row = owner(at);
-        counts::add(e.thread_index(), row, Work::Pieces, 1);
-        counts::failed(row, Failure::Unknown, left_out.len() as u64, || {
-            format!("at {}: {:02x?}", place(left_out[0]), bytes(left_out[0], 8))
-        });
+impl State {
+    fn cross_at(&mut self, at: u32, what: What) {
+        self.jit.crossing(at, site(at, what, false));
     }
-}
-fn settle(e: &mut Engine, eip: u32, x: &Ctx) {
-    let j = jit();
-    if j.at(eip) != 0 {
-        return;
-    }
-    let c = cpu();
-    let back = if x.esp > 0x1000 && e.mem.is_mapped(x.esp) {
-        e.mem.u32(x.esp)
-    } else {
-        0
-    };
-    if eip == LEAF_BACK || eip == LEAF_FP_BACK {
-        return j.leaf_leaving(eip, eip == LEAF_FP_BACK);
-    }
-    if (STUBS..STUBS + 0x2_0000).contains(&eip) {
-        let i = (eip - STUBS) / 8;
-        if i == 0 {
-            j.leaving(eip);
-        } else if c.stubs.get(i as usize).is_some_and(|s| s.name == "hTid") {
-            j.known_thread(eip, site(eip, What::Stub(i), true));
-        } else {
-            cross_at(eip, What::Stub(i));
+    fn translate(&mut self, e: &Engine, at: u32, within: std::ops::Range<u32>) {
+        let left_out = self.jit.translate(at, within);
+        if counts::on() {
+            let row = owner(at);
+            counts::add(e.thread_index(), row, Work::Pieces, 1);
+            counts::failed(row, Failure::Unknown, left_out.len() as u64, || {
+                format!("at {}: {:02x?}", place(left_out[0]), bytes(left_out[0], 8))
+            });
         }
-        return;
     }
-    if TEXT.contains(&eip) {
-        if allowed(eip) {
-            return translate(e, eip, range_of(eip));
+    /// Puts a translation or a crossing at `eip`, unless another thread has done so by now.
+    fn settle(&mut self, e: &mut Engine, eip: u32, x: &Ctx) {
+        if self.jit.at(eip) != 0 {
+            return;
         }
-        let s = start_of(eip);
-        let k = if eip == s && e.is_registered(eip) {
-            Some(conv(e, eip, None))
+        let back = if x.esp > 0x1000 && e.mem.is_mapped(x.esp) {
+            e.mem.u32(x.esp)
         } else {
-            None
+            0
         };
-        match k {
-            // A small function that calls nothing: its original runs here, without a crossing.
-            Some(_) if !raw(eip) && (jit::is_leaf(eip, true) || own_more(eip)) => {
-                let end = end_of(s);
-                c.inner.insert(s);
-                allow(s, end);
-                translate(e, eip, s..end);
+        if eip == LEAF_BACK || eip == LEAF_FP_BACK {
+            return self.jit.leaf_leaving(eip, eip == LEAF_FP_BACK);
+        }
+        if (STUBS..STUBS + 0x2_0000).contains(&eip) {
+            let i = (eip - STUBS) / 8;
+            if i == 0 {
+                self.jit.leaving(eip);
+            } else if stub_at(eip).is_some_and(|s| s.name == "hTid") {
+                self.jit.known_thread(eip, site(eip, What::Stub(i), true));
+            } else {
+                self.cross_at(eip, What::Stub(i));
             }
-            Some(k) if !k.edx && !raw(eip) => {
-                let more = if c.names.get(&eip).is_some_and(|n| n.contains('E')) {
-                    12
-                } else {
-                    0
-                };
-                cross_at(eip, What::Engine(k, more));
+            return;
+        }
+        if TEXT.contains(&eip) {
+            if allowed(eip) {
+                return self.translate(e, eip, range_of(eip));
             }
-            // Not a function the engine has (a jump into the middle of one, a register convention):
-            // the original code runs.
-            _ => {
-                let end = end_of(s);
-                if eip >= end || c.inner.contains(&s) {
-                    panic!("no code at {} from {}", place(eip), place(back));
+            let s = start_of(eip);
+            let k = if eip == s && e.is_registered(eip) {
+                Some(self.conv(e, eip, None))
+            } else {
+                None
+            };
+            match k {
+                // A small function that calls nothing: its original runs here, without a crossing.
+                Some(_) if !raw(eip) && (jit::is_leaf(eip, true) || own_more(eip)) => {
+                    let end = self.original(s);
+                    self.translate(e, eip, s..end);
                 }
-                note(format!(
-                    "original code of {} runs for {}",
-                    place(eip),
-                    place(back)
-                ));
-                c.inner.insert(s);
-                allow(s, end);
-                translate(e, eip, s..end);
+                Some(k) if !k.edx && !raw(eip) => {
+                    let more = if fixed().names.get(&eip).is_some_and(|n| n.contains('E')) {
+                        12
+                    } else {
+                        0
+                    };
+                    self.cross_at(eip, What::Engine(k, more));
+                }
+                // Not a function the engine has (a jump into the middle of one, a register
+                // convention): the original code runs.
+                _ => {
+                    let end = end_of(s);
+                    if eip >= end || self.inner.contains(&s) {
+                        panic!("no code at {} from {}", place(eip), place(back));
+                    }
+                    note(format!(
+                        "original code of {} runs for {}",
+                        place(eip),
+                        place(back)
+                    ));
+                    self.original(s);
+                    self.translate(e, eip, s..end);
+                }
             }
+            return;
         }
-        return;
-    }
-    if let Some((name, (pop, words))) = c.slots.get(&eip).cloned() {
-        if !e.is_registered(eip) {
-            panic!("the exe's import {name}: not in the engine");
+        if let Some((name, (pop, words))) = fixed().slots.get(&eip).cloned() {
+            if !e.is_registered(eip) {
+                panic!("the exe's import {name}: not in the engine");
+            }
+            if name == "GetCurrentThreadId" {
+                return self
+                    .jit
+                    .known_thread(eip, site(eip, What::Slot(pop, words), true));
+            }
+            return self.cross_at(eip, What::Slot(pop, words));
         }
-        if name == "GetCurrentThreadId" {
-            return j.known_thread(eip, site(eip, What::Slot(pop, words), true));
+        if eip >= 0x7e00_0000 && e.is_registered(eip) {
+            let Some((n, _)) = device_method(eip) else {
+                panic!(
+                    "call of the engine's device function {eip:08x} from {}",
+                    place(back)
+                )
+            };
+            return self.cross_at(eip, What::Device(n));
         }
-        return cross_at(eip, What::Slot(pop, words));
+        if let Some(m) = module_at(eip) {
+            return self.translate(e, eip, m.base..m.end);
+        }
+        if e.mem.is_mapped(eip) && bytes(eip, 4) != [0; 4] {
+            return self.translate(e, eip, eip.saturating_sub(0x1000)..eip + 0x1000);
+        }
+        panic!(
+            "jump to {} (ecx {:x} eax {:x} esi {:x}), stack: {}",
+            place(eip),
+            x.ecx,
+            x.eax,
+            x.esi,
+            (0..200)
+                .map(|i| x.esp + 4 * i)
+                .filter(|&a| e.mem.is_mapped(a))
+                .map(|a| e.mem.u32(a))
+                .filter(|&v| is_code(v))
+                .take(10)
+                .map(place)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
     }
-    if eip >= 0x7e00_0000 && e.is_registered(eip) {
-        let Some((n, _)) = device_method(eip) else {
-            panic!(
-                "call of the engine's device function {eip:08x} from {}",
-                place(back)
-            )
-        };
-        return cross_at(eip, What::Device(n));
-    }
-    if let Some(m) = module_at(eip) {
-        return translate(e, eip, m.base..m.end);
-    }
-    if e.mem.is_mapped(eip) && bytes(eip, 4) != [0; 4] {
-        return translate(e, eip, eip.saturating_sub(0x1000)..eip + 0x1000);
-    }
-    panic!(
-        "jump to {} (ecx {:x} eax {:x} esi {:x}), stack: {}",
-        place(eip),
-        x.ecx,
-        x.eax,
-        x.esi,
-        (0..200)
-            .map(|i| x.esp + 4 * i)
-            .filter(|&a| e.mem.is_mapped(a))
-            .map(|a| e.mem.u32(a))
-            .filter(|&v| is_code(v))
-            .take(10)
-            .map(place)
-            .collect::<Vec<_>>()
-            .join(", ")
-    );
 }
 /// Runtime helpers that take the FPU's registers or EAX: their original code runs.
 fn raw(at: u32) -> bool {

@@ -167,7 +167,7 @@ What it needs:
 
 What to expect:
 - The game's threads run one at a time in this mode, so it is slower than normal play. Running
-  them side by side with a script extender is not safe yet, and this mode does not allow it.
+  them side by side is an experiment for testers: it can freeze the game or break a mod.
 - MCI's own fixes are off in this mode, whatever your settings say.
 - Tried so far by its developers only, on one laptop, with xNVSE 6.4.8 and the mods of the
   Viva New Vegas base list: 31 of that list's 32 plugin DLLs load. With them the game was
@@ -177,9 +177,9 @@ What to expect:
 - DepthResolve.dll ends the game: it needs a function of the graphics driver that MCI does
   not have. Leave it out: take it out of the game's Data/NVSE/Plugins and of "my mods", and
   do not install its mod with --install-mods.
-- Speed was measured only with an earlier version of this mode, in one place, without sound
-  and with a clock made for tests: a frame took 1.11 times as long with the 31 DLLs as
-  without mods, both with the threads one at a time. Against normal play it was not measured.
+- This mode is slow. On a laptop with integrated graphics, standing in Goodsprings, a frame took
+  about 84 ms with the 31 DLLs (12 frames a second), and about 39 ms in one run without mods
+  and without MCI's fixes.
 - A start can stop with "would block forever" in the log. Then start again. The developers
   saw such a stop three times. This build has a change against its likely cause; whether that
   is enough is not known yet.

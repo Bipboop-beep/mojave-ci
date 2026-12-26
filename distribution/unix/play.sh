@@ -749,7 +749,7 @@ fi
 start=$program
 if [ "$opt_se" = 1 ]; then
     start=$se_program
-    say "EXPERIMENTAL: the script extender mode. It loads your own script extender and its plugins, and runs the game's threads one at a time (slower). Expect stops; please report them."
+    say "EXPERIMENTAL: the script extender mode. It loads your own script extender and its plugins. Expect stops; please report them."
     # Before this mode's first start in a profile, the profile's saves as they are, once: a save
     # made with script extender mods replaces that profile's quicksave and autosaves. The copy
     # keeps the saves' dates and holds the files themselves where a save is a link. Without

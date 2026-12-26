@@ -5,9 +5,19 @@
 //! address, r11 the code cache; r8 r10 r14 are free. The host's own stack stays in rsp, so a call
 //! of the engine is a call.
 //!
-//! Not made for threads that run side by side: one table, one cache, changed without locks.
 //! Every guest address has a word in one table: where its translation starts in the cache, 0 for
 //! none.
+//!
+//! **Threads.** All threads share the cache and the table and read them without a lock. [`Jit`] is
+//! changed under the lock of `x86.rs` (`State`) only, by these rules:
+//! - Code is written to a part of the cache no thread has been sent to, then its table word is set.
+//!   Code that is dropped stays as it is: a thread may still be in it.
+//! - A jump out of a translation is turned while threads may run it, so its four bytes lie on a
+//!   four-byte boundary and are written at once ([`Jit::link`]).
+//! - The pages code was translated from are only readable. A write to one is noted by the fault
+//!   handler, which takes no lock ([`wrote`]), and every thread looks for notes before it goes on
+//!   into the host ([`news`]).
+//! - Everything else (registers, FPU, stacks, [`Ctx`]) is the thread's own, in its thread block.
 use super::counts::{self, Failure};
 use engine_core::prelude::*;
 use iced_x86::{
@@ -16,6 +26,7 @@ use iced_x86::{
 };
 use std::collections::{BTreeMap, HashMap};
 use std::string::String;
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicU8, Ordering::*};
 
 const CACHE: usize = 0x1000_0000; // 256 MB of code, then the table: 4 bytes for each guest address
 pub const CTX: u32 = 0x1c00; // the context, in the thread block's page
@@ -238,8 +249,8 @@ pub struct Unit {
 }
 pub struct Jit {
     cache: *mut u8,
-    table: *mut u32,
-    pub base: *mut u8,
+    table: *const AtomicU32,
+    base: *mut u8,
     top: usize,
     units: Vec<Unit>,
     pages: HashMap<u32, Vec<u32>>,
@@ -247,18 +258,46 @@ pub struct Jit {
     links: HashMap<u32, Vec<u32>>,
     ways: HashMap<u32, u32>,
 }
-static mut JIT: *mut Jit = std::ptr::null_mut();
-pub fn jit() -> &'static mut Jit {
-    unsafe { &mut *JIT }
+// Its pointers are to memory every thread may use, by the rules above.
+unsafe impl Send for Jit {}
+/// The host address of guest 0 and of the cache, set once at the start.
+static mut BASE: *mut u8 = std::ptr::null_mut();
+static mut CACHE_AT: *mut u8 = std::ptr::null_mut();
+#[inline(always)]
+pub fn base() -> *mut u8 {
+    unsafe { BASE }
 }
-// 1: write-protected because its code was translated, 2: written since
-static mut PROT: [u8; 1 << 20] = [0; 1 << 20];
-static mut WROTE: [u32; 65536] = [0; 65536];
-static WN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-static mut TIMES: [u8; 1 << 20] = [0; 1 << 20];
-pub static DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn cache_at() -> u64 {
+    unsafe { CACHE_AT as u64 }
+}
+/// What is known of a guest page. A page that was ever [`HELD`] may fault late: a thread wrote to
+/// it while another made it writable.
+const NEVER: u8 = 0;
+/// Only readable, because its code was translated.
+const HELD: u8 = 1;
+/// Written since, and noted.
+const WRITTEN: u8 = 2;
+/// The note was taken, and the page is writable.
+const OPEN: u8 = 3;
+const PAGES: usize = 1 << 20;
+static PROT: [AtomicU8; PAGES] = [const { AtomicU8::new(NEVER) }; PAGES];
+/// How often a page was written while held.
+static TIMES: [AtomicU8; PAGES] = [const { AtomicU8::new(0) }; PAGES];
+/// The notes: a bit for each page, and a bit for each word of those bits.
+static NOTED: [AtomicU64; PAGES / 64] = [const { AtomicU64::new(0) }; PAGES / 64];
+static NOTED_WORDS: [AtomicU64; PAGES / 4096] = [const { AtomicU64::new(0) }; PAGES / 4096];
+/// 1: there are notes; 2: a thread is at work on some it took; and 4 for each thread that is making
+/// one ([`wrote`]).
+static NEWS: AtomicU32 = AtomicU32::new(0);
+/// Whether translated code was written to and what follows from it is not done yet, here or on
+/// another thread.
+#[inline(always)]
+pub fn news() -> bool {
+    NEWS.load(Acquire) != 0
+}
 
-pub fn start(base: *mut u8) {
+/// Starts the translator over the guest memory at `base`. Once in a process.
+pub fn start(base: *mut u8) -> Jit {
     unsafe {
         let n = CACHE + (4usize << 32);
         let cache = mmap(std::ptr::null_mut(), n, 7, 0x4022, -1, 0);
@@ -268,18 +307,8 @@ pub fn start(base: *mut u8) {
         b.extend((se_miss as *const () as u64).to_le_bytes());
         b.extend([0x41, 0xff, 0xe2]);
         std::ptr::copy_nonoverlapping(b.as_ptr(), cache, b.len());
-        let table = cache.add(CACHE).cast::<u32>();
-        JIT = Box::into_raw(Box::new(Jit {
-            cache,
-            table,
-            base,
-            top: 64,
-            units: vec![],
-            pages: HashMap::new(),
-            starts: BTreeMap::new(),
-            links: HashMap::new(),
-            ways: HashMap::new(),
-        }));
+        let table = cache.add(CACHE).cast::<AtomicU32>();
+        (BASE, CACHE_AT) = (base, cache);
         madvise(cache, CACHE + (0x1000_0000usize << 2), 14); // large pages
         mprotect(base, 0x40_0000, 0);
         let a = Action {
@@ -294,6 +323,17 @@ pub fn start(base: *mut u8) {
                 "no handler for signal {sig}"
             );
         }
+        Jit {
+            cache,
+            table,
+            base,
+            top: 64,
+            units: vec![],
+            pages: HashMap::new(),
+            starts: BTreeMap::new(),
+            links: HashMap::new(),
+            ways: HashMap::new(),
+        }
     }
 }
 /// Segment, bus, instruction, arithmetic and trap faults, and what was there for each before.
@@ -307,18 +347,17 @@ pub fn zeroed(n: usize) -> *mut u8 {
 /// Runs code that calls nothing ([`is_leaf`]), without a context of its own.
 #[inline(always)]
 pub fn leaf(teb: u32, at: u32, esp: u32, ecx: u32, edx: u32) -> u64 {
-    let b = jit().base;
+    let b = base();
     unsafe { se_leaf(b.add(teb as usize), b, at, esp, ecx, edx) }
 }
 #[inline(always)]
 pub fn leaf_fp(teb: u32, at: u32, esp: u32, ecx: u32, edx: u32) -> u64 {
-    let b = jit().base;
+    let b = base();
     unsafe { se_leaf_fp(b.add(teb as usize), b, at, esp, ecx, edx) }
 }
 /// Code that calls nothing, touches no FS and no FPU, and comes back within 200 instructions, jumps
 /// to elsewhere included.
 pub fn is_leaf(at: u32, fpu: bool) -> bool {
-    let j = jit();
     let mut todo = vec![at];
     let mut seen = std::collections::BTreeSet::new();
     while let Some(mut a) = todo.pop() {
@@ -331,7 +370,7 @@ pub fn is_leaf(at: u32, fpu: bool) -> bool {
             }
             let i = Decoder::with_ip(
                 32,
-                unsafe { std::slice::from_raw_parts(j.byte(a), 15) },
+                unsafe { std::slice::from_raw_parts(base().add(a as usize), 15) },
                 a as u64,
                 0,
             )
@@ -364,29 +403,35 @@ pub fn is_leaf(at: u32, fpu: bool) -> bool {
 /// Runs the guest from its context until it returns; true: something was thrown on the way.
 #[inline(always)]
 pub fn enter(teb: u32) -> bool {
-    let j = jit();
-    unsafe { se_enter(j.base.add(teb as usize), j.base) != 0 }
+    unsafe { se_enter(base().add(teb as usize), base()) != 0 }
 }
 
 // ---- writes to translated code ----
-/// A write to a page that is only readable because its code was translated: it may be written now.
-pub fn wrote(addr: usize) -> bool {
-    let j = jit();
-    let g = addr.wrapping_sub(j.base as usize);
+/// A write to a page that is, or just was, only readable because its code was translated: the page
+/// may be written now, and that is noted. Runs in a signal handler, so it takes no lock.
+fn wrote(addr: usize) -> bool {
+    let g = addr.wrapping_sub(base() as usize);
     if g >= 1 << 32 {
         return false;
     }
     let p = g >> 12;
-    unsafe {
-        if PROT[p] != 1 {
-            return false;
-        }
-        PROT[p] = 2;
-        let n = WN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        WROTE[n % 65536] = p as u32;
-        mprotect(j.base.add(p << 12), 4096, 3);
+    if PROT[p].load(SeqCst) == NEVER {
+        return false;
     }
-    DIRTY.store(true, std::sync::atomic::Ordering::Relaxed);
+    // Writable first, noted after: the page may be held again in between by a thread that took an
+    // earlier note, and then this note makes it look once more. A third thread that can write now
+    // without a fault sees that a note is on its way.
+    NEWS.fetch_add(4, SeqCst);
+    if unsafe { mprotect(base().add(p << 12), 4096, 3) } != 0 {
+        // The same write would fault for ever: this ends with the report.
+        NEWS.fetch_sub(4, SeqCst);
+        return false;
+    }
+    PROT[p].store(WRITTEN, SeqCst);
+    NOTED[p / 64].fetch_or(1 << (p % 64), SeqCst);
+    NOTED_WORDS[p / 4096].fetch_or(1 << (p / 64 % 64), SeqCst);
+    NEWS.fetch_or(1, SeqCst);
+    NEWS.fetch_sub(4, SeqCst);
     true
 }
 unsafe extern "C" fn fault(sig: i32, info: *mut u8, uc: *mut u8) {
@@ -407,18 +452,15 @@ unsafe fn ended(sig: i32, addr: usize, uc: *mut u8) {
     unsafe {
         alarm(10);
     }
-    let j = jit();
-    let g = addr.wrapping_sub(j.base as usize);
+    let g = addr.wrapping_sub(base() as usize);
     // Everything else ends the run with what can be said about it. r8..r15 rdi rsi rbp rbx rdx rax
     // rcx rsp rip
     let r: [u64; 17] = unsafe { std::ptr::read(uc.add(40).cast()) };
     let ip = r[16];
-    let c = ip.wrapping_sub(j.cache as u64);
+    let c = ip.wrapping_sub(cache_at());
     let place = if c < CACHE as u64 {
-        j.guest_of(c as u32)
-            .map_or("in the cache, unknown".into(), |a| {
-                crate::bridge::x86::place(a)
-            })
+        crate::bridge::x86::guest_of(c as u32)
+            .map_or("in the cache, unknown".into(), crate::bridge::x86::place)
     } else {
         format!("host {ip:x}")
     };
@@ -441,7 +483,7 @@ unsafe fn ended(sig: i32, addr: usize, uc: *mut u8) {
     }
     eprintln!("script extender: signal {sig} at {place}, address {g:x}: eax {:x} ecx {:x} edx {:x} ebx {:x} esp {:x} ebp {:x} esi {:x} edi {:x} r14 {:x}", r[13], r[14], r[12], r[11], r[5], r[10], r[9], r[8], r[6]);
     if c < CACHE as u64 {
-        let w = |a: u64| unsafe { *(j.base.add((a & 0xffff_ffff) as usize) as *const u32) };
+        let w = |a: u64| unsafe { *(base().add((a & 0xffff_ffff) as usize) as *const u32) };
         let st: Vec<String> = (0..400)
             .map(|i| w(r[5] + 4 * i))
             .filter(|&v| crate::bridge::x86::is_code(v))
@@ -449,7 +491,7 @@ unsafe fn ended(sig: i32, addr: usize, uc: *mut u8) {
             .map(crate::bridge::x86::place)
             .collect();
         eprintln!("  stack: {}", st.join(", "));
-        let at = j.guest_of(c as u32).unwrap_or(0);
+        let at = crate::bridge::x86::guest_of(c as u32).unwrap_or(0);
         counts::failed(crate::bridge::x86::owner(at), Failure::Fault, 1, || {
             format!("signal {sig} at {place}")
         });
@@ -487,39 +529,56 @@ unsafe fn hand_back(sig: i32) {
         );
     }
 }
-/// Pages written since the last look; their translations are gone.
+/// Takes the notes, under the lock: the pages written since, whose translations are to go. Until
+/// [`done`], [`news`] keeps every other thread from going on as if there were none.
 pub fn written() -> Vec<u32> {
-    if !DIRTY.swap(false, std::sync::atomic::Ordering::Relaxed) {
-        return vec![];
+    while NEWS.load(SeqCst) >= 4 {
+        std::thread::yield_now();
     }
-    let n = WN.swap(0, std::sync::atomic::Ordering::Relaxed);
-    assert!(n <= 65536);
-    let mut v: Vec<u32> = (0..n).map(|i| unsafe { WROTE[i] }).collect();
-    v.sort();
-    v.dedup();
-    for &p in &v {
-        unsafe {
-            PROT[p as usize] = 0;
-            TIMES[p as usize] = TIMES[p as usize].saturating_add(1);
+    NEWS.fetch_or(2, SeqCst);
+    NEWS.fetch_and(!1, SeqCst);
+    let mut v = vec![];
+    for (i, words) in NOTED_WORDS.iter().enumerate() {
+        let mut words = words.swap(0, SeqCst);
+        while words != 0 {
+            let w = i * 64 + words.trailing_zeros() as usize;
+            words &= words - 1;
+            let mut pages = NOTED[w].swap(0, SeqCst);
+            while pages != 0 {
+                v.push((w * 64) as u32 + pages.trailing_zeros());
+                pages &= pages - 1;
+            }
         }
     }
     for &p in &v {
-        jit().forget(p << 12, (p + 1) << 12);
+        let p = p as usize;
+        PROT[p].store(OPEN, SeqCst);
+        TIMES[p].store(TIMES[p].load(Relaxed).saturating_add(1), Relaxed);
     }
     v
 }
-/// Only readable from now on, so that a write to it is noticed. A page of data beside code that was
-/// written forty times stays writable.
-pub fn protect(p: u32) {
-    unsafe {
-        if PROT[p as usize] == 0 && (TIMES[p as usize] < 40 || crate::bridge::x86::is_code(p << 12))
-        {
-            PROT[p as usize] = 1;
-            mprotect(jit().base.add((p as usize) << 12), 4096, 1);
-        }
+/// What follows from the notes taken is done.
+pub fn done() {
+    NEWS.fetch_and(!2, SeqCst);
+}
+/// Only readable from now on, so that a write to it is noted. True if it was writable until now:
+/// what was read from it before may have changed. A page of data beside code that was written forty
+/// times stays writable. Under the lock.
+pub fn protect(p: u32) -> bool {
+    let i = p as usize;
+    let free = matches!(PROT[i].load(SeqCst), NEVER | OPEN);
+    if !free || TIMES[i].load(Relaxed) >= 40 && !crate::bridge::x86::is_code(p << 12) {
+        return false;
     }
+    PROT[i].store(HELD, SeqCst);
+    unsafe {
+        mprotect(base().add(i << 12), 4096, 1);
+    }
+    true
 }
 
+/// The room for a jump out of a translation and what puts its address on a four-byte boundary.
+const WAY: usize = 8;
 const G: R = R::R14D;
 /// The GS base of each thread that runs translated code is guest 0, so an address with an index
 /// needs no `lea` before it.
@@ -529,7 +588,7 @@ pub fn own_gs() {
     if !MINE.get() {
         MINE.set(true);
         assert!(
-            unsafe { syscall(158, 0x1001i64, jit().base as usize) } == 0,
+            unsafe { syscall(158, 0x1001i64, base() as usize) } == 0,
             "no GS base"
         );
     }
@@ -580,18 +639,15 @@ impl Out {
     }
 }
 impl Jit {
-    pub fn cache_at(&self) -> u64 {
-        self.cache as u64
-    }
     fn byte(&self, a: u32) -> *const u8 {
         unsafe { self.base.add(a as usize) }
     }
     pub fn at(&self, a: u32) -> u32 {
-        unsafe { *self.table.add(a as usize) }
+        unsafe { (*self.table.add(a as usize)).load(Relaxed) }
     }
     pub fn set(&mut self, a: u32, v: u32) {
         unsafe {
-            *self.table.add(a as usize) = v;
+            (*self.table.add(a as usize)).store(v, Release);
         }
         if let Some(l) = self.links.get(&a) {
             for at in l.clone() {
@@ -600,7 +656,7 @@ impl Jit {
         }
     }
     /// The jump at `at` in the cache goes to what stands for guest address `t` now: its
-    /// translation, or the way through the table.
+    /// translation, or the way through the table. Other threads may be running it.
     fn link(&mut self, at: u32, t: u32) {
         let mut to = self.at(t);
         if to == 0 {
@@ -621,13 +677,12 @@ impl Jit {
             };
         }
         unsafe {
-            self.cache
-                .add(at as usize + 1)
-                .cast::<i32>()
-                .write_unaligned(to as i32 - (at as i32 + 5));
+            let word = self.cache.add(at as usize + 1).cast::<AtomicU32>();
+            debug_assert!(word.is_aligned());
+            (*word).store(to.wrapping_sub(at + 5), Release);
         }
     }
-    fn guest_of(&self, c: u32) -> Option<u32> {
+    pub fn guest_of(&self, c: u32) -> Option<u32> {
         let (_, &u) = self.starts.range(..=c).next_back()?;
         let u = &self.units[u as usize];
         if c >= u.at + u.len {
@@ -778,40 +833,59 @@ impl Jit {
         self.set(a, at);
     }
 
-    /// Translates the code reached from `start` without leaving `within`. Returns where it left an
-    /// instruction out; reaching one of them ends the run.
+    /// Translates the code reached from `start` without leaving `within`. Answers where it had to
+    /// leave an instruction out: a thread that comes there ends the run.
     pub fn translate(&mut self, start: u32, within: std::ops::Range<u32>) -> Vec<u32> {
-        let mut todo = vec![start];
-        let mut got: BTreeMap<u32, I> = BTreeMap::new();
-        let mut entries = vec![start];
-        while let Some(mut a) = todo.pop() {
-            while !got.contains_key(&a) && within.contains(&a) && got.len() < 6000 {
-                let b = unsafe { std::slice::from_raw_parts(self.byte(a), 15) };
-                let mut d = Decoder::with_ip(32, b, a as u64, 0);
-                let i = d.decode();
-                got.insert(a, i);
-                if i.is_invalid() {
-                    break;
-                }
-                let next = i.next_ip32();
-                match i.flow_control() {
-                    FlowControl::Next => {}
-                    FlowControl::ConditionalBranch => {
-                        todo.push(i.near_branch_target() as u32);
-                    }
-                    FlowControl::UnconditionalBranch => {
-                        let t = i.near_branch_target() as u32;
-                        if t.abs_diff(a) < 0x8000 {
-                            todo.push(t);
-                        }
+        let mut got: BTreeMap<u32, I>;
+        let mut entries: Vec<u32>;
+        let mut pages: Vec<u32>;
+        // What is read counts only if its pages were held already: another thread may be writing.
+        loop {
+            let mut todo = vec![start];
+            got = BTreeMap::new();
+            entries = vec![start];
+            while let Some(mut a) = todo.pop() {
+                while !got.contains_key(&a) && within.contains(&a) && got.len() < 6000 {
+                    let b = unsafe { std::slice::from_raw_parts(self.byte(a), 15) };
+                    let mut d = Decoder::with_ip(32, b, a as u64, 0);
+                    let i = d.decode();
+                    got.insert(a, i);
+                    if i.is_invalid() {
                         break;
                     }
-                    FlowControl::Call | FlowControl::IndirectCall => {
-                        entries.push(next);
+                    let next = i.next_ip32();
+                    match i.flow_control() {
+                        FlowControl::Next => {}
+                        FlowControl::ConditionalBranch => {
+                            todo.push(i.near_branch_target() as u32);
+                        }
+                        FlowControl::UnconditionalBranch => {
+                            let t = i.near_branch_target() as u32;
+                            if t.abs_diff(a) < 0x8000 {
+                                todo.push(t);
+                            }
+                            break;
+                        }
+                        FlowControl::Call | FlowControl::IndirectCall => {
+                            entries.push(next);
+                        }
+                        _ => break,
                     }
-                    _ => break,
+                    a = next;
                 }
-                a = next;
+            }
+            pages = got
+                .iter()
+                .flat_map(|(a, i)| [a >> 12, (a + i.len().max(1) as u32 - 1) >> 12])
+                .collect();
+            pages.sort();
+            pages.dedup();
+            let mut held = true;
+            for &p in &pages {
+                held &= !protect(p);
+            }
+            if held {
+                break;
             }
         }
         // Overlapping decodings: keep them all, each falls through by address below.
@@ -828,12 +902,12 @@ impl Jit {
             first.push((*a, o.v.len()));
             let mark = o.v.len();
             if !self.one(&mut o, i, &got) {
-                o.v.truncate(mark);
-                o.links.retain(|l| l.0 < mark);
-                o.put(I::with(Code::Ud2));
                 if counts::on() {
                     left_out.push(*a);
                 }
+                o.v.truncate(mark);
+                o.links.retain(|l| l.0 < mark);
+                o.put(I::with(Code::Ud2));
             }
             let flows = matches!(
                 i.flow_control(),
@@ -854,7 +928,7 @@ impl Jit {
         }
         let (at, off, len) = self.code(&o.v);
         for &(k, t) in &o.links {
-            let here = at + off[k];
+            let here = self.lay(at + off[k]);
             self.links.entry(t).or_default().push(here);
             self.link(here, t);
         }
@@ -874,15 +948,8 @@ impl Jit {
             let l = list.last().unwrap();
             l.0 + l.1.len().max(1) as u32
         });
-        let mut ps: Vec<u32> = list
-            .iter()
-            .flat_map(|(a, i)| [a >> 12, (a + i.len().max(1) as u32 - 1) >> 12])
-            .collect();
-        ps.sort();
-        ps.dedup();
-        for p in ps {
+        for p in pages {
             self.pages.entry(p).or_default().push(u);
-            protect(p);
         }
         self.starts.insert(at, u);
         self.units.push(Unit {
@@ -898,7 +965,19 @@ impl Jit {
     /// To a guest address outside the unit: a jump that [`Jit::link`] turns.
     fn leave(&self, o: &mut Out, t: u32) {
         o.links.push((o.v.len(), t));
-        o.put(I::with_declare_byte(&[0xe9, 0, 0, 0, 0]).unwrap());
+        o.put(I::with_declare_byte(&[0xcc; WAY]).unwrap());
+    }
+    /// Lays the jump of [`Jit::leave`] into its room at `at` so that its address lies on a
+    /// four-byte boundary, and answers where the jump is. No thread runs it yet.
+    fn lay(&mut self, at: u32) -> u32 {
+        let front = (3 - at % 4) as usize;
+        let nops: &[u8] = [&[][..], &[0x90], &[0x66, 0x90], &[0x0f, 0x1f, 0x00]][front];
+        unsafe {
+            let to = self.cache.add(at as usize);
+            std::ptr::copy_nonoverlapping(nops.as_ptr(), to, front);
+            to.add(front).write(0xe9);
+        }
+        at + front as u32
     }
     fn go(&self, o: &mut Out) {
         two!(

@@ -35,7 +35,7 @@ pub struct Found {
 impl Found {
     /// Looks for all of it for the game whose Data folder is `data`.
     pub fn look(data: &Path) -> Result<Found, String> {
-        refuse_side_by_side(|name| std::env::var(name).ok())?;
+        refuse_more_threads(|name| std::env::var(name).ok())?;
         let exe_file = host::game_exe(data);
         let exe = std::fs::read(&exe_file).map_err(|w| format!("{}: {w}", exe_file.display()))?;
         if !is_gog(&exe) {
@@ -75,16 +75,20 @@ impl Found {
     }
 }
 
-/// The mods' code is not safe in two threads at once yet, so what would run the game's threads
-/// or its drawing side by side is refused, not ignored.
-fn refuse_side_by_side(env: impl Fn(&str) -> Option<String>) -> Result<(), String> {
-    if env("NV_THREADS").is_some_and(|v| v.contains("real")) {
-        return Err("the experimental script extender mode runs the game's threads one at a time: start it without NV_THREADS=real".to_owned());
+/// Mods change the game's functions for the threads the game has. What would call them on others
+/// is refused, not ignored. So is a request for real threads this mode does not know: it would run
+/// one at a time and not say so.
+fn refuse_more_threads(env: impl Fn(&str) -> Option<String>) -> Result<(), String> {
+    if let Some(v) = env("NV_THREADS").filter(|v| v.to_lowercase().contains("real") && v != "real")
+    {
+        return Err(format!(
+            "the experimental script extender mode knows NV_THREADS=real only, not NV_THREADS={v}"
+        ));
     }
-    for name in ["NV_PAR_RENDER", "NV_PAR_TASKS"] {
+    for name in ["NV_PAR_RENDER", "NV_PAR_TASKS", "NV_PAR_BONES"] {
         if env(name).is_some_and(|v| !matches!(v.trim(), "" | "0" | "off")) {
             return Err(format!(
-                "the experimental script extender mode runs the game's threads one at a time: start it without {name}"
+                "the experimental script extender mode runs the game on its own threads only: start it without {name}"
             ));
         }
     }
@@ -175,17 +179,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn threads_side_by_side_are_refused() {
+    fn threads_the_game_does_not_have_are_refused() {
         let with = |name: &'static str, value: &'static str| {
-            refuse_side_by_side(move |n| (n == name).then(|| value.to_owned()))
+            refuse_more_threads(move |n| (n == name).then(|| value.to_owned()))
         };
-        assert!(with("NV_THREADS", "real").is_err());
-        assert!(with("NV_THREADS", "real,notimeout").is_err());
         assert!(with("NV_PAR_RENDER", "1").is_err());
+        assert!(with("NV_PAR_BONES", "on").is_err());
+        assert!(with("NV_PAR_BONES", "check").is_err());
+        assert!(with("NV_THREADS", "real").is_ok());
         assert!(with("NV_THREADS", "stepped").is_ok());
+        assert!(with("NV_THREADS", "real,notimeout").is_err());
+        assert!(with("NV_THREADS", " real").is_err());
+        assert!(with("NV_THREADS", "REAL").is_err());
         assert!(with("NV_PAR_TASKS", "0").is_ok());
         assert!(with("NV_PAR_RENDER", "off").is_ok());
-        assert!(refuse_side_by_side(|_| None).is_ok());
+        assert!(refuse_more_threads(|_| None).is_ok());
     }
 
     #[test]

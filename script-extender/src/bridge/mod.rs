@@ -2,8 +2,9 @@
 //! runtime they need run as x86 code over the engine's game memory (`x86.rs`), translated to
 //! 64-bit code when it is first reached (`jit.rs`); `win.rs` answers their Windows calls.
 //!
-//! `x86.rs`, `jit.rs` and `win.rs` come from the prototype that was measured (README.md) and are
-//! kept close to it; a translator that is safe for threads side by side is to replace them.
+//! `x86.rs`, `jit.rs` and `win.rs` come from the prototype that was measured (README.md). The
+//! game's threads run side by side in them: `x86.rs` and `jit.rs` say what the threads share and
+//! by which rules.
 
 /// One of the crate's tables (`src/tables`) without its comment lines (`build.rs`).
 macro_rules! table {
@@ -48,12 +49,15 @@ fn code(exe: &[u8]) -> Result<Vec<u8>, String> {
 /// Loads xNVSE into the engine, which loads its plugins itself: called where xNVSE's own loader
 /// puts it, when the game's globals exist and its `main` has not run.
 pub fn load(e: &mut Engine, found: &Found) -> Result<(), String> {
-    counts::start()?;
     let code = code(&found.exe)?;
+    counts::start()?;
     let nvse = std::fs::read(&found.nvse).map_err(|w| format!("{}: {w}", found.nvse.display()))?;
     win::set_runtime(found.runtime.clone());
-    for (_, at, f) in waits::WAITS {
-        e.register(at, f);
+    // With real threads the engine's own waits are the system's.
+    if e.real.is_none() {
+        for (_, at, f) in waits::WAITS {
+            e.register(at, f);
+        }
     }
     let loaded = catch_unwind(AssertUnwindSafe(|| {
         x86::start(e, code, &found.exe, found.lister.clone());
@@ -65,12 +69,12 @@ pub fn load(e: &mut Engine, found: &Found) -> Result<(), String> {
     }))
     .unwrap_or_else(|_| Err("it stopped while it was loaded (the reason is above)".to_owned()));
     loaded.map_err(|w: String| format!("the script extender could not be started: {w}"))?;
-    e.register(SHUTDOWN, end_of_game);
+    x86::register(e, SHUTDOWN, end_of_game);
     host::test_session::set_extender_plugins(x86::plugins());
     eprintln!(
         "script extender: xNVSE and {} plugins are loaded; {} game functions are changed by them",
         x86::plugins(),
-        x86::cpu().routed.len()
+        x86::routed()
     );
     Ok(())
 }

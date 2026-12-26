@@ -1,10 +1,12 @@
-//! The main thread's waits without an end. The engine's thread host stops the game when it finds
-//! that no other thread can go on. It asks the clock after its last look at the sleeping threads,
-//! and with the real clock one of them may have become due in between: the game then stopped with
-//! "would block forever" although that thread was about to run. The mods' threads sleep often and
-//! for a millisecond only: it was seen in some starts. So the main thread waits here in
-//! parts and looks again; only a wait that gets nowhere for [`LIMIT`] is left to the engine, which
-//! says what was waited for and stops.
+//! The main thread's waits without an end while the game's threads run one at a time
+//! (`NV_THREADS=stepped`). With real threads they are the system's, and nothing here is used.
+//!
+//! The engine's thread host stops the game when it finds that no other thread can go on. It asks
+//! the clock after its last look at the sleeping threads, and with the real clock one of them may
+//! have become due in between: the game then stopped with "would block forever" although that
+//! thread was about to run. The mods' threads sleep often and for a millisecond only: it was seen
+//! in some starts. So the main thread waits here in parts and looks again; only a wait that gets
+//! nowhere for [`LIMIT`] is left to the engine, which says what was waited for and stops.
 
 use super::win::engine_functions;
 use engine_core::prelude::*;
