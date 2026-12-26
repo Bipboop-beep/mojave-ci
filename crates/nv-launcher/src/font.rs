@@ -277,6 +277,39 @@ fn byte_of(c: char) -> u8 {
 mod tests {
     use super::*;
 
+    #[test]
+    fn tab_tilde_and_del_have_fixed_rows_and_metrics() {
+        let glyphs = PixelGlyphs::new();
+        assert_eq!(*glyphs.glyph('\t'), [0; 9]);
+        assert_eq!(*glyphs.glyph('~'), [0, 0, 8, 21, 2, 0, 0, 0, 0]);
+        assert_eq!(*glyphs.glyph('\x7f'), [31, 17, 17, 17, 17, 17, 31, 0, 0]);
+        let font = Font::pixel();
+        assert_eq!(font.advance('x'), 18.0);
+        assert_eq!(font.line_height(), 30);
+        let mut image = Canvas::new(90, 30);
+        assert_eq!(font.draw(&mut image, 0, 0, "gjpqy", [1.0; 4]), 5);
+        for (col, rows) in [
+            [0, 0, 15, 17, 17, 17, 15, 1, 14],
+            [2, 0, 6, 2, 2, 2, 2, 18, 12],
+            [0, 0, 30, 17, 17, 17, 30, 16, 16],
+            [0, 0, 15, 17, 17, 17, 15, 1, 1],
+            [0, 0, 17, 17, 17, 17, 15, 1, 14],
+        ]
+        .iter()
+        .enumerate()
+        {
+            for (row, bits) in rows.iter().enumerate() {
+                for x in 0..5 {
+                    let at = (row * 3 * 90 + col * 18 + x * 3) * 4;
+                    assert_eq!(
+                        image.pixels[at],
+                        if bits & (1 << (4 - x)) != 0 { 255 } else { 0 }
+                    );
+                }
+            }
+        }
+    }
+
     /// The letters with tails draw them below the line (rows 7 and 8); the others keep the
     /// port's glyph as it is, with those two rows empty.
     #[test]
