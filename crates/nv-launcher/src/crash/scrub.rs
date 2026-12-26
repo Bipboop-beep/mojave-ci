@@ -1206,6 +1206,32 @@ fn addresses(text: &[char], in_path: &[bool], _: Option<char>) -> Vec<Unit> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn ipv4_octets_and_joined_suffixes_preserve_path_flags() {
+        let raw = |s: &str| ipv4_from(&s.chars().collect::<Vec<_>>(), 0);
+        assert_eq!(raw("1.2.3.255!"), Some(9));
+        for text in ["1.2.3.256", "1.2.3.255.1", "1.2.3.255_"] {
+            assert_eq!(raw(text), None);
+        }
+        let text: Vec<_> = "[1.2.3.255]".chars().collect();
+        let mut flags = vec![false; text.len()];
+        flags[0] = true;
+        assert_eq!(
+            addresses(&text, &flags, None),
+            [
+                Unit::Char('[', true),
+                Unit::Mark("<ip>"),
+                Unit::Char(']', false)
+            ]
+        );
+        let text = "1.2.3.255 1.2.3.256 1.2.3.255.1 1.2.3.255_ build = 1.2.3.255";
+        let scrubber = crate::crash::scrub::Scrubber::new(&crate::crash::scrub::Known::default());
+        assert_eq!(
+            scrubber.text(text),
+            "<ip> 1.2.3.256 1.2.3.255.1 1.2.3.255_ build = 1.2.3.255"
+        );
+    }
+
     /// A made-up player: home `D:\Profiles\Jo Tester` (Windows) or `/home/jtest`, user names
     /// `jtest` and `Jo Tester`, computer `JT-DESK`, the game in `E:\Steam\steamapps\common\Fallout
     /// New Vegas`, MCI in `F:\Games\mojave-ci`.
