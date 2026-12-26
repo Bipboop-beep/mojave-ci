@@ -590,10 +590,10 @@ mod n057_tests {
         assert_eq!(calls_to(&e, MENU_INSTANT_FADE_OUT), vec![vec![menu]]);
     }
 
-    fn values(e: &mut Engine) {
-        e.register(TILE_GET_FLOAT, |_, a| Ret {
+    fn values(e: &mut Engine, current: f64) {
+        e.register_double(TILE_GET_FLOAT, move |_, a| Ret {
             st0: match a[1] {
-                0xfc4 => 4.0,
+                0xfc4 => current,
                 0x1004 => 10.0,
                 0x1007 => 5.0,
                 _ => 3.0,
@@ -613,7 +613,7 @@ mod n057_tests {
     #[test]
     fn do_click_steps_and_answers() {
         let mut e = engine();
-        values(&mut e);
+        values(&mut e, 4.0);
         e.set_global(MINUS_ONE_FLOAT, -1.0f32);
         let menu = menu(&mut e);
         e.call_log = Some(vec![]);
@@ -647,23 +647,32 @@ mod n057_tests {
     #[test]
     fn gamepad_steps_by_the_traits() {
         let mut e = engine();
-        values(&mut e);
         let menu = menu(&mut e);
+        // 007abf80 uses trait 1008 for 13/14 and 1007 for 15/16. Each move
+        // writes the bounded value and then clears trait ff0.
+        for (button, current, expected) in [
+            (13u32, 4.0, 1.0f32),
+            (13, 2.0, 0.0),
+            (14, 4.0, 7.0),
+            (15, 4.0, 0.0),
+            (16, 4.0, 9.0),
+            (14, 9.0, 10.0),
+            (16, 9.0, 10.0),
+        ] {
+            values(&mut e, current);
+            e.call_log = Some(vec![]);
+            assert!(e.call(0x007a_bf80, &args![menu, button, 0u32]).bool());
+            assert_eq!(
+                calls_to(&e, TILE_SET_FLOAT),
+                vec![
+                    vec![0x2000, 0x1006, expected.to_bits(), 1],
+                    vec![0x2000, 0xff0, 0, 1],
+                ]
+            );
+        }
         e.call_log = Some(vec![]);
-        assert!(e.call(0x007a_bf80, &args![menu, 14u32, 0u32]).bool());
-        assert!(e.call(0x007a_bf80, &args![menu, 15u32, 0u32]).bool());
         assert!(!e.call(0x007a_bf80, &args![menu, 12u32, 0u32]).bool());
-        let set: Vec<_> = calls_to(&e, TILE_SET_FLOAT)
-            .into_iter()
-            .filter(|c| c[1] == 0x1006)
-            .collect();
-        assert_eq!(
-            set,
-            vec![
-                vec![0x2000, 0x1006, 7.0f32.to_bits(), 1],
-                vec![0x2000, 0x1006, 0.0f32.to_bits(), 1]
-            ]
-        );
+        assert!(calls_to(&e, TILE_SET_FLOAT).is_empty());
         assert!(e.call(0x007a_c130, &args![menu, 10u32, 0u32]).bool());
         assert!(!e.call(0x007a_c130, &args![menu, 9u32, 0u32]).bool());
         assert_eq!(calls_to(&e, 0x0000_8000), vec![vec![menu, 5, 0]]);
@@ -672,20 +681,47 @@ mod n057_tests {
     #[test]
     fn idle_ticks_on_a_large_enough_change() {
         let mut e = engine();
-        values(&mut e);
         e.register(MAGNITUDE_00408820, |_, a| Ret {
             st0: f64::from(f32::from_bits(a[0]).abs()),
             ..Ret::default()
         });
         let menu = menu(&mut e);
-        e.mem.set_u32(menu + 0x40, 1.0f32.to_bits());
-        e.call_log = Some(vec![]);
-        e.call(0x007a_c170, &args![menu]);
-        assert!(calls_to(&e, INTERFACE_PLAY_MENU_SOUND).is_empty());
-        e.mem.set_u32(menu + 0x40, (-1.0f32).to_bits());
-        e.call(0x007a_c170, &args![menu]);
-        assert_eq!(calls_to(&e, INTERFACE_PLAY_MENU_SOUND), vec![vec![4]]);
-        assert_eq!(e.mem.u32(menu + 0x40), 4.0f32.to_bits());
+        // At 007ac1c8 the game reads the field again after playing sound 4.
+        // Change the field during the call to distinguish that read from a cached value.
+        let original = e.mem.u32(menu + 0x34);
+        let replacement = e.mem.alloc(4);
+        e.register_double(TILE_GET_FLOAT, move |_, args| Ret {
+            st0: match (args[0], args[1]) {
+                (0x2000, 0x1007) => 5.0,
+                (field, 0xfc4) if field == original => 4.0,
+                (field, 0xfc4) if field == replacement => 7.0,
+                _ => panic!("unexpected tile read {args:x?}"),
+            },
+            ..Ret::default()
+        });
+        e.register_double(INTERFACE_PLAY_MENU_SOUND, move |e, _| {
+            e.mem.set_u32(menu + 0x34, replacement);
+            Ret::default()
+        });
+        for (previous, ticks) in [
+            (1.0f32, false),
+            (f32::NAN, false),
+            (-1.0, true),
+            (10.0, true),
+        ] {
+            e.mem.set_u32(menu + 0x34, original);
+            e.mem.set_f32(menu + 0x40, previous);
+            e.call_log = Some(vec![]);
+            e.call(0x007a_c170, &args![menu]);
+            let sounds = calls_to(&e, INTERFACE_PLAY_MENU_SOUND);
+            if ticks {
+                assert_eq!(sounds, vec![vec![4]]);
+                assert_eq!(e.mem.f32(menu + 0x40), 7.0);
+            } else {
+                assert!(sounds.is_empty());
+                assert_eq!(e.mem.u32(menu + 0x40), previous.to_bits());
+            }
+        }
     }
 
     /// The callback (`0x7ABECC`) gets the count, then the menu closes. Clicks: OK with a count of
@@ -694,7 +730,7 @@ mod n057_tests {
     fn the_callback_gets_the_count_before_the_menu_closes() {
         const CALLBACK: u32 = 0x0000_7000;
         let mut e = engine();
-        values(&mut e);
+        values(&mut e, 4.0);
         let menu = menu(&mut e);
         e.mem.set_u32(menu + 4, 0x2300);
         e.set_global(QUANTITY_MENU, menu);
