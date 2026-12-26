@@ -18,6 +18,9 @@ use super::bounds::load;
 use super::bounds::store;
 use super::bv_tree_agent3::zip_with as zip;
 use super::contacts::shufps;
+use super::linear_casting::hkplimitedhingeconstraintdata_scene::{
+    cross_yzx_sse, normalised_sse as normalised,
+};
 use super::{agents, world, FAMILY};
 use crate::native::Real;
 use engine_core::ptr::Ptr;
@@ -70,12 +73,6 @@ pub(in crate::havok) fn inverse_length(e: &Engine, sum: f32) -> f32 {
     } else {
         value
     }
-}
-
-/// `v` normalised: the inverse length times each lane.
-fn normalised(e: &Engine, v: Vec4) -> Vec4 {
-    let factor = inverse_length(e, sum3(zip(v, v, |a, b| a * b)));
-    v.map(|lane| factor * lane)
 }
 
 /// `a.yzx * b.zxy - a.zxy * b.yzx`.
@@ -298,7 +295,8 @@ pub fn ragdoll_set_in_world_space(
     let data = this.addr();
     let first = normalised(e, load(e, axis_a));
     let second = normalised(e, load(e, axis_b));
-    let basis = [first, second, cross_yzx(first, second)];
+    // Both MULPS destinations are shuffles of the second axis.
+    let basis = [first, second, cross_yzx_sse(first, second, false)];
     for (matrix, target) in [(transform_a, 0x20), (transform_b, 0x60)] {
         let rows = [
             load(e, matrix),

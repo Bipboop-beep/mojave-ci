@@ -5,7 +5,7 @@
 use crate::prelude::*;
 use engine_core::x87::x87_step;
 
-use super::hkpprimitivedrawer::{normalised, normalised_sse, rotate_by_quaternion};
+use super::hkpprimitivedrawer::{normalised_sse, rotate_by_quaternion};
 use super::hkpprismaticconstraintdata::{columns, combine_columns, cross_yzx, cross_yzx_sse};
 use super::hkpsphereshape::{copy_vec, load_vec, store_vec};
 use std::cmp::Ordering;
@@ -214,10 +214,11 @@ pub fn fn_00cdeae0(
 ) {
     let data = this.addr();
     let first = load_vec(e, axis_a);
-    let first = normalised(e, first);
+    let first = normalised_sse(e, first);
     let second = load_vec(e, axis_b);
-    let second = normalised(e, second);
-    let basis = [first, second, cross_yzx(first, second)];
+    let second = normalised_sse(e, second);
+    // Both MULPS destinations are shuffles of the second axis.
+    let basis = [first, second, cross_yzx_sse(first, second, false)];
     for (matrix, target) in [(transform_a, 0x20), (transform_b, 0x60)] {
         let rows = [
             load_vec(e, matrix),
