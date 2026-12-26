@@ -6473,8 +6473,8 @@ pub fn fn_00860e00(e: &mut Engine, text: Ptr, set: Ptr) -> Ptr {
 /// version (4 bytes) are read when `read_save_time` is set, else skipped
 /// (a seek); an older format clears them (0xFF) when `read_save_time` is
 /// set. Returns the next dword (the size of the header's rest). A save
-/// whose major version is not 0, or (with `read_save_time`) whose minor
-/// version is neither 0x7D nor below 0x13, asks "Save game version is
+/// with a nonzero major version, or a minor version below 0x13 when
+/// `read_save_time` is set, asks "Save game version is
 /// ..., so errors may occur. Continue trying to load?" and gives
 /// 0xFFFFFFFF when the answer is 2.
 pub fn tes_save_load_game_load_header(
@@ -13408,35 +13408,40 @@ mod tests {
 
     #[test]
     fn load_header_can_read_the_original_save_time() {
-        let mut e = game();
-        header_functions(&mut e, 0x7D);
-        let mut bytes = b"FO3SAVEGAME".to_vec();
-        bytes.extend([0, 0x7D]);
-        bytes.extend((1u8..=16).collect::<Vec<u8>>());
-        bytes.extend(0xCAFEu32.to_le_bytes());
-        bytes.extend(77u32.to_le_bytes());
-        let (file, _) = memory_file(&mut e, bytes);
-        let this = singleton_of(&e);
-        assert_eq!(tes_save_load_game_load_header(&mut e, this, file, true), 77);
-        assert_eq!(
-            e.mem.bytes(this.addr() + 0x98, 16),
-            (1u8..=16).collect::<Vec<u8>>()
-        );
-        assert_eq!(e.get(this, TESSaveLoadGame::m_iOriginalSaveVersion), 0xCAFE);
-        // An old format has no time: 0xFF bytes and the version -1.
-        let mut e = game();
-        header_functions(&mut e, 0x40);
-        let mut bytes = b"FO3SAVEGAME".to_vec();
-        bytes.extend([0, 0x7D]);
-        bytes.extend(78u32.to_le_bytes());
-        let (file, _) = memory_file(&mut e, bytes);
-        let this = singleton_of(&e);
-        assert_eq!(tes_save_load_game_load_header(&mut e, this, file, true), 78);
-        assert_eq!(e.mem.bytes(this.addr() + 0x98, 16), vec![0xFF; 16]);
-        assert_eq!(
-            e.get(this, TESSaveLoadGame::m_iOriginalSaveVersion),
-            0xFFFF_FFFF
-        );
+        for minor in [0x51, 0x52, 0x7d] {
+            for read_time in [false, true] {
+                let mut e = game();
+                header_functions(&mut e, minor);
+                let this = singleton_of(&e);
+                e.mem.write(this.addr() + 0x98, &[0xA5; 20]);
+                let mut bytes = b"FO3SAVEGAME".to_vec();
+                bytes.extend([0, minor]);
+                if minor >= 0x52 {
+                    bytes.extend(1u8..=16);
+                    bytes.extend(0xCAFEu32.to_le_bytes());
+                }
+                bytes.extend(77u32.to_le_bytes());
+                let end = bytes.len();
+                bytes.extend([0xCC; 32]); // Body bytes must stay unread.
+                let (file, position) = memory_file(&mut e, bytes);
+                assert_eq!(
+                    tes_save_load_game_load_header(&mut e, this, file, read_time),
+                    77
+                );
+                assert_eq!(*position.borrow(), end);
+                if !read_time {
+                    assert_eq!(e.mem.bytes(this.addr() + 0x98, 20), vec![0xA5; 20]);
+                } else if minor < 0x52 {
+                    assert_eq!(e.mem.bytes(this.addr() + 0x98, 20), vec![0xFF; 20]);
+                } else {
+                    assert_eq!(
+                        e.mem.bytes(this.addr() + 0x98, 16),
+                        (1u8..=16).collect::<Vec<_>>()
+                    );
+                    assert_eq!(e.get(this, TESSaveLoadGame::m_iOriginalSaveVersion), 0xCAFE);
+                }
+            }
+        }
     }
 
     #[test]
@@ -13483,12 +13488,15 @@ mod tests {
         let mut e = game();
         header_functions(&mut e, 0x7D);
         let this = singleton_of(&e);
-        let build = |major: u8, minor: u8| {
+        let build = |e: &mut Engine, major: u8, minor: u8| {
+            constant(e, CURRENT_VERSION, u32::from(minor));
             let mut bytes = b"FO3SAVEGAME".to_vec();
             bytes.extend([major, minor]);
-            bytes.extend([0; 0x14]);
+            if minor >= 0x52 {
+                bytes.extend([0; 0x14]);
+            }
             bytes.extend(9u32.to_le_bytes());
-            bytes
+            memory_file(e, bytes).0
         };
         text_object(&mut e, MESSAGE_BOX_TEXT_A, b"Yes");
         text_object(&mut e, MESSAGE_BOX_TEXT_B, b"No");
@@ -13503,7 +13511,7 @@ mod tests {
         });
         constant(&mut e, SHOW_MESSAGE_BOX, 2);
         // A major version other than 0: asks; the answer 2 refuses.
-        let (file, _) = memory_file(&mut e, build(1, 0x7D));
+        let file = build(&mut e, 1, 0x7D);
         assert_eq!(
             tes_save_load_game_load_header(&mut e, this, file, false),
             0xFFFF_FFFF
@@ -13517,19 +13525,19 @@ mod tests {
         assert_eq!(calls_to(&e, SET_LOADING_STATE).len(), 2);
         // The answer 1 goes on.
         constant(&mut e, SHOW_MESSAGE_BOX, 1);
-        let (file, _) = memory_file(&mut e, build(1, 0x7D));
+        let file = build(&mut e, 1, 0x7D);
         assert_eq!(tes_save_load_game_load_header(&mut e, this, file, false), 9);
         // An old minor version asks only when the time is wanted.
         let before = calls_to(&e, SHOW_MESSAGE_BOX).len();
-        let (file, _) = memory_file(&mut e, build(0, 0x10));
-        tes_save_load_game_load_header(&mut e, this, file, false);
+        let file = build(&mut e, 0, 0x12);
+        assert_eq!(tes_save_load_game_load_header(&mut e, this, file, false), 9);
         assert_eq!(calls_to(&e, SHOW_MESSAGE_BOX).len(), before);
-        let (file, _) = memory_file(&mut e, build(0, 0x10));
-        tes_save_load_game_load_header(&mut e, this, file, true);
+        let file = build(&mut e, 0, 0x12);
+        assert_eq!(tes_save_load_game_load_header(&mut e, this, file, true), 9);
         assert_eq!(calls_to(&e, SHOW_MESSAGE_BOX).len(), before + 1);
         // The current minor version and the ones from 0x13 on do not.
-        let (file, _) = memory_file(&mut e, build(0, 0x13));
-        tes_save_load_game_load_header(&mut e, this, file, true);
+        let file = build(&mut e, 0, 0x13);
+        assert_eq!(tes_save_load_game_load_header(&mut e, this, file, true), 9);
         assert_eq!(calls_to(&e, SHOW_MESSAGE_BOX).len(), before + 1);
     }
 

@@ -9,9 +9,9 @@ use engine_typed::forms::save_header;
 fn version_header_handles_short_reads_container_prefix_legacy_dates_and_declined_warnings() {
     Diff::new(entry!(0x0086_0e20,save_header::read_header(Ptr,Ptr,bool)->u32))
         .inputs(&[
-            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
             Input::Of(&[0, 1]),
-            Input::Of(&[0x51, 0x52]),
+            Input::Of(&[0x12, 0x13, 0x51, 0x52, 0x7d, 0xff]),
         ])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -49,11 +49,9 @@ fn version_header_handles_short_reads_container_prefix_legacy_dates_and_declined
                     }
                     1 => {
                         let v = if a[2] == game + 0x74 {
-                            u8::from(mode == 4)
-                        } else if mode >= 5 {
-                            0x12
+                            u8::from(mode == 4 || mode == 5)
                         } else {
-                            0x7d
+                            version as u8
                         };
                         e.mem.set_u8(a[2], v);
                     }
@@ -66,8 +64,8 @@ fn version_header_handles_short_reads_container_prefix_legacy_dates_and_declined
                 let expected: &[u8] = if a[1] == 0x5432 { b"GOODDATA" } else { b"CON " };
                 u32::from(e.mem.bytes(a[0], a[2]) != expected).into_ret()
             });
-            e.register_double(0x0085_6850, |_, _| Ret::default());
-            e.register_double(0x008d_f040, move |_, _| version.into_ret());
+            // Let 00856850 copy the minor byte and 008df040 read it back.
+            // Both the timestamp layout and the warning depend on that byte.
             e.register_double(0x0040_3d30, |e, a| {
                 e.mem.write(a[0], &[0xff; 16]);
                 a[0].into_ret()
@@ -76,7 +74,7 @@ fn version_header_handles_short_reads_container_prefix_legacy_dates_and_declined
             e.register_double(0x0045_34f0, |_, _| Ret::default());
             e.register_double(0x0040_3df0, |_, a| a[0].into_ret());
             e.register_double(0x0070_4010, move |_, _| {
-                if mode == 6 { 0x102u32 } else { 1 }.into_ret()
+                if mode == 5 || mode == 6 { 0x102u32 } else { 1 }.into_ret()
             });
             vec![game, file, c.word(1)]
         })
