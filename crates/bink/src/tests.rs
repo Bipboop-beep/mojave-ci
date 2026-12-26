@@ -131,10 +131,12 @@ fn an_empty_frame_leaves_the_planes_alone() {
     // Only the 32-bit size word, then nothing: the luma plane starts but
     // every bundle reads a count of zero, so every block takes type 0
     // (skip) from the zeroed bundle and copies the black previous frame.
-    let r = d.decode(&[0u8; 4]);
-    assert!(r.is_err() || r.is_ok());
+    let mut before = Vec::new();
+    d.to_yv12(&mut before);
+    let _ = d.decode(&[0u8; 4]);
     let mut out = Vec::new();
     d.to_yv12(&mut out);
+    assert_eq!(out, before);
     assert_eq!(out.len(), 64 * 48 + 2 * 32 * 24);
 }
 
