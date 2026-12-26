@@ -2913,7 +2913,7 @@ fn tcb_tangents(
 
 #[test]
 fn tcb_tangent_nan_selection() {
-    // 00a2b1d0 cases 6 and 21. The x87 prefers the larger quiet significand,
+    // The first two rows are 00a2b1d0 cases 6 and 21. The x87 prefers the larger quiet significand,
     // and the positive NaN when the two significands tie.
     for (key, previous, next, expected) in [
         (
@@ -2927,6 +2927,20 @@ fn tcb_tangent_nan_selection() {
             [0x7fc0_0000, 0x7f80_0000, 1],
             [0x4000_0000, 0x3000_0000, 0x3000_0050],
             0xffff_ffff,
+        ),
+        // A signalling NaN in memory loses to a loaded quiet one (previous), but is quieted
+        // when it is loaded itself (next).
+        (
+            [0x7fc0_0000, 0x7fc0_0000, 0x7fc0_0000, 0, 0, 0],
+            [0x7f80_0123; 3],
+            [0; 3],
+            0x7fc0_0000,
+        ),
+        (
+            [0x7fc0_0000, 0x7fc0_0000, 0x7fc0_0000, 0, 0, 0],
+            [0; 3],
+            [0x7f80_0123; 3],
+            0x7fc0_0123,
         ),
     ] {
         for word in [MAIN_THREAD, OTHER_THREADS] {
@@ -3524,22 +3538,52 @@ const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 #[test]
 fn hermite_split_nan_tangents_as_exe() {
     // At equal key times the quotient can be 0/0. When it meets a NaN tangent,
-    // the x87 chooses the larger significand. These are nv-pure inputs 1, 7 and 258.
+    // the x87 chooses the larger significand. The first three rows are nv-pure inputs 1, 7 and 258.
     let nan = 0x7fc0_0000;
     let large = 0x7fff_ffff;
-    for (time, s, t, expected) in [
-        (1.5, u32::MAX, u32::MAX, [u32::MAX; 4]),
+    let indefinite = 0xffc0_0000;
+    let signalling = 0x7f80_0123;
+    let quieted = 0x7fc0_0123;
+    let plain = [1.5f32.to_bits(); 2];
+    for (values, time, s, t, expected) in [
+        (plain, 1.5, u32::MAX, u32::MAX, [u32::MAX; 4]),
         (
+            plain,
             1.5,
             3,
             u32::MAX,
-            [0xffc0_0000, u32::MAX, u32::MAX, u32::MAX],
+            [indefinite, u32::MAX, u32::MAX, u32::MAX],
         ),
         (
+            plain,
             f32::from_bits(nan),
             large,
             1.0f32.to_bits(),
             [large, nan, large, large],
+        ),
+        // The last scaling takes both tangents from memory: the quiet 0/0 wins.
+        (
+            plain,
+            1.5,
+            signalling,
+            signalling,
+            [indefinite, indefinite, quieted, quieted],
+        ),
+        // The quadratic loads the end tangent, which quiets it.
+        (
+            plain,
+            1.5,
+            nan,
+            signalling,
+            [nan, indefinite, quieted, quieted],
+        ),
+        // The start value is a memory operand: the quiet end value wins.
+        (
+            [signalling, nan],
+            1.5,
+            1.0f32.to_bits(),
+            1.0f32.to_bits(),
+            [indefinite, indefinite, nan, nan],
         ),
     ] {
         for word in [MAIN_THREAD, OTHER_THREADS] {
@@ -3554,10 +3598,10 @@ fn hermite_split_nan_tangents_as_exe() {
                     if typed {
                         anim_keys::float_keys::hermite_split(
                             e,
-                            1.5,
+                            f32::from_bits(values[0]),
                             1.5,
                             Ptr::new(start),
-                            1.5,
+                            f32::from_bits(values[1]),
                             1.5,
                             Ptr::new(end),
                             time,
@@ -3569,8 +3613,8 @@ fn hermite_split_nan_tangents_as_exe() {
                         e.call(
                             0x00a4_20e0,
                             &engine_core::args![
-                                1.5f32, 1.5f32, start, 1.5f32, 1.5f32, end, time, 3u32, first,
-                                second
+                                values[0], 1.5f32, start, values[1], 1.5f32, end, time, 3u32,
+                                first, second
                             ],
                         );
                     }
