@@ -3708,13 +3708,21 @@ fn list_doubles(e: &mut Engine) {
     });
 }
 
-/// A stage (0x20 bytes, its item list at +4) whose list holds `items`.
+/// The first (item, next) node is part of the object.
+fn inline_list(e: &mut Engine, head: u32, items: &[u32]) {
+    if let Some((&first, rest)) = items.split_first() {
+        let tail = nodes(e, rest);
+        e.mem.set_u32(head, first);
+        e.mem.set_u32(head + 4, tail);
+    } else {
+        e.mem.set_u64(head, 0);
+    }
+}
+
 fn stage_with_items(e: &mut Engine, items: &[u32]) -> u32 {
-    let stage = e.mem.alloc(0x20);
+    let stage = e.mem.alloc(0x0c);
     list_doubles(e);
-    e.register(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
-    let list = nodes(e, items);
-    e.mem.set_u32(stage + 4, list);
+    inline_list(e, stage + 4, items);
     stage
 }
 
@@ -3788,6 +3796,35 @@ fn scripts_stage_cleanup_clears_the_list_and_the_member() {
 }
 
 #[test]
+fn stage_lookup_skips_null_items_and_returns_the_first_matching_index() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS, &leaf::LEAVES], "scripts,leaves");
+        }
+        let first = stage_item(&mut e, 1, 0);
+        let second = stage_item(&mut e, 1, 0);
+        let third = stage_item(&mut e, 1, 0);
+        e.mem.set_u8(first + 0x64, 7);
+        e.mem.set_u8(second + 0x64, 255);
+        e.mem.set_u8(third + 0x64, 255);
+        let stage = stage_with_items(&mut e, &[first, 0, second, third]);
+        for index in 0..=255 {
+            let expected = match index {
+                7 => first,
+                255 => second,
+                _ => 0,
+            };
+            assert_eq!(
+                e.call(0x0060_f2c0, &[stage, index]).u32(),
+                expected,
+                "index {index}"
+            );
+        }
+    }
+}
+
+#[test]
 fn scripts_stage_finds_the_first_item_with_the_byte() {
     Diff::new(entry!(
         0x0060f2c0,
@@ -3797,13 +3834,14 @@ fn scripts_stage_finds_the_first_item_with_the_byte() {
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[1, 2, 3]), Input::Word])
     .setup(|e, case| {
-        list_doubles(e);
-        e.register(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
-        let count = case.word(0);
-        let items: Vec<u32> = (0..count).map(|i| stage_item(e, i as u8, 0)).collect();
-        let stage = e.mem.alloc(0x20);
-        let list = nodes(e, &items);
-        e.mem.set_u32(stage + 4, list);
+        let items: Vec<u32> = (0..case.word(0))
+            .map(|i| {
+                let item = stage_item(e, 0, 0);
+                e.mem.set_u8(item + 0x64, i as u8);
+                item
+            })
+            .collect();
+        let stage = stage_with_items(e, &items);
         vec![stage, case.word(1) & 0xff]
     })
     .run()
@@ -5123,9 +5161,6 @@ fn scripts_stage_item_set_done_logs_and_runs() {
         e.mem.set_u32(item + 0x6c, owner);
         e.mem.set_u8(item, (case.word(0) >> 1) as u8);
         e.mem.set_u8(item + 0x65, u8::from(case.word(0) == 5));
-        let conditions = e.mem.alloc(8);
-        e.mem.set_u32(item + 4, conditions);
-        e.register(0x0071_7e50, |e, a| e.mem.u32(a[0] + 4).into_ret());
         let owner_vtable = e.mem.alloc(0x60);
         e.mem.set_u32(owner, owner_vtable);
         e.mem.set_u32(owner_vtable + 0x48, 0x7400_0048);
@@ -5506,7 +5541,7 @@ fn scripts_quest_stage_item_setters() {
 }
 
 /// Four stages, numbers 10, 20, 30, 40, done bytes from `words`' bits.
-fn staged(e: &mut Engine, words: u32) -> Vec<u32> {
+fn staged(e: &mut Engine, quest: u32, words: u32) -> Vec<u32> {
     let mut stages = Vec::new();
     for i in 0..4 {
         let stage = e.mem.alloc(0x0c);
@@ -5514,7 +5549,28 @@ fn staged(e: &mut Engine, words: u32) -> Vec<u32> {
         e.mem.set_u8(stage + 1, ((words >> i) & 1) as u8);
         stages.push(stage);
     }
+    // 005d43c0 returns quest + 0x44, the first node itself.
+    inline_list(e, quest + 0x44, &stages);
     stages
+}
+
+#[test]
+fn quest_stage_queries_reach_later_stages_and_never_lower_the_current_stage() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS, &leaf::LEAVES], "scripts,leaves");
+        }
+        let quest = quest_world(&mut e, 0x7400_0048);
+        let items = staged(&mut e, quest, 0b0101);
+        assert_eq!(e.call(0x0060_d600, &[quest, 30]).u32() as u8, 1);
+        assert_eq!(e.call(0x0060_d600, &[quest, 40]).u32() as u8, 0);
+        e.call(0x0060_d670, &[quest]);
+        assert_eq!(e.mem.u8(quest + 0x60), 30);
+        assert!(e.call(0x0060_d510, &[quest, 20]).bool());
+        assert_eq!(e.mem.u8(items[1] + 1), 1);
+        assert_eq!(e.mem.u8(quest + 0x60), 30);
+    }
 }
 
 #[test]
@@ -5554,9 +5610,7 @@ fn scripts_quest_stage_queries() {
     .inputs(&[Input::Of(&[10, 20, 30, 40, 50]), Input::Word])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
-        let items = staged(e, case.word(1));
-        let list = condition_nodes(e, &items);
-        e.mem.set_u32(quest + 0x44, list);
+        staged(e, quest, case.word(1));
         vec![quest, case.word(0) & 0xff]
     })
     .run()
@@ -5570,9 +5624,7 @@ fn scripts_quest_stage_queries() {
     .inputs(&[Input::Of(&[0, 5, 25])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
-        let items = staged(e, 0b1010);
-        let list = condition_nodes(e, &items);
-        e.mem.set_u32(quest + 0x44, list);
+        staged(e, quest, 0b1010);
         e.mem.set_u8(quest + 0x60, case.word(0) as u8);
         vec![quest]
     })
@@ -5591,20 +5643,9 @@ fn scripts_quest_set_stage_done_marks_the_stage() {
     .inputs(&[Input::Of(&[10, 20, 99]), Input::Of(&[0, 2, 0x0a])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
-        let stages: Vec<u32> = [10u8, 20]
-            .iter()
-            .map(|&number| {
-                let stage = e.mem.alloc(0xc);
-                e.mem.set_u8(stage, number);
-                stage
-            })
-            .collect();
-        let list = condition_nodes(e, &stages);
-        e.mem.set_u32(quest + 0x44, list);
+        staged(e, quest, 0);
         e.mem.set_u8(quest + 0x3c, case.word(1) as u8);
         e.mem.set_u8(quest + 0x60, 5);
-        // The stage's items: none, so the mark-done walk ends at once.
-        e.register(0x0071_7e50, |_, _| 0u32.into_ret());
         vec![quest, case.word(0)]
     })
     .run()
@@ -5686,17 +5727,14 @@ fn scripts_stage_init_items_runs_each_item() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let stage = e.mem.alloc(0xc);
         // Real items, one null in the middle: an item's InitItem runs, and the skip path stays.
         let items: Vec<u32> = (0..case.word(0))
             .map(|i| if i == 1 { 0 } else { e.mem.alloc(0x74) })
             .collect();
-        let list = condition_nodes(e, &items);
-        e.mem.set_u32(stage + 4, list);
-        // The stage's item list and an item's condition list (none: that half is skipped).
-        e.register(0x0071_7e50, |e, a| e.mem.u32(a[0] + 4).into_ret());
+        inline_list(e, stage + 4, &items);
         // What a real item's InitItem reaches.
         e.register(0x0046_e8a0, |_, _| 0u32.into_ret());
         e.register(0x0048_d150, |_, a| (a[0] + 0xc).into_ret());
@@ -5734,9 +5772,7 @@ fn scripts_quest_stage_mark_done_sets_every_item() {
             item
         };
         let items = [item(e), 0, item(e)];
-        let list = condition_nodes(e, &items);
-        e.mem.set_u32(stage + 4, list);
-        e.register(0x0071_7e50, |e, a| e.mem.u32(a[0] + 4).into_ret());
+        inline_list(e, stage + 4, &items);
         // The warning SetDone prints for an already logged item.
         let quest = e.mem.alloc(0x6c);
         let flags = u8::from(case.word(1) != 0) * 8;
