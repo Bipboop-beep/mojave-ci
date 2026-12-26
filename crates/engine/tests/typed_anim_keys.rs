@@ -3522,6 +3522,67 @@ fn anim_euler_create() {
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 #[test]
+fn hermite_split_nan_tangents_as_exe() {
+    // At equal key times the quotient can be 0/0. When it meets a NaN tangent,
+    // the x87 chooses the larger significand. These are nv-pure inputs 1, 7 and 258.
+    let nan = 0x7fc0_0000;
+    let large = 0x7fff_ffff;
+    for (time, s, t, expected) in [
+        (1.5, u32::MAX, u32::MAX, [u32::MAX; 4]),
+        (
+            1.5,
+            3,
+            u32::MAX,
+            [0xffc0_0000, u32::MAX, u32::MAX, u32::MAX],
+        ),
+        (
+            f32::from_bits(nan),
+            large,
+            1.0f32.to_bits(),
+            [large, nan, large, large],
+        ),
+    ] {
+        for word in [MAIN_THREAD, OTHER_THREADS] {
+            for typed in [false, true] {
+                let actual = under_word(word, |e| {
+                    let slots = [s, t, 0, 0].map(|bits| {
+                        let p = e.mem.alloc(4);
+                        e.mem.set_u32(p, bits);
+                        p
+                    });
+                    let [start, end, first, second] = slots;
+                    if typed {
+                        anim_keys::float_keys::hermite_split(
+                            e,
+                            1.5,
+                            1.5,
+                            Ptr::new(start),
+                            1.5,
+                            1.5,
+                            Ptr::new(end),
+                            time,
+                            3,
+                            Ptr::new(first),
+                            Ptr::new(second),
+                        );
+                    } else {
+                        e.call(
+                            0x00a4_20e0,
+                            &engine_core::args![
+                                1.5f32, 1.5f32, start, 1.5f32, 1.5f32, end, time, 3u32, first,
+                                second
+                            ],
+                        );
+                    }
+                    slots.map(|p| e.mem.u32(p))
+                });
+                assert_eq!(actual, expected, "control word {word:#06x}, typed {typed}");
+            }
+        }
+    }
+}
+
+#[test]
 fn hermite_split_00a420e0() {
     const START_VALS: &[u32] = &[
         0.0f32.to_bits(),
