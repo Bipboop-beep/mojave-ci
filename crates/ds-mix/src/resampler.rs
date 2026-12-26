@@ -1366,6 +1366,7 @@ impl AplFrames {
     /// As [`Apl::retune`]: from the next period.
     pub fn retune(&mut self, frequency: u32, device: u32) {
         self.step = Apl::step_for(frequency, device);
+        self.frames = (device / 100) as usize;
     }
 
     /// One period: the input frames taken.
@@ -1529,6 +1530,16 @@ mod tests {
         (20001, 0xb8f9_0a20),
         (24087, 0xb283_e296),
     ];
+
+    #[test]
+    fn retuning_uses_the_new_devices_period() {
+        for lanes in [true, false] {
+            let mut counter = AplFrames::new(22050, 48000, lanes);
+            counter.retune(44100, 44100);
+            let mut fresh = AplFrames::new(44100, 44100, lanes);
+            assert_eq!(counter.period(), fresh.period());
+        }
+    }
 
     /// [`AplFrames`] takes what [`Apl`] takes, period by period: both kernels, rates up, down and
     /// the device's own, retuned while it runs.
