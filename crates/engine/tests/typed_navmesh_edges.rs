@@ -595,13 +595,6 @@ impl Common for Diff {
     }
 }
 
-/// The words a comparison against the translated circumcenter runs under. Pass 3 calls `00697290`
-/// for each triangle (the exe's call at `0069a494`). Its translation computes in plain `f64` under
-/// the main thread's word too, where the exe's code rounds each step to a float (typed_pathing's
-/// `MAIN_WORD_DIFFERS`), so it is compared under the other threads' word only. Under the main
-/// thread's word, [`generated_meshes_both_ways`] checks this family against the translated rebuild
-/// with the circumcenter native on both sides.
-const TRANSLATED_CENTER_WORDS: [u16; 1] = [OTHER_THREADS];
 /// Both threads' control words.
 const BOTH_WORDS: [u16; 2] = [OTHER_THREADS, MAIN_THREAD];
 
@@ -616,7 +609,7 @@ fn rebuild_edge_pairs() {
     // The temporary map's destructor (the exe's call at `0069a640`): the translation calls it
     // plainly, the native code by `typed_call!`.
     .translation_calls_plainly(&[0x0069_b6d0])
-    .control_words(&TRANSLATED_CENTER_WORDS)
+    .control_words(&BOTH_WORDS)
     .inputs(&[Input::Of(&MESHES)])
     .setup(|e, case: &Case| {
         stand_ins(e);
@@ -706,17 +699,16 @@ fn both_ways(
 }
 
 /// The translations only against every family on (play), and the other families on against every
-/// family on (this one alone differs). The translations only run the translated circumcenter, so
-/// that pair compares under [`TRANSLATED_CENTER_WORDS`]; the other under both words.
+/// family on (this one alone differs). Both comparisons use both threads' control words.
 #[test]
 fn generated_meshes_both_ways() {
     for k in 0..MESH_COUNT {
         let (vertices, triangles) = mesh(k);
-        for (a, what, words) in [
-            (&[][..], "translations only", &TRANSLATED_CENTER_WORDS[..]),
-            (&CALLEES[..], "the callees typed", &BOTH_WORDS[..]),
+        for (a, what) in [
+            (&[][..], "translations only"),
+            (&CALLEES[..], "the callees typed"),
         ] {
-            if let Err(why) = both_ways(&vertices, &triangles, a, &ALL, words) {
+            if let Err(why) = both_ways(&vertices, &triangles, a, &ALL, &BOTH_WORDS) {
                 panic!("mesh {k} against {what}: {why}");
             }
         }
@@ -852,7 +844,7 @@ fn real_navmeshes() {
     ))
     .common()
     .translation_calls_plainly(&[0x0069_b6d0])
-    .control_words(&TRANSLATED_CENTER_WORDS)
+    .control_words(&BOTH_WORDS)
     .inputs(&[Input::Of(indices)])
     .max_cases(count)
     .setup(move |e, case: &Case| {

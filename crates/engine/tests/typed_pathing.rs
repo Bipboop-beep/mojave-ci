@@ -602,9 +602,9 @@ fn world(e: &mut Engine) -> World {
 ///   (006a7a62) before the FCOMPP (006a7a68);
 /// - the crossed edge `00698320`: the side tests' FSUB/FMULP/FSUBP and FSTP float (00698409..00698440,
 ///   00698450..00698487), found by `crossed_edge_rounding`;
-/// - the circumcenters `00697290` and `00697440` and the random point's disc draw `00697c10` (batch 25):
-///   their translations take the circumcenter's and the radius-square chains in plain `f64`, which
-///   parts from the exe's 24-bit main-thread word on extreme sweep values.
+/// - the random point's disc draw `00697c10` uses plain `f64` for the radius-square chain.
+/// The two direct circumcenter sweeps also keep the other threads' word for extreme inputs.
+/// Generated mesh tests exercise their step-rounded translations under both words.
 const MAIN_WORD_DIFFERS: &[u32] = &[
     0x006b_9e90,
     0x0069_8060,
@@ -24362,7 +24362,7 @@ fn sol_segment(
 ) -> u32 {
     let s = e.mem.alloc(0x44);
     for (i, w) in weights.iter().enumerate() {
-        e.mem.set_u32(s + 4 * i as u32, *w);
+        e.mem.set_u32(s + 4 + 4 * i as u32, *w);
     }
     point_at(e, s + 0x14, start.0);
     point_at(e, s + 0x20, start.1);
@@ -25284,7 +25284,7 @@ fn sol_curve_sum() {
         stand_ins(e);
         let seg = e.mem.alloc(0x44);
         for i in 0..4 {
-            e.mem.set_u32(seg + 4 * i as u32, bits(case, i));
+            e.mem.set_u32(seg + 4 + 4 * i as u32, bits(case, i));
         }
         let mut values = [0u32; 4];
         for (i, v) in values.iter_mut().enumerate() {
@@ -44401,9 +44401,7 @@ fn util_query_circumcenter() {
         .common()
         .by(base)
         .plain(0x0069_7290)
-        // The translation computes in plain `f64`, so under the main thread's 24-bit word it parts
-        // from the exe by more than a ulp in the extreme cases (a `MAIN_WORD_DIFFERS` function):
-        // run under the other threads' word only.
+        // Keep this extreme-value sweep separate from the two-word generated mesh comparison.
         .control_words(&[OTHER_THREADS])
         .inputs(&inputs(&[&P3, &[Input::Of(TRIANGLES)]]))
         .max_cases(256)
@@ -44432,7 +44430,7 @@ fn util_query_circumcenter_flat() {
         .common()
         .by(base)
         .plain(0x0069_7440)
-        // As `00697290`: the translation is plain `f64`, run under the other threads' word only.
+        // As for `00697290`, generated mesh tests cover both words.
         .control_words(&[OTHER_THREADS])
         .inputs(&inputs(&[&P3, &[Input::Of(TRIANGLES)]]))
         .max_cases(256)
@@ -53366,15 +53364,17 @@ fn smoother_queue_push() {
         .inputs(&[Input::Of(&[
             0x3f00_0000,
             0x3f80_0000,
+            0x3fa0_0000,
             0x4000_0000,
             0x4120_0000,
         ])])
         .setup(|e, case| {
             stand_ins(e);
             let queue = e.mem.alloc(0x54);
-            e.mem.set_u32(queue, 0x4120_0000);
-            let a = search_node(e, 0x3f00_0000, 0, 0, 0, &[]);
-            let b = search_node(e, 0x4000_0000, 0, 0, 0, &[]);
+            // With a scale of 19, keys in [1, 2) share bucket 1.
+            e.mem.set_f32(queue, 19.0);
+            let a = search_node(e, ONE, 0, 0, 0, &[]);
+            let b = search_node(e, 1.5f32.to_bits(), 0, 0, 0, &[]);
             queue_chain(e, queue + 4 + 4, &[a, b]);
             let node = search_node(e, case.word(0), 0, 0, 0, &[]);
             vec![queue, node]
@@ -58802,28 +58802,25 @@ fn navmesh_search_queue_add_node_keeps_the_bucket_sorted() {
         navmesh_search::queue_add_node(Ptr<_>, Ptr<_>)
     ))
     .common()
-    .inputs(&[
-        Input::Of(&[0, 1, 2, 3]),
-        Input::F32Swept(ONE),
-        Input::F32Swept(TWO),
-    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         stand_ins(e);
         let queue = e.mem.alloc(0x54);
         e.mem.set_f32(queue, 100.0);
-        // A list of two nodes in bucket 2 (fitness 10 and 20).
+        // A list of two nodes in bucket 2 (fitness 12 and 14).
         let low = e.mem.alloc(0x3c);
         let high = e.mem.alloc(0x3c);
-        e.mem.set_f32(low, 10.0);
-        e.mem.set_f32(high, 20.0);
+        e.mem.set_f32(low, 12.0);
+        e.mem.set_f32(high, 14.0);
         e.mem.set_u32(queue + 4 + 4 * 2, low);
         e.mem.set_u32(low + 0x30, high);
         e.mem.set_u32(high + 0x2c, low + 0x30);
         let node = e.mem.alloc(0x3c);
-        e.mem.set_f32(node, case.f32(1));
-        e.mem.set_f32(node + 4, case.f32(2));
-        // Bucket 2 when the fitness is 10 to 14.9: variants 0 and 1 land there.
-        if case.word(0) == 1 {
+        e.mem.set_f32(node + 4, 2.0);
+        // Variant 1 ties the high key. Variant 4 falls between the keys.
+        if case.word(0) == 4 {
+            e.mem.set_f32(node, 11.0);
+        } else if case.word(0) == 1 {
             e.mem.set_f32(node, 12.0);
         } else if case.word(0) == 0 {
             e.mem.set_f32(node, 14.0);
@@ -59355,10 +59352,20 @@ fn navmesh_search_get_node_connections_expands_edges() {
             e.mem.set_f32(a[0], value);
             Ret::default()
         });
-        e.register(0x004b_13c0, |_, _| ret_f(0.5));
-        e.register(0x0040_8860, |_, a| ret(a[0] & 0x7fff_ffff));
+        e.register(0x004b_13c0, |e, a| {
+            let x = e.mem.f32(a[0]);
+            let y = e.mem.f32(a[0] + 4);
+            ret_f(f64::from(x.atan2(y)))
+        });
+        e.register(0x0040_8860, |_, a| {
+            ret_f(f64::from(f32::from_bits(a[0]).abs()))
+        });
         let variant = case.word(0);
         let search = e.mem.alloc(0x20a4);
+        if variant == 15 {
+            point_at(e, search + 0x2064, [0, TEN, 0]);
+            point_at(e, search + 0x2078, [ONE, 0, 0]);
+        }
         let request = e.mem.alloc(0xb0);
         e.mem.set_u32(search + 0x2058, request);
         let node = e.mem.alloc(0x3c);

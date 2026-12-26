@@ -789,7 +789,15 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     e.register(0x00aa_13e0, |e, a| ret(e.mem.alloc(a[0].max(16))));
     e.register(0x00aa_1460, nothing); // GET_PARENT_CELL: returns the word at `refr + 0x40`.
     e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
-    reference_world(e, seed)
+    let r = reference_world(e, seed);
+    if seed & 1 != 0 {
+        let bound = e.mem.alloc(0x24);
+        for (i, value) in [10.0, 20.0, 30.0, 1.0, 2.0, 3.0].into_iter().enumerate() {
+            e.mem.set_f32(bound + 0xc + 4 * i as u32, value);
+        }
+        e.mem.set_u32(BOUND, bound);
+    }
+    r
 }
 
 fn reference_world(e: &mut Engine, seed: u32) -> u32 {
@@ -1257,7 +1265,12 @@ fn collision_tes_object_refr_get_bound_max() {
     .setup(|e, case| {
         let r = world(e, case.word(0));
         let out = e.mem.alloc(0xc);
-        vec![r, out, case.word(1)]
+        let node = if case.word(1) == 0 {
+            0
+        } else {
+            scene_node(e, r)
+        };
+        vec![out, node]
     })
     .run()
     .assert_same();
