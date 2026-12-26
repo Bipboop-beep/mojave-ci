@@ -199,6 +199,10 @@ impl Gpu {
         d3d9_wgpu::device::queue_threads_for_tests(true);
         d3d9_wgpu::device::force_queue_threads_for_tests(false);
         if b.inner.device().is_none() {
+            assert!(
+                d3d9_wgpu::device::hardware_adapter().is_none(),
+                "device creation failed with a hardware adapter available"
+            );
             eprintln!("no GPU adapter: the frame tests are skipped");
             return None;
         }
