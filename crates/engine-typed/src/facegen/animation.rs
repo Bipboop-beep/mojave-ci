@@ -26,7 +26,7 @@
 //! running thread's precision (`engine_core::x87`), stored as floats where the exe stores them.
 //!
 //! The translations also note the speech lists for the `NV_SPEECH_CHECK` diagnostic (not exe
-//! behaviour); with this family on that diagnostic takes no notes here for these calls.
+//! behaviour); with this family on that diagnostic takes no notes here.
 //! Use `NV_TYPED=off` so the list helpers in other families also take notes.
 
 use super::{apply, keyframe, FAMILY};
