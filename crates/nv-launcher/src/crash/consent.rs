@@ -118,6 +118,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_latest_answer_is_per_folder_and_saved_answers_win_ties() {
+        let root = std::env::temp_dir().join(format!("mci-session-ties-{}", std::process::id()));
+        let first = root.join("first");
+        let second = root.join("second");
+        set_session(&first, Consent::Ask);
+        set_session(&second, Consent::Send);
+        set_session(&first, Consent::Never);
+        assert_eq!(session(&first), Some(Consent::Never));
+        assert_eq!(session(&second), Some(Consent::Send));
+        assert_eq!(
+            in_force(Consent::Unanswered, Some(Consent::Never)),
+            Consent::Unanswered
+        );
+        assert_eq!(
+            in_force(Consent::Never, Some(Consent::Unanswered)),
+            Consent::Never
+        );
+    }
+
+    #[test]
     fn answers_are_read_in_any_case_and_anything_else_is_no_answer() {
         assert_eq!(Consent::from_value(Some("send")), Consent::Send);
         assert_eq!(Consent::from_value(Some(" ASK ")), Consent::Ask);
