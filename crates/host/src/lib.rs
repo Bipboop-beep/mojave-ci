@@ -572,8 +572,8 @@ pub fn check_installation(data: &Path) -> Result<Vec<String>, String> {
     if !exe.is_file() {
         return Err(format!("{}: not found", exe.display()));
     }
-    // Linux and macOS: the game cannot start there yet, so the check says so, after the exe was
-    // found and its version checked (a wrong build is said first); `--check` then ends with
+    // Off Windows, verify the executable before checking the architecture. On unsupported
+    // architectures `--check` then ends with
     // [`NOT_PROVIDED_STATUS`] ([`error_status`]), which play.sh says is expected.
     #[cfg(not(windows))]
     stop_off_windows(&exe, &engine::exe::verify)?;

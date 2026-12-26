@@ -339,7 +339,7 @@ check "18 a linked script looks beside itself" 'printf "%s" "$out" | grep -qF "$
 check "19 steam folder still unchanged" '[ "$(snapshot)" = "$before" ]'
 
 # 20. The program's expected stop on a processor MCI is not built for (the game does not run
-# there yet, status 69; x86-64 and aarch64, Linux and macOS, go on to start it):
+# there yet, status 69; x86-64 on both systems and aarch64 on macOS go on to start it):
 # said as expected, with no request for a report; its status comes back.
 printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own" "$tab" "$tab" "$game" >"$T/find.txt"
 rm -f "$own/game-folder.txt"
@@ -553,7 +553,7 @@ check "29 a game outside CrossOver still uses the first discovered list" '[ $st 
 
 # 24. With MOJAVE_CI_REAL_PROGRAM (a built nv-viewer; in CI only in the package workflow): the real
 # program takes and refuses the same game folders as the stand-in. Taken, it checks the game's
-# FalloutNV.exe before its expected stop (69: the game does not run on this system yet); these
+# FalloutNV.exe before checking for an unsupported architecture (status 69); these
 # trees' exe is a made-up file, so a taken tree ends with the program's "not 1.4.0.525" refusal
 # (status 1, NOT the expected stop: a wrong exe is worth a report); refused, with status 1 and no
 # such refusal.
