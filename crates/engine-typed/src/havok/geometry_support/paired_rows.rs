@@ -3,6 +3,7 @@ use super::shared::put;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 type V = [f32; 4];
 
 fn sum(v: V) -> f32 {
@@ -141,14 +142,30 @@ pub fn solve(e: &mut Engine, factor: u32, settings: u32, state: u32, out: u32) {
                 + e.mem.f32(dst + 20)
                     * f32::from_bits(engine_core::x87::x87_store32(e.mem.f64(0x0102_90b0)));
             let pressure = e.mem.f32(row + 108).abs() * dt;
-            let speed = if e.mem.u8(p + 80) != 0 {
-                -lateral
+            // `moved` and `push` are the factors of the impulse at row + 128 (00e5a270..00e5a27c).
+            let (speed, moved, push) = if e.mem.u8(p + 80) != 0 {
+                let stick = e.mem.f32(row + 112) * e.mem.f32(row + 124);
+                let half = e.mem.f64(0x0101_1588);
+                let mut held = ((x87_step(f64::from(e.mem.f32(dst + 24))) * half
+                    + f64::from(lateral))
+                    * f64::from(stick)
+                    * half)
+                    .single();
+                let most = (x87_step(f64::from(e.mem.f32(p + 56)))
+                    * f64::from(pressure)
+                    * f64::from(e.mem.f32(row + 124)))
+                .single();
+                if most < held.abs() {
+                    held = if held > 0. { most } else { -most };
+                }
+                (-lateral, -lateral - held, 0.)
             } else {
                 e.mem.set_f32(dst + 24, 0.);
-                e.mem.f32(dst)
+                let speed = e.mem.f32(dst);
+                (speed, speed, e.mem.f32(p + 72))
             };
             e.mem.set_f32(row + 96, lateral);
-            e.mem.set_f32(row + 100, speed);
+            e.mem.set_f32(row + 100, moved);
             e.mem.set_f32(row + 104, forward);
             let slope = e.mem.f32(p + 60);
             let mut friction = e.mem.f32(p + 56);
@@ -162,10 +179,9 @@ pub fn solve(e: &mut Engine, factor: u32, settings: u32, state: u32, out: u32) {
                 e.mem.set_f32(row + k, limit);
                 e.mem.set_f32(row + k + 8, 1. / (limit + eps));
             }
-            e.mem.set_f32(
-                row + 128,
-                speed * dt + e.mem.f32(row + 56) * e.mem.f32(row + 116),
-            );
+            let impulse = x87_step(f64::from(e.mem.f32(row + 120))) * f64::from(moved)
+                + x87_step(f64::from(dt)) * f64::from(push);
+            e.mem.set_f32(row + 128, impulse.single());
         }
         let matrix = f + 80;
         let inverse = f + 48;

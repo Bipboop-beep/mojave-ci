@@ -1946,7 +1946,8 @@ mod paired_rows {
             .local_at(0x00e5_9340, 2, 0)
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Flag])
+            .control_words(&[0x007f, 0x027f])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, case| {
                 let enabled = case.word(0) != 0;
                 let [a, b, c, d, u, v, _, _] = buffers(e);
@@ -1974,6 +1975,37 @@ mod paired_rows {
                 values(e, c + 256, &[1.; 4]);
                 e.mem.set_f32(b + 100, 1.);
                 e.mem.set_f32(b + 200, 1.);
+                if case.word(0) >= 2 {
+                    e.mem.set_f32(c + 224, 0.);
+                    e.mem.set_f32(c + 192, 1.);
+                }
+                match case.word(0) {
+                    // The first impulse (d + 16): the inverse mass 0.5 times 0.125 is 0.0625.
+                    2 => {
+                        for p in [c, c + 96] {
+                            e.mem.set_u8(p + 80, 0);
+                        }
+                        e.mem.set_f32(d, 0.125);
+                    }
+                    // 0.5 * 2.4 + 0.025 * 2.4 is 3fa147af at 53 bits (rounding each product to a
+                    // float gives 3fa147ae) and 3fa147ae at 24.
+                    3 => {
+                        e.mem.set_f32(a, 0.025);
+                        e.mem.set_f32(a + 4, 40.);
+                        for p in [c, c + 96] {
+                            e.mem.set_u8(p + 80, 0);
+                            e.mem.set_f32(p + 68, 64.);
+                            values(e, p + 16, &[0.8, 0., 0.6, 0.]);
+                        }
+                        e.mem.set_f32(c + 72, 2.4);
+                        e.mem.set_f32(d, 2.4);
+                    }
+                    // With the flag at p + 80 set, half the slip at d + 24 is held back, and at most
+                    // what the friction allows.
+                    4 => e.mem.set_f32(d + 24, 0.5),
+                    5 => e.mem.set_f32(d + 24, -4.),
+                    _ => {}
+                }
                 e.register_double(0x00ec_6040, |_, a| Ret {
                     st0: f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32)).sqrt(),
                     ..Ret::default()
