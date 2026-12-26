@@ -92,8 +92,8 @@ pub fn builds_the_matrix_and_the_normal(
     store_vec4(e, m + 0x30, [0.0; 4]);
     let scale4 = x87_load32(e.mem.u32(f + 0x10));
     let negated_first = -x87_load32(e.mem.u32(f));
-    e.mem
-        .set_u32(m + 0x30, store_float(rounded(scale4 * negated_first)));
+    let product = x87_step(scale4) * negated_first;
+    e.mem.set_f32(m + 0x30, product.single());
 }
 
 // Typed from 00e62740

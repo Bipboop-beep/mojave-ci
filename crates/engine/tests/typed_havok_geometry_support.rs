@@ -819,6 +819,41 @@ mod support_matrix {
     }
 
     #[test]
+    fn matrix_factor_product_keeps_x87_nan_selection() {
+        use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
+        use engine_core::x87::{control_word, set_control_word};
+
+        // GOG 00e61fb0. FLD quiets the first factor before FCHS flips its
+        // sign. FMULP keeps the larger payload and prefers positive on a tie.
+        for (first, last, expected) in [
+            (0xffff_ffff, 0xffff_ffff, 0x7fff_ffff),
+            (0xffff_ffd1, 0xffff_ffc9, 0x7fff_ffd1),
+            (0x7f80_0123, 0x7fc0_0000, 0xffc0_0123),
+            (0xffc0_0012, 0xffc0_0023, 0xffc0_0023),
+            (0xffc0_0000, 0xff80_0123, 0xffc0_0123),
+        ] {
+            for word in [MAIN_THREAD, OTHER_THREADS] {
+                let mut e = Engine::new_untyped_for_test();
+                let triangle = alloc_ptr(&mut e, 0x30);
+                let factors = alloc_ptr(&mut e, 0x20);
+                let matrix = alloc_ptr(&mut e, 0x40);
+                let normal = alloc_ptr(&mut e, 0x10);
+                e.mem.write(triangle.addr(), &[0; 0x30]);
+                e.mem.write(factors.addr(), &[0; 0x20]);
+                e.mem.set_u32(factors.addr(), first);
+                e.mem.set_u32(factors.addr() + 0x10, last);
+                let saved = control_word();
+                set_control_word(word);
+                support_matrix::builds_the_matrix_and_the_normal(
+                    &mut e, triangle, factors, matrix, normal,
+                );
+                set_control_word(saved);
+                assert_eq!(e.mem.u32(matrix.addr() + 0x30), expected, "{word:#06x}");
+            }
+        }
+    }
+
+    #[test]
     fn builds_the_matrix_and_the_normal() {
         Diff::new(entry!(
             0x00e6_1fb0,
