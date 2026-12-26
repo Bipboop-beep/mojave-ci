@@ -120,7 +120,7 @@ pub fn fn_0067fec0(e: &mut Engine, this: Ptr) {
 }
 
 // Translated from 0067ff10 (decompiled, FalloutNV.exe 1.4.0.525)
-/// Clears three parts (`thiscall`, no stack words): `00401080` (`cdecl`)
+/// Byte-swaps three words (`thiscall`, no stack words): `00401080` (`cdecl`)
 /// with a zero byte on +4, +8 and +0xC.
 pub fn fn_0067ff10(e: &mut Engine, this: Ptr) {
     for offset in [4, 8, 0xc] {
