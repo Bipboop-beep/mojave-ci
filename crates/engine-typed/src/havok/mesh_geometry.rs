@@ -3126,7 +3126,7 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
             0x00ec_6040,
             crate::crt::math::ci_sqrt(e, rounded((x87_step(theta) * theta + one).value()))
         ));
-        let tangent = rounded(sign / (root + rounded(theta.abs())));
+        let tangent = rounded((x87_step(sign) / (x87_step(root) + rounded(theta.abs()))).value());
         let hypotenuse = rounded(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,

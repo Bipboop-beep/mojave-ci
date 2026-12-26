@@ -659,7 +659,7 @@ pub fn fn_00cec880(e: &mut Engine, matrix: Ptr, out: Ptr) {
             )
             .f64(),
         );
-        let tangent = rounded(sign / (root + rounded(theta.abs())));
+        let tangent = rounded((x87_step(sign) / (x87_step(root) + rounded(theta.abs()))).value());
         let hypotenuse = rounded(
             e.call(
                 X87_SQRT,

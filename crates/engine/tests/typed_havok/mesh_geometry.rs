@@ -6840,6 +6840,31 @@ fn mesh_diagonalize_symmetric_matrix() {
     .assert_same();
 }
 
+/// The tangent's denominator is rounded before the division (00cec9d9): the first word of the matrix
+/// is the original's.
+#[test]
+fn mesh_diagonalize_rounds_the_tangents_denominator() {
+    let typed: fn(&mut Engine, [u32; 2]) = |e, [matrix, axes]| {
+        mesh_geometry::diagonalize_symmetric_matrix(e, Ptr::new(matrix), Ptr::new(axes));
+    };
+    let translated: fn(&mut Engine, [u32; 2]) = |e, [matrix, axes]| {
+        e.call(0x00ce_c880, &args![matrix, axes]);
+    };
+    for (word, stored) in [(0x007f, 0x3f5c_147e_u32), (0x027f, 0x3f5c_147d)] {
+        for diagonalize in [typed, translated] {
+            let mut e = Engine::new_untyped_for_test();
+            setup(&mut e);
+            sqrt_double(&mut e);
+            let matrix = put_rows(&mut e, tensor([1.0, 2.0, 2.0], [0.4, 0.0, 0.0]));
+            let axes = e.mem.alloc(0x30);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            diagonalize(&mut e, [matrix, axes]);
+            engine_core::units::crt::set_x87_control_word(&mut e, 0x027f);
+            assert_eq!(e.mem.u32(matrix), stored, "{word:04x}");
+        }
+    }
+}
+
 #[test]
 fn mesh_point_mass_inertia() {
     Diff::new(
