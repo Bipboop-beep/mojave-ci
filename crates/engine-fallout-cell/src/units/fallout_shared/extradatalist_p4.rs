@@ -403,7 +403,7 @@ const BUFFER_SAVE_VARIABLE_SIZED_VALUE_OV2: u32 = 0x0086_5ff0;
 const BUFFER_SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f60;
 /// The table, indexed by extra data type, of the masks of save kinds that
 /// save the type (0 for a type that is not saved); bit `0x40000000` marks a
-/// type that is saved only when the buffer's reference is a file form.
+/// type that is saved only when the buffer's reference is a created form.
 const SAVE_KIND_TABLE: u32 = 0x0118_3d30;
 /// Type `0x89`, saved only when the buffer's second virtual says so.
 const EXTRA_TYPE_CONDITIONAL: u8 = 0x89;
@@ -575,8 +575,8 @@ const SAVING_FORM_HEADER: u32 = 0x004f_d3e0;
 /// `Error(format, ...)` (Xbox PDB, cdecl).
 #[cfg(test)]
 const ERROR_LOG: u32 = 0x0040_fbe0;
-/// `00469860(id)` on the data handler: true when the form id is below
-/// `0xFF000000` (a form of a data file, not one created in play).
+/// `00469860(id)` on the data handler: true when the form id is at or above
+/// `0xFF000000` (created in play).
 const FORM_ID_IS_FILE_FORM: u32 = 0x0046_9860;
 /// The name of the source file the messages quote.
 const SOURCE_FILE_NAME: u32 = 0x0101_52d0;
@@ -1544,7 +1544,7 @@ fn extra_cast(e: &mut Engine, extra: Ptr<BSExtraData>, target: u32) -> u32 {
 /// The arms (jump table at `004234c8`, indexed by `00423550`): type `0x0C`
 /// (persistent cell) 4 when `reference` is an actor (virtual `+0x100`);
 /// `0x18` (package start location) `4 + 12 + 4`; `0x19` (package) 14, and from
-/// save version `0x40` on, for a form id below `0xFF000000`, 1 plus the
+/// save version `0x40` on, for a form id at or above `0xFF000000`, 1 plus the
 /// package's own size (virtual `+0x14C` of the package at +0x0C); `0x1B` (run
 /// once packages) 2 + 5 per item; `0x1D` (follower) 2 + 4 per item; `0x2A`
 /// (lock) 6 with change flag `0x1000`; `0x2B` (teleport) the teleport data's
@@ -1763,7 +1763,7 @@ fn log_save_size(e: &mut Engine, written: u32, format: u32, short_format: u32, l
 /// message when there is none, using the reference's name), 12 bytes at
 /// +0x10 and 4 at +0x1C; `0x19` (package) the package id, 4 bytes at +0x10,
 /// the id of the word at +0x14, bytes +0x18 and +0x19 and, from save version
-/// `0x40` for a form id below `0xFF000000`, the package's type byte and its
+/// `0x40` for a form id at or above `0xFF000000`, the package's type byte and its
 /// own data (virtual `+0x150`); `0x1B` (run once packages) the count and a
 /// pair id and byte per item; `0x1D` (follower) the count and an id per
 /// item; `0x1F` the type byte; `0x2A` (lock, change flag `0x1000`) the lock
@@ -2517,7 +2517,7 @@ pub fn fn_00428130(e: &mut Engine, this: Ptr, value: u32) {
 /// `+8`) for a flag; the table at `01183d30` gives for each type the mask of
 /// save kinds that save it (read through `00428110`/`004280f0` from the
 /// buffer's word at +0x17), a type with bit `0x40000000` is saved only when
-/// the reference is a file form (`00469860` of its id), and type `0x89` only
+/// the reference is a created form (`00469860` of its id), and type `0x89` only
 /// when the flag is set. Each arm saves the fields of its type with the
 /// buffer's methods (see the constants), a type outside the table gets a
 /// warning. The count of the extra data saved is the size of the value
@@ -4065,7 +4065,7 @@ const SCRIPT_LOCALS_FINISH_LOAD: u32 = 0x005a_a090;
 #[cfg(test)]
 const FORM_WORD_0C: u32 = 0x0084_e3a0;
 /// The object at `011c3f2c` (read as a word) whose `00469860(value)`
-/// ([`FORM_ID_IS_FILE_FORM`]) is true when the value is below `0xFF000000`.
+/// ([`FORM_ID_IS_CREATED`]) is true when the value is at or above `0xFF000000`.
 const FILE_FORM_TESTER: u32 = 0x011c_3f2c;
 /// `00936a20(handle, flag)` (cdecl): the Xbox PDB names it
 /// `MobileObject::SayToCallBack`.
@@ -4779,7 +4779,7 @@ pub fn extra_data_list_finish_load_game(e: &mut Engine, this: Ptr<ExtraDataList>
 /// mask has a bit of the buffer's word at +0x2C is removed from the list,
 /// except the types `0x0D`, `0x2C`, `0x2E`, `0x49`, `0x54`, `0x5F`, `0x90` and
 /// `0x91` (the arms of the compiler's switch) and those whose mask has bit
-/// `0x40000000` when the reference is no file form (`00469860` on its word at
+/// `0x40000000` when the reference is a file form (`00469860` on its word at
 /// +0x0C; false without a reference).
 pub fn fn_0042dae0(e: &mut Engine, this: Ptr<ExtraDataList>, buffer: u32) {
     let reference = e.vcall(buffer, 8, &args![]).u32();
@@ -6676,7 +6676,7 @@ mod tests {
         e.register(SAVE_VERSION, |_, _| returns(0x40));
         e.register(FORM_ID_IS_FILE_FORM, |_, _| returns(0));
         assert_eq!(save_list(&mut e, list, 0, 0), expected);
-        // For a file form: the package's type byte and its own data.
+        // For a created form: the package's type byte and its own data.
         e.register(FORM_ID_IS_FILE_FORM, |_, _| returns(1));
         expected.extend([0x0a, 0xee]);
         assert_eq!(save_list(&mut e, list, 0, 0), expected);
@@ -7069,7 +7069,7 @@ mod tests {
             *set.borrow(),
             vec![vec![list.addr(), 0x41, 0x0d0c_0b0a, 0x42, 7, 8, 0]]
         );
-        // From version 0x40, for a file form: a type byte follows, the package
+        // From version 0x40, for a created form: a type byte follows, the package
         // is built by the save-load object and loaded (virtual +0x154).
         e.register(SAVE_VERSION, |_, _| returns(0x40));
         e.register(FORM_ID_IS_FILE_FORM, |_, _| returns(1));
@@ -7460,7 +7460,7 @@ mod tests {
     #[test]
     fn save_game_ov2_saves_the_types_the_buffer_kind_allows() {
         let (mut e, events, buffer) = buffer_engine();
-        // 0x4e saved; 0x4a has no mask; 0x26 needs a file form; 0x89 needs
+        // 0x4e saved; 0x4a has no mask; 0x26 needs a created form; 0x89 needs
         // the buffer's flag.
         e.mem.set_u32(SAVE_KIND_TABLE + 0x26 * 4, 0x4000_0002);
         e.mem.set_u32(SAVE_KIND_TABLE + 0x4a * 4, 0);
@@ -7481,7 +7481,7 @@ mod tests {
                 ("end", vec![1, 0x5000])
             ]
         );
-        // With the flag, the type 0x89 is saved too; with a file form
+        // With the flag, the type 0x89 is saved too; with a created form
         // reference, the type 0x26 as well.
         e.mem.set_u32(buffer + 0x34, 1);
         e.mem.set_u32(buffer + 0x30, 0x77);
