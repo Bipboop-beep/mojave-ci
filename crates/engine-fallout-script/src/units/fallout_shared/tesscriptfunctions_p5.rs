@@ -463,7 +463,7 @@ const INVENTORY_ENTRY_DELETE: u32 = 0x0044_59e0;
 const EXTRA_LIST_CONSTRUCT: u32 = 0x0041_0360;
 /// Constructor of the two-word list head (`thiscall`, 8 bytes).
 const LIST_HEAD_CONSTRUCT: u32 = 0x0096_a2d0;
-/// `thiscall` on a list head (`item cell address`): appends the item.
+/// `thiscall` on a list head (`item cell address`): prepends the item.
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// `TESFullName::GetFullName` (Xbox PDB), `cdecl` (`form`): the name text.
 const GET_FULL_NAME: u32 = 0x0048_2720;
@@ -1424,7 +1424,7 @@ fn new_can_not_wear_list(e: &mut Engine, worn_flag: u32) -> u32 {
     list
 }
 
-/// Appends `list` (through a stack cell holding it) to the list head the
+/// Prepends `list` (through a stack cell holding it) to the list head the
 /// inventory entry's first member leads to (`POINTER_GET(entry)`).
 fn append_to_entry(e: &mut Engine, entry: u32, list: u32) {
     e.with_stack(4, |e, cell| {
@@ -6205,7 +6205,7 @@ mod tests {
         );
         assert!(calls(&e, OPERATOR_NEW).is_empty());
         assert_eq!(calls(&e, INVENTORY_ENTRY_DELETE), vec![vec![entry, 1]]);
-        // A head with no item in its first node: a new list is appended.
+        // A head with no item in its first node: a new list is prepended.
         let empty_entry = entry_with_list(&mut e, 0);
         e.register_double(GET_INVENTORY_ITEM, move |_, _| empty_entry.into_ret());
         start_log(&mut e);
