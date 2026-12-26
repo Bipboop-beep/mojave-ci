@@ -1,4 +1,4 @@
-# Addresses a fix or a built-in extender feature can override (docs/ENGINE_CRATE.md, "Typed code"): a
+# Addresses a fix or a plugin in script-extender mode can override. A
 # typed function never calls one directly, and typed_call! never names one. Columns: address, the
 # direct Rust calls the translations already make to it (a ratchet: repo_hygiene.rs fails on a new one,
 # and asks to lower the number when one goes), and what overrides it. Sources: the plugins' literal
@@ -39,8 +39,8 @@
 005c67e0	0	YUP,xNVSE
 005e0d20	0	script or frame function
 005e1160	0	script or frame function
-005e13a0	0	xNVSE (external plugin support)
-005e1550	0	xNVSE (external plugin support)
+005e13a0	0	xNVSE
+005e1550	0	xNVSE
 005e4810	0	ITR
 006155f0	0	ITR
 00619820	1	nv-rs dialogue topic index
