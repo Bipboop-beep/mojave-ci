@@ -1336,6 +1336,59 @@ mod hkpspheremotion_link {
     }
 
     #[test]
+    fn projected_mass_x87_operands() {
+        use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
+        use engine_core::x87::{control_word, set_control_word};
+
+        // GOG 00d1e5a0. With the normal along z, the squared cross product is x².
+        // FLD quiets inertia, but FADD reads inverse mass directly from memory.
+        let small = 0x7fc0_0011;
+        let large = 0x7fc0_0022;
+        let signalling = 0x7f80_0033;
+        let quieted = 0x7fc0_0033;
+        let one = 1.0f32.to_bits();
+        for (inertia, x, mass, expected) in [
+            (small, large, 0, [large; 2]),
+            (large, small, 0, [large; 2]),
+            (small, one, quieted, [quieted; 2]),
+            (small, one, signalling, [small; 2]),
+            (signalling, small, 0, [quieted; 2]),
+            (0xffc0_0011, one, small, [small; 2]),
+            // The product retains extra precision until the addition at 53 bits.
+            (one + 1, one + 1, 0xbf80_0003, [0, 0x2900_0000]),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            let this = motion(&mut e, [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]);
+            e.mem.set_u32(this + INVERSE_INERTIA, inertia);
+            e.mem.set_u32(this + INVERSE_INERTIA + 12, mass);
+            let point = e.mem.alloc(16);
+            store_vec(&mut e, point, [f32::from_bits(x), 0.0, 0.0, 0.0]);
+            let normal = e.mem.alloc(16);
+            store_vec(&mut e, normal, [0.0, 0.0, 1.0, 0.0]);
+            let out = e.mem.alloc(8);
+            for (word, expected) in [MAIN_THREAD, OTHER_THREADS].into_iter().zip(expected) {
+                e.mem.set_u32(out + 4, 0);
+                let saved = control_word();
+                set_control_word(word);
+                hkpspheremotion_link::hkp_sphere_motion_get_projected_point_velocity(
+                    &mut e,
+                    Ptr::new(this),
+                    Ptr::new(point),
+                    Ptr::new(normal),
+                    Ptr::new(out),
+                    Ptr::new(out + 4),
+                );
+                set_control_word(saved);
+                assert_eq!(
+                    e.mem.u32(out + 4),
+                    expected,
+                    "{word:#06x} {inertia:08x} {x:08x} {mass:08x}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn hkp_sphere_motion_get_projected_point_velocity() {
         Diff::new(entry!(
             0x00d1_e5a0,
