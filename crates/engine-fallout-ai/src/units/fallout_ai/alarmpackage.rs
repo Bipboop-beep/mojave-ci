@@ -1340,18 +1340,17 @@ mod tests {
             false.into_ret()
         });
         e.register(LIST_ADD, |e, a| {
+            let head = a[0];
             let item = e.mem.u32(a[1]);
-            if e.mem.u32(a[0]) == 0 {
-                e.mem.set_u32(a[0], item);
-                return Ret::default();
+            if item != 0 {
+                if e.mem.u32(head) != 0 {
+                    let node = e.mem.alloc(8);
+                    let old = e.mem.u64(head);
+                    e.mem.set_u64(node, old);
+                    e.mem.set_u32(head + 4, node);
+                }
+                e.mem.set_u32(head, item);
             }
-            let mut node = a[0];
-            while e.mem.u32(node + 4) != 0 {
-                node = e.mem.u32(node + 4);
-            }
-            let fresh = e.mem.alloc(8);
-            e.mem.set_u32(fresh, item);
-            e.mem.set_u32(node + 4, fresh);
             Ret::default()
         });
         e.register(LIST_COUNT, |e, a| {
@@ -1588,7 +1587,8 @@ mod tests {
         assert_eq!(calls(&e, OPERATOR_NEW), vec![vec![8]]);
         assert_eq!(calls(&e, LIST_CONSTRUCT), vec![vec![list]]);
         assert_eq!(calls(&e, LIST_ADD).len(), 2);
-        assert_eq!(e.mem.u32(list), 0x8800);
+        assert_eq!(e.mem.u32(list), 0x8900);
+        assert_eq!(e.mem.u32(e.mem.u32(list + 4)), 0x8800);
     }
 
     /// The save game: blocks per `GAME + 0x10`, debug per the setting's
@@ -1807,6 +1807,7 @@ mod tests {
         e.call(0x009e_c830, &args![this, 0x4500u32]);
         assert!(e.call(0x009e_c810, &args![this, 0x4500u32]).bool());
         assert_eq!(calls(&e, LIST_ADD).len(), 2);
+        assert_eq!(e.mem.u32(this + 0x80), 0x4500);
         // Removing: the list is not empty, so no EndInterruptPackage.
         e.call(0x009e_c850, &args![this, 0x4400u32, 0x6600u32]);
         assert!(calls(&e, END_INTERRUPT_PACKAGE).is_empty());
