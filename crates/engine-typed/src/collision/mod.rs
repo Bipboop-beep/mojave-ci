@@ -15,9 +15,9 @@
 //!   simulation islands. Not part of the world-data update: only the after-draw stage's ragdoll step
 //!   (`009781d0`) and the player's animation-movement update (`008885e0`) call it.
 //!
-//! What stays by address: `bhkCollisionObject::hktoNiTransform` (`00c65a80`, replaced by the fixes
-//! preset's smooth physics drawing, overridable.tsv), the Havok calls (motion type, hard keyframe,
-//! velocities' set-up, the blend's quaternion and transform helpers), the Havok world.
+//! What stays by address: `bhkCollisionObject::hktoNiTransform` (`00c65a80`, overridable.tsv),
+//! the Havok calls (motion type, hard keyframe, velocities' set-up, the blend's quaternion and
+//! transform helpers), the Havok world.
 //!
 //! Stage 1: the objects stay in guest memory. **Floats.** The world-data members run inside the scene
 //! graph's update, so wherever the scene family's pass runs (the main thread, and the AI threads for

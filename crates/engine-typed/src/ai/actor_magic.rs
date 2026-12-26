@@ -6,7 +6,7 @@
 //! alpha and its multipliers, the hit shaders, the cast powers' list and the refraction.
 //!
 //! - `Actor::Eat` (`008c1de0`) and `Actor::CastAlchemy` (`008c2090`); `Actor::DrinkPotion`
-//!   (`008c1f80`) stays a call by address: a fix replaces it (`overridable.tsv`), and the
+//!   (`008c1f80`) stays a call by address: it is overridable (`overridable.tsv`), and the
 //!   translation answers at its address.
 //! - The casts a hit makes (`008c2190`: the spell, the weapon's enchantment, the poison), a
 //!   weapon's or armour's enchantment (`008c2630`) and a worn item's (`008c1cd0`).
@@ -113,7 +113,7 @@ const TYPE_ENCHANTMENT_ITEM: u32 = 0x0118_3594;
 const TYPE_MAGIC_CASTER: u32 = 0x011a_1224;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 
-/// `Actor::DrinkPotion` (a fix replaces it), `Script::SetActionFlag` and the HUD message (a fix can
+/// `Actor::DrinkPotion` (overridable), `Script::SetActionFlag` and the HUD message (a fix can
 /// override it): called by address.
 const DRINK_POTION: u32 = 0x008c_1f80;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;

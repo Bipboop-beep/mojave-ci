@@ -24,7 +24,8 @@ const SHARED_VECTOR: u32 = 0x0126_7e30;
 /// The Havok lock (`01267b80`: owner, count) and `bhkCollisionObject::SetMotionType` (`00c65f40`,
 /// `thiscall(this, type, object, 0)`).
 const LOCK_OBJECT: u32 = 0x0126_7b80;
-/// `bhkCollisionObject::hktoNiTransform` (`00c65a80`): by address, a fix may replace it.
+/// `bhkCollisionObject::hktoNiTransform` (`00c65a80`): by address, since it is
+/// overridable.
 const COLLISION_HK_TO_NI: u32 = 0x00c6_5a80;
 /// The reciprocal's source (`011afe64`), the position scale (`01267e6c`) and the ones vector
 /// (`010ec7f0`).

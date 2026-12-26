@@ -119,14 +119,14 @@ pub fn interface_set_gun_scope_visible(e: &mut Engine, visible: u8) {
 // Typed from 00709c60
 /// Static wrapper (cdecl): forwards its byte argument to `0077f420`.
 pub fn fn_00709c60(e: &mut Engine, flag: u8) {
-    // The HUD guard may replace it (overridable.tsv).
+    // By address: it is overridable (overridable.tsv).
     e.call(0x0077_f420, &engine_core::args![flag]);
 }
 
 // Typed from 00709c80
 /// Static wrapper (cdecl): forwards its byte argument to `0077f490`.
 pub fn fn_00709c80(e: &mut Engine, flag: u8) {
-    // The HUD guard may replace it (overridable.tsv).
+    // By address: it is overridable (overridable.tsv).
     e.call(0x0077_f490, &engine_core::args![flag]);
 }
 

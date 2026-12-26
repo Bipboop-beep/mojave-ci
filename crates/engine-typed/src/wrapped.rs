@@ -180,7 +180,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x0043_c3b0, file_entry_offset(Ptr) -> u32),
         entry!(0x0045_12a0, set_cell_state(Ptr, u8)),
-        // The host's missing-tile fix registers over these three.
+        // These three are overridable: their callers reach them by address.
         entry!(0x0077_2c30, control::hud_main_menu_set_worldspace_text(Ptr)),
         entry!(
             0x0077_f420,

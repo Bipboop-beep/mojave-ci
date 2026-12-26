@@ -5,9 +5,9 @@
 //! highlight and context line, the four stance toggles, the talk-to it starts when it closes, and
 //! the bark and follower command script it plays.
 //!
-//! `Do_UseStim` (`00756490`) is the wrapped family's: it is an address the crash and leak fixes
-//! replace (`overridable.tsv`), and a member here would send this family by address, so its
-//! caller (`DoClick`) keeps calling it by address.
+//! `Do_UseStim` (`00756490`) is the wrapped family's: it is overridable (`overridable.tsv`), and
+//! a member here would send this family by address, so its caller (`DoClick`) keeps calling it by
+//! address.
 //!
 //! **Native.** The exe's order of work. Calls to functions no family types stay calls by address
 //! (the casts, the menu and tile functions, the audio, the dialogue item, the actor and process
@@ -103,7 +103,7 @@ const TYPE_TESFORM: u32 = 0x0118_3028;
 const TYPE_TESBOUNDOBJECT: u32 = 0x0118_3108;
 const TYPE_TESTOPIC: u32 = 0x0118_4720;
 /// `CompanionWheelMenu::Do_UseStim` (`00756490`, `thiscall`): the stimpak button's use, kept a
-/// call because the crash and leak fixes replace it.
+/// call by address because it is overridable.
 const DO_USE_STIM: u32 = 0x0075_6490;
 /// The bounded formatter (`00406d00`, `cdecl`: buffer, size, format, ...).
 const FORMAT_STRING: u32 = 0x0040_6d00;
@@ -546,7 +546,7 @@ pub fn companion_wheel_menu_do_click(
             true
         }
         1 => {
-            // By address: the crash and leak fixes' wheel stimpak part replaces it.
+            // By address: it is overridable.
             e.call(DO_USE_STIM, &args![this]);
             true
         }
@@ -2123,7 +2123,7 @@ fn talk_to(
 }
 
 /// This unit's native functions, by exe address. `Do_UseStim` (`00756490`) is not one: it is
-/// overridable, and the crash and leak fixes replace it.
+/// overridable.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(

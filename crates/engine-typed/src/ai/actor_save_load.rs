@@ -102,7 +102,7 @@ const VERSION_73_FIELDS: [(u32, u32); 1] = [(0x174, 1)];
 const VERSION_7B_FIELDS: [(u32, u32); 1] = [(0x118, 1)];
 
 /// `MobileObject`'s parts: the save size, save, load, revert, init load and finish init load.
-/// `MobileObject`'s process level for a new process (a fix may override it).
+/// `MobileObject`'s process level for a new process (overridable).
 const MOBILE_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// The save/load game's form id writer and reader.
 /// The form list's count, its add, its head's removal and the removal after a node.

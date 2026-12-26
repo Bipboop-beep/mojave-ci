@@ -36,7 +36,7 @@ pub enum Count {
     /// end) (ns, count).
     ObjectWaitNs,
     ObjectWaits,
-    /// Main's `Sleep`s (ns, count): the frame limiter's and the game's own.
+    /// Main's `Sleep`s (ns, count), all the game's own: its frame limit's and its other waits'.
     SleepNs,
     Sleeps,
     /// Main's waits for the render thread: in `Present` (frames in flight), for a reply (a read-back, a query), for
@@ -118,9 +118,7 @@ pub enum Count {
     /// the save/load object's and the script context's pass between the loops (`008727b0`'s branch, `008492b0`), and
     /// the second loop's two parts for each cell in load state 5: its references attached (`0054bcf0`: the cell's
     /// scripts, each reference's model queued and its 3D attached) with the buffer entry, and its 3D's properties and
-    /// update (`NiAVObject::UpdateProperties`, `00a59c60`). With the cell borders in steps row the second loop's two
-    /// parts (`GridLoadRefsNs`, `GridLoad3dNs`) also count the bring-up at the start of later frames' grid updates,
-    /// outside `GridLoadNs`, whose own Havok drop (flag 1) falls in no named part.
+    /// update (`NiAVObject::UpdateProperties`, `00a59c60`).
     GridLoadCellsNs,
     GridLoadHavokNs,
     GridLoadPassNs,
@@ -594,7 +592,7 @@ pub fn main_wait(kind: WaitKind, site: u32, ns: u64) {
             _ => {}
         }
     }
-    // Sleeps are main's own choice (the frame limiter), not something it was held up by.
+    // Sleeps are main's own choice (the game's frame limit), not something it was held up by.
     if kind != WaitKind::Sleep && ns > LONGEST_NS.load(Relaxed) {
         LONGEST_NS.store(ns, Relaxed);
         LONGEST_KIND.store(kind as u64, Relaxed);

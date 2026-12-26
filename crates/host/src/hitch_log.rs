@@ -10,7 +10,7 @@
 //! a 3 ms frame, which no screen shows, while a 10-15 ms frame in a 5 ms stream (the 200 fps target on a fast
 //! screen) is still caught. Lines of [`BIG_MS`] (16 ms, a whole 60 Hz refresh) or more say `big`. Loading-screen
 //! frames are neither judged nor counted in the median; the first frame after one is judged and its line says so. Play
-//! and menus keep a typical frame each (a menu runs at its own frame limit); a frame is judged against the kind the
+//! and menus keep a typical frame each; a frame is judged against the kind the
 //! frame before it showed, so the frame that opens the Pip-Boy is judged against play. A loading screen is the
 //! game's own (`uncap::screen`), a game loaded in the frame, or the loading screen's frames shown inside one of
 //! main's frames (a `coc`, a door, fast travel: more than two presents in the frame).
@@ -446,7 +446,7 @@ pub struct Shown {
     pub presents: u32,
 }
 
-/// The hitch test of a run's frames, play and menus apart (a menu runs at its own frame limit): the pure part of
+/// The hitch test of a run's frames, play and menus apart: the pure part of
 /// [`HitchLog::record`].
 #[derive(Clone, Default)]
 pub struct Judge {
@@ -904,7 +904,8 @@ impl Frame {
                 ),
             ));
         }
-        // Main's own sleeps (the frame limiter's, the game's): a frame they lengthen is said so.
+        // Main's own sleeps (the game's frame limit, its other waits): a frame they lengthen is
+        // said so.
         let slept = self.g(Count::SleepNs);
         if slept > 0 {
             said.push((

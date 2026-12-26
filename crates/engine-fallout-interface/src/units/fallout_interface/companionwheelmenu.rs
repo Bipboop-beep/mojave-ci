@@ -666,7 +666,7 @@ pub fn companion_wheel_menu_do_click(
             true
         }
         1 => {
-            // By address: the crash and leak fixes' wheel stimpak part replaces it.
+            // By address: it is overridable.
             e.call(DO_USE_STIM, &args![this]);
             true
         }

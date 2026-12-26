@@ -320,9 +320,12 @@ mod tests {
     /// `[mojave-ci ...]` sections are sections like any other.
     #[test]
     fn a_commented_key_is_never_found() {
-        let text = b"[mojave-ci Fixes]\r\n; Uncapped frame rate: a note\r\n;bUncap=1\r\n\
+        let text = b"[mojave-ci Fixes]\r\n; Half-loaded actor: a note\r\n;bHalfLoadedMove=1\r\n\
                      [Display]\r\n;iPresentInterval=0\r\niPresentInterval=1\r\n";
-        assert_eq!(ini_value(text, b"mojave-ci Fixes", b"bUncap"), None);
+        assert_eq!(
+            ini_value(text, b"mojave-ci Fixes", b"bHalfLoadedMove"),
+            None
+        );
         assert_eq!(
             ini_value(text, b"Display", b"iPresentInterval").unwrap(),
             b"1"

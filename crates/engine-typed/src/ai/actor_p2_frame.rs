@@ -13,7 +13,8 @@
 //! form, light and dismemberment, the parent cell, the magic target's dispel, the moving test, the
 //! rigid body, the shadow scene node and its lighting update). Every slot is called through the
 //! slot, and every other callee by address, as the exe calls it; the desired process level
-//! (`009334b0`) and the log (`005b5e40`) stay calls by address, as a fix can override them.
+//! (`009334b0`, overridable) and the log (`005b5e40`, which a fix can override) stay calls by
+//! address.
 //!
 //! **Threads and floats.** These run on main and on the AI threads, so the family's row says both.
 //! No float is computed here: a float the exe moves with `FLD`/`FSTP` is moved with a signalling
