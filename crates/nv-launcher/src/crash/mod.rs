@@ -865,6 +865,52 @@ mod tests {
     use super::*;
 
     #[test]
+    fn report_numbers_break_time_order_and_whole_words_fit_the_read_limit() {
+        let own = std::env::temp_dir().join(format!("mci-f12-boundary-{}", std::process::id()));
+        let reports = own.join("reports");
+        let time = SystemTime::now();
+        for (number, offset) in [("9", 10), ("10", 0)] {
+            let folder = reports.join(number);
+            std::fs::create_dir_all(&folder).unwrap();
+            let place = folder.join("place.txt");
+            std::fs::write(&place, "jtest here").unwrap();
+            std::fs::File::options()
+                .write(true)
+                .open(place)
+                .unwrap()
+                .set_modified(time + Duration::from_secs(offset))
+                .unwrap();
+        }
+        let ten = reports.join("10");
+        let start = std::fs::metadata(ten.join("place.txt"))
+            .unwrap()
+            .modified()
+            .unwrap();
+        let note = ten.join("note.txt");
+        std::fs::write(&note, "jtest left").unwrap();
+        let raw = f12_during(&reports, start).unwrap();
+        assert_eq!(raw.folder, "10");
+        assert_eq!(raw.place.as_deref(), Some("jtest here"));
+        assert_eq!(raw.note.as_deref(), Some("jtest left"));
+        assert_eq!(
+            f12_during(&reports, start + Duration::from_secs(5))
+                .unwrap()
+                .folder,
+            "9"
+        );
+        let mut known = Known::default();
+        known.words.push(("jtest".into(), "<user>"));
+        let scrubbed = f12_built(&own, &Scrubber::new(&known)).unwrap();
+        assert_eq!(scrubbed.place.as_deref(), Some("<user> here"));
+        assert_eq!(scrubbed.note.as_deref(), Some("<user> left"));
+        std::fs::write(&note, "a".repeat(65_536)).unwrap();
+        assert_eq!(short_text(&note), Some("a".repeat(65_536)));
+        std::fs::write(&note, "a".repeat(65_537)).unwrap();
+        assert_eq!(short_text(&note), None);
+        std::fs::remove_dir_all(own).unwrap();
+    }
+
+    #[test]
     fn the_same_crash_groups_alike_and_another_apart() {
         let a = Ending::Stop(
             "Game's main stopped in frame 12: read of 1a2b3c00 not mapped (in 00a1b2c3 < 00400000)"
