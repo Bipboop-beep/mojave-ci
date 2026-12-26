@@ -8426,25 +8426,23 @@ mod tests {
 
     /// Doubles for the list helpers and the allocator that the detection
     /// code uses: the node itself (`006815c0`), the next pointer
-    /// (`00726070`), append (`005ae3d0`), `operator new` / `delete`, the
+    /// (`00726070`), prepend (`005ae3d0`), `operator new` / `delete`, the
     /// `DetectionState` and list constructors, head removal, item removal and
     /// clear.
     fn list_doubles(e: &mut Engine) {
         e.register_double(0x0068_15c0, |_, a| ret(a[0]));
         e.register_double(0x0072_6070, |e, a| ret(e.mem.u32(a[0] + 4)));
         e.register_double(0x005a_e3d0, |e, a| {
-            let list = a[0];
+            let head = a[0];
             let item = e.mem.u32(a[1]);
-            if e.mem.u32(list) == 0 {
-                e.mem.set_u32(list, item);
-            } else {
-                let mut last = list;
-                while e.mem.u32(last + 4) != 0 {
-                    last = e.mem.u32(last + 4);
+            if item != 0 {
+                if e.mem.u32(head) != 0 {
+                    let node = e.mem.alloc(8);
+                    let old = e.mem.u64(head);
+                    e.mem.set_u64(node, old);
+                    e.mem.set_u32(head + 4, node);
                 }
-                let node = e.mem.alloc(8);
-                e.mem.set_u32(node, item);
-                e.mem.set_u32(last + 4, node);
+                e.mem.set_u32(head, item);
             }
             ret(0)
         });
@@ -8607,11 +8605,12 @@ mod tests {
         let result = e.call(0x008f_6180, &args![this, 0u32]).u32();
         let copies = list_items(&e, result);
         assert_eq!(copies.len(), 2);
-        assert_ne!(copies[0], first);
-        assert_eq!(e.mem.u32(copies[0]), 0xa1);
-        assert_eq!(e.mem.i32(copies[0] + 8), 5);
-        assert_eq!(e.mem.u32(copies[1]), 0xa2);
-        assert_eq!(e.mem.i32(copies[1] + 8), 7);
+        assert_ne!(copies[0], second);
+        assert_eq!(e.mem.u32(copies[0]), 0xa2);
+        assert_eq!(e.mem.i32(copies[0] + 8), 7);
+        assert_ne!(copies[1], first);
+        assert_eq!(e.mem.u32(copies[1]), 0xa1);
+        assert_eq!(e.mem.i32(copies[1] + 8), 5);
     }
 
     #[test]
@@ -9804,12 +9803,12 @@ mod tests {
         let frame = next_frame(&mut e, 0xb8);
         e.call(0x008f_ce90, &args![fresh, buffer]);
         // The 0xb8-byte frame: the form words at EBP-0x2c (+0x8c) and EBP-0x38 (+0x80).
-        let appends = calls_to(&e, LIST_PREPEND);
-        assert!(appends
+        let prepends = calls_to(&e, LIST_PREPEND);
+        assert!(prepends
             .iter()
             .filter(|c| c[0] == fresh + 0x38c)
             .all(|c| c[1] == frame + 0x8c));
-        assert!(appends
+        assert!(prepends
             .iter()
             .filter(|c| c[0] == fresh + 0x394)
             .all(|c| c[1] == frame + 0x80));
@@ -9835,10 +9834,10 @@ mod tests {
             assert_eq!(e.mem.u32(fresh + offset), forms[index], "{offset:x}");
         }
         assert_eq!(e.mem.u32(fresh + 0x3f8), forms[7]);
-        assert_eq!(list_items(&e, fresh + 0x38c), vec![forms[0], forms[1]]);
+        assert_eq!(list_items(&e, fresh + 0x38c), vec![forms[1], forms[0]]);
         assert_eq!(list_items(&e, fresh + 0x394), vec![forms[2]]);
         let loaded_spoken = e.mem.u32(fresh + 0x264);
-        assert_eq!(list_items(&e, loaded_spoken), vec![forms[3], forms[4]]);
+        assert_eq!(list_items(&e, loaded_spoken), vec![forms[4], forms[3]]);
         assert_eq!(e.mem.u32(e.mem.u32(fresh + 0x368)), 0x7001);
         let loaded_avoid = e.mem.u32(fresh + 0x44c);
         let avoid_items = list_items(&e, loaded_avoid);
@@ -12580,7 +12579,7 @@ mod tests {
         stub(&mut e, 0x0047_02f0, 0);
         let process = e.mem.alloc(0x500);
         let list = e.call(0x0090_0c20, &args![process, 0xa1u32, 1u32]).u32();
-        assert_eq!(list_items(&e, list), vec![flagged, plain]);
+        assert_eq!(list_items(&e, list), vec![plain, flagged]);
         // A null actor, or one without base data, gives null.
         let process = e.mem.alloc(0x500);
         assert_eq!(e.call(0x0090_0c20, &args![process, 0u32, 1u32]).u32(), 0);
