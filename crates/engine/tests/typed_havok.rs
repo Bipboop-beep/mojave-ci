@@ -4446,6 +4446,41 @@ fn havok_closest_segments() {
 }
 
 #[test]
+fn havok_closest_segments_nan_destinations() {
+    // GOG 00d22e40. The x87 selects the larger payload for t, while SSE
+    // keeps the destination when forming the difference and its squared length.
+    let x = NAN + 9;
+    let y = NAN + 10;
+    let z = NAN + 11;
+    for (u, c, v, expected) in [
+        (
+            [0, 0, x, 0],
+            [z, 0, 0, 0],
+            [ONE, 0, 0, 0],
+            [0, 0, x, 0, z, z, x, z, x],
+        ),
+        (
+            [ONE, 0, 0, 0],
+            [0; 4],
+            [x, y, z, 0],
+            [ONE, 0, 0, 0, z, z, z, z, z],
+        ),
+    ] {
+        for word in [MAIN_THREAD, OTHER_THREADS] {
+            let mut e = Engine::new_untyped_for_test();
+            let [a, u, c, v] = [[0; 4], u, c, v].map(|row| Ptr::new(block(&mut e, 16, &row)));
+            let out = e.mem.alloc(0x30);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            let status = gsk::closest_segments(&mut e, a, u, c, v, Ptr::new(out));
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            let actual = std::array::from_fn(|i| e.mem.u32(out + 4 * i as u32));
+            assert_eq!(status, 1);
+            assert_eq!(actual, expected, "{word:#06x} {actual:08x?}");
+        }
+    }
+}
+
+#[test]
 fn havok_closest_segments_preserves_the_exponent_before_clamping() {
     const LENGTHS: &[u32] = &[10.0f32.to_bits(), 1_000_000.0f32.to_bits()];
     // At length 1e6 the determinant fits in f32, but its square does not.
