@@ -215,6 +215,7 @@ const LENGTH_2D: u32 = 0x0059_5c80;
 const TANGENTS: u32 = 0x006b_b570;
 const ABS: u32 = 0x0040_8840;
 const NODE_COST: u32 = 0x006b_9130;
+const COST_SO_FAR: u32 = 0x006a_7f50;
 const HOLDER_CTOR: u32 = 0x0042_fb00;
 const HOLDER_DTOR: u32 = 0x0042_fa40;
 
@@ -2494,7 +2495,7 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
             ],
         );
     }
-    let so_far = e.call(NODE_COST, &args![node]).f64();
+    let so_far = e.call(COST_SO_FAR, &args![node]).f64();
     e.mem.set_u32(ebp - 0xac, to_float(so_far).to_bits());
     if e.call(NODE_WORD_54, &args![node]).u32() != 0 {
         let pov = e.mem.u32(c.data);

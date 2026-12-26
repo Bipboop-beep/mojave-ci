@@ -49410,6 +49410,44 @@ fn b28_get_node_connections() {
 }
 
 #[test]
+fn b28_get_node_connections_as_the_exe() {
+    // The CALL 006a7f50 at 006a02c9 takes the node's cost so far (+0, 100), not the estimate the
+    // queue orders by (+4, 7). The tangent of length 3 is added to it.
+    let mut e = Engine::new_untyped_for_test();
+    stand_ins(&mut e);
+    b28_pages(&mut e);
+    b28_plus_eight(&mut e);
+    e.register(0x006b_b570, |_, _| ret(1));
+    e.register(0x006d_d640, |_, _| ret(1));
+    e.register(0x006a_0ef0, |e, a| {
+        point_at(e, a[3] + 0xc, [3.0f32.to_bits(), 0, 0]);
+        ret(1)
+    });
+    e.register(0x006a_0ac0, |_, _| ret_f(1.0));
+    // The node for the key gets the cost; 2 ends the connection there.
+    e.register(0x006b_3420, |e, a| {
+        e.mem.set_u32(B28_MODE, a[2]);
+        ret(2)
+    });
+    let this = e.mem.alloc(0x2200);
+    let pov = b28_pov(&mut e, 3, [0, 0, 0], ONE);
+    let other = b28_pov(&mut e, 2, [TEN, 0, 0], ONE);
+    b28_lists(&mut e, this, &[pov, other]);
+    let node = e.mem.alloc(0x60);
+    e.mem.set_f32(node, 100.0);
+    e.mem.set_f32(node + 4, 7.0);
+    e.mem.set_u32(node + 8, pov);
+    let connections = e.mem.alloc(0x10);
+    assert!(pov_search::get_node_connections(
+        &mut e,
+        Ptr::new(this),
+        Ptr::new(node),
+        Ptr::new(connections)
+    ));
+    assert_eq!(e.mem.f32(B28_MODE), 103.0);
+}
+
+#[test]
 fn b28_is_goal_node() {
     Diff::new(entry!(0x006a_08a0, pov_search::is_goal_node(Ptr, Ptr) -> bool))
         .common()
