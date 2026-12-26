@@ -183,7 +183,7 @@ const THREAD_WARNING_COUNT: u32 = 0x0046_e8a0;
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// Prepends the word at the pointer to a list (`thiscall` (list, pointer),
 /// `005ae3d0`).
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// Finds a node by name under a root (`cdecl` (root, name), `004aae30`).
 const FIND_NODE: u32 = 0x004a_ae30;
 /// The parent of a node (`thiscall`, the word at `+0x18`; `009611e0`).
@@ -544,7 +544,7 @@ pub fn fn_005e5320(e: &mut Engine, this: Ptr, list: u32) {
         if e.call(0x005e_5380, &args![part]).bool() {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), part);
-                e.call(LIST_APPEND, &args![list, slot]);
+                e.call(LIST_PREPEND, &args![list, slot]);
             });
         }
     }
@@ -1292,7 +1292,7 @@ mod tests {
     }
 
     #[test]
-    fn flagged_parts_are_appended_to_the_list() {
+    fn flagged_parts_are_prepended_to_the_list() {
         let mut e = Engine::new();
         let d = body_part_data(&mut e);
         let flagged = body_part(&mut e, 0);
@@ -1302,7 +1302,7 @@ mod tests {
         e.mem.set_u32(d.addr() + 0x34 + 4 * 6, flagged);
         let seen = Rc::new(RefCell::new(Vec::new()));
         let sink = seen.clone();
-        e.register_double(LIST_APPEND, move |e, a| {
+        e.register_double(LIST_PREPEND, move |e, a| {
             sink.borrow_mut().push((a[0], e.mem.u32(a[1])));
             Ret::default()
         });
