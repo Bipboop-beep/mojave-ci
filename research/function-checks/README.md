@@ -13,9 +13,10 @@ instead.
 2. If free, click **Claim** and submit the prefilled issue. Keep its title,
    for example `Check: menus-01`. The first claim wins. Keep at most three
    active claims at once.
-3. Post progress on your issue. After 30 days without news someone else can
-   take over by commenting `Claiming this` there. Use the same issue. If you
-   stop early, leave your partial report so the next person can continue.
+3. Post progress as comments on your claim. After 30 days without a comment
+   from the claimant, someone else can take over by commenting exactly
+   `Claiming this` on that issue. If you stop early, leave your partial report
+   so the next person can continue.
 
 Work from current `main`. Maintainers may change these functions while you work.
 
@@ -50,8 +51,12 @@ Follow the [comparison rules](../../CONTRIBUTING.md#changes-to-the-games-behavio
 and say what you couldn't run. Update that PR with any corrections.
 
 With no fixes, post the report on the claim issue. A maintainer checks the
-report and closes the issue when complete. Call out remaining work on the issue
-before closing so it can be followed up. Leave the catalog out of your PR.
+report and closes the issue when complete. Leave the catalog out of your PR.
+
+List any `unchecked` addresses and reasons on the claim issue. Before merging
+or closing the claim, a maintainer links a follow-up issue there for these
+addresses. To pick up remaining work, use that follow-up issue instead of
+claiming the whole batch again.
 
 ## Batches
 

@@ -37,9 +37,8 @@ Otherwise write "Not a game change".
 <!--
 List what you ran, on which system, and the results. The commands are under
 https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md#checks
-CI does not build or test the engine crates yet. For engine changes, say what
-you built and tested yourself. For each fix, say which test fails without
-the fix. Also say what you did not test.
+For engine changes, say what you built and tested locally. For each fix,
+say which test fails without the fix. Also say what you did not test.
 
 For game code, show the same comparison with the original before and after your
 change, and name what nothing can check yet. If you can't run the original, say
