@@ -2906,6 +2906,22 @@ pub fn capture(c: &crate::Capture) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn changes_keep_the_retry_deadline_and_the_oldest_choice_expires() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut frame = FrameState::default();
+        frame.on_frame(FrameStep::Skip, (0, false), start);
+        frame.changed();
+        let due = |ms| frame.wake(true, false, ms, (1, false), at(ms)).1;
+        assert!(!due(50));
+        assert!(!due(99));
+        assert!(due(100));
+        let recent = [start, at(1)];
+        assert!(!may_choose_again(&recent, at(999)));
+        assert!(may_choose_again(&recent, at(1000)));
+    }
+
     fn place(game: Option<&str>, mods: bool) -> Place {
         Place {
             own: PathBuf::new(),
