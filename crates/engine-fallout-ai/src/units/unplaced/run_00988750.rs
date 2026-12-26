@@ -98,7 +98,7 @@ const START_DIALOGUE: u32 = 0x0098_39b0;
 const ACTOR_PLUS_44: u32 = 0x005d_43c0;
 /// `005ac750`: `Script::SetActionFlag` (engine map), cdecl.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `0040ebd0`: the larger of two floats (cdecl, ST0).
+/// `0040ebd0`: the smaller of two floats (cdecl, ST0).
 const FLOAT_MAX: u32 = 0x0040_ebd0;
 /// `0098bfb0` (engine map: `combatgroup.cpp`): (location, radius, 0).
 const ADD_SEARCH_LOCATION: u32 = 0x0098_bfb0;
