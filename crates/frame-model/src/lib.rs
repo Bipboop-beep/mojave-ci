@@ -59,8 +59,8 @@
 //! decompiler drops two blocks (`0086ebd7`, `0086ec00`) that test a local
 //! the function sets to 0 just before (`0086ebbb`), so they are never taken.
 //!
-//! The viewer orders its per-frame systems by these stages and steps and
-//! runs them under these gates (the removed `viewer/src/frame_order.rs`, Phase 1 PR 3).
+//! Phase 1's viewer ordered its per-frame systems by these stages and steps and
+//! ran them under these gates (the removed `viewer/src/frame_order.rs`, Phase 1 PR 3).
 //! The player's step, `Main::OnIdle_UpdatePlayer`, is split further in
 //! [`player`] (Phase 1 PR 4); the world and time stage's callees in
 //! [`world_time`] (Phase 1 PR 5); the AI task stage (the AI linear task
