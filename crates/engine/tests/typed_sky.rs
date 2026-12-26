@@ -5179,7 +5179,7 @@ fn climate_refresh_override_and_midnight() {
         .family(&CRT)
         .control_words(&[0x027f, 0x007f])
         .inputs(&[
-            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
             Input::Flag,
         ])
         .max_cases(130)
@@ -5263,6 +5263,18 @@ fn climate_refresh_override_and_midnight() {
                     if case == 12 {
                         e.mem.set_u32(sky + 0x1c, next);
                     }
+                }
+                // 24 + 0.7500002 - 23.75 is exactly the interval of 1 at 24 bits: no new weather.
+                13 => {
+                    e.mem.set_u8(climate + 0x54, 255);
+                    e.mem.set_f32(sky + 0xec, f32::from_bits(0x3f40_0004));
+                }
+                // 24 + 0.1 - 23.75 over 4 hours: sky + 0xf4 is 3db33340 at 24 bits, 3db33333 at 53.
+                14 => {
+                    e.mem.set_u32(sky + 0x14, next);
+                    e.mem.set_f32(sky + 0xec, 0.1);
+                    e.mem.set_f32(0x011c_cc0c, 4.0);
+                    e.mem.set_f32(0x011c_cc8c, 4.0);
                 }
                 _ => unreachable!(),
             }

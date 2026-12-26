@@ -20,7 +20,7 @@ fn elapsed(e: &Engine, sky: u32) -> f64 {
     let now = f64::from(e.mem.f32(sky + HOUR));
     let prior = f64::from(e.mem.f32(sky + UPDATED));
     let wrap = if prior > now { 24.0 } else { 0.0 };
-    (wrap + now) - prior
+    (x87_step(wrap) + now - prior).value()
 }
 
 fn refresh_due(e: &mut Engine, sky: u32, climate: u32) -> bool {
