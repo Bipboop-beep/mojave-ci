@@ -687,7 +687,10 @@ pub fn render(tree: &Tree, batches: &[Batch], start_here: &str) -> String {
 
 /// The text under the title.
 const INTRO: &str = "\
-This is the historical nv-rs batch list. All listed batches are complete.
+This is nv-rs's list of batches. A batch was a group of up to 100
+translated functions that one pull request rewrote as native Rust. The
+line under this list says how many are done. *Earlier claim* names the
+nv-rs issue that had claimed a file before there were batches.
 
 - **See its functions.** From the repository's top folder,
   `cargo run -p nvinspect --bin native-batches -- show <batch ID>` lists the functions of the batch
@@ -697,7 +700,7 @@ This is the historical nv-rs batch list. All listed batches are complete.
 - **The columns.** *Files*: from the crate's `src` folder; a name alone is in the folder of the file
   before it, and a range is a slice's first and last address. *Left / at creation*: functions still
   without a native version, and how many the batch had when it was made (*done* when none is left).
-  *Overridable*: functions left in it that a fix or a built-in extender may replace
+  *Overridable*: functions left in it that a fix or a plugin in script-extender mode may replace
   (`crates/engine-core/data/overridable.tsv`): call those with `e.call` and keep their extender
   checks ([How to convert a file](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#how-to-convert-a-file), step 3).
 - **Refreshing.** `cargo run -p nvinspect --bin native-batches -- write` refreshes the counts; do it
