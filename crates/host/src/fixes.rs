@@ -881,8 +881,8 @@ const TEST_VARIABLES: &[&str] = &[
     "NV_NATIVE_DRAW_STATS",
 ];
 
-/// Whether a launcher started this run for play: `NV_SETTINGS` set (Play.exe, and the play
-/// folder's Play.cmd through apply-settings.sh). No scripted, gated or measured run sets it
+/// Whether a launcher started this run for play: `NV_SETTINGS` set by Play.exe or play.sh.
+/// No scripted, gated or measured run sets it
 /// (`NV_SAVE_OUT` is not a sign: scripts that make saves set it too). Only such a run reads
 /// `Fallout.ini`'s `[mojave-ci ...]` keys and takes play's borderless window ([`PLAY_BORDERLESS`]),
 /// and then only when it is no test ([`TEST_VARIABLES`], a fix's own variable, a test's command
@@ -1022,7 +1022,7 @@ pub fn install(e: &mut Engine, choice: &Choice) {
 }
 
 /// The settings file: `NV_SETTINGS` when set; else `settings.ini` beside the program or in the
-/// folder above it (a package has `app\nv-viewer.exe` under the folder with `Play.cmd`). The same
+/// folder above it (a package has `app\FalloutNV.exe` under the folder with `Play.exe`). The same
 /// file the launcher's Settings screen writes (and older previews' Settings.cmd wrote).
 pub fn settings_file() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("NV_SETTINGS") {
