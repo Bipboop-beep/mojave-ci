@@ -1011,6 +1011,28 @@ use address::{addresses, ipv4_from};
 mod tests {
     use super::*;
 
+    #[test]
+    fn save_suffixes_and_numeric_character_folders_are_scrubbed_in_context() {
+        let scrubber = player();
+        let cases = [
+            ("Quest.NvSe_", "<save>.NvSe_"),
+            ("Quest.NvSe2", "Quest.NvSe2"),
+            ("\"Quest: part.FOS.bak\"", "\"<save>.FOS.bak\""),
+            (
+                r"D:\Profiles\Jo Tester\Documents\My Games\FalloutNV\Saves\123456\x.txt",
+                r"<home>\...\<save>\x.txt",
+            ),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(scrubber.text(text), expected);
+        }
+        let joined = cases.map(|(text, _)| text).join("\n");
+        assert_eq!(
+            scrubber.text(&joined),
+            cases.map(|(_, expected)| expected).join("\n")
+        );
+    }
+
     /// A made-up player: home `D:\Profiles\Jo Tester` (Windows) or `/home/jtest`, user names
     /// `jtest` and `Jo Tester`, computer `JT-DESK`, the game in `E:\Steam\steamapps\common\Fallout
     /// New Vegas`, MCI in `F:\Games\mojave-ci`.
