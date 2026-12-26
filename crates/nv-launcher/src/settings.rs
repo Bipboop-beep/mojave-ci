@@ -192,7 +192,6 @@ const PLAIN: &[(&str, &str, &str)] = &[
     ("bShaderWarm", "Shaders made ready in menus", "With Direct3D 9, the graphics driver makes the game's shaders ready in the menus, not at their first use in play, where a frame would wait."),
     ("bIOWait", "Shorter waits for loading", "The game's waits for loading (entering an area, a load, a save) end once the files are in, not up to 50 ms later."),
     ("bLoadSteps", "Smoother running between areas", "While you run between areas, loading is done in smaller steps each frame, so frame times jump less; far objects may appear a few frames later."),
-    ("bDeadLightGuard", "Destroyed light crash fix", "A light destroyed while something still used it no longer stops the game (seen in fights with JIP's projectile lights)."),
     ("bThreadHeap", "Faster memory handling", "The game gets memory for its objects and texts faster: the pause menu opens sooner with mods and fights stutter less."),
     ("bHalfLoadedMove", "Fast running crash fix", "Running fast across areas no longer crashes the game when a character there changes how the game runs it while it is still loading."),
     ("bGridShiftWait", "Very fast movement freeze fix", "Moving very fast across areas no longer freezes the game when an area finishes loading just as you cross into the next."),

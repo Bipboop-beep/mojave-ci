@@ -10,18 +10,10 @@ use engine_core::ptr::Ptr;
 use engine_core::{typed_call, Engine};
 
 /// Whether a light is active: its index (`u16` +0x110) is not 0xff and its light's (+0xf8) app-culled bit (byte
-/// +0x30, bit 0) is clear; for the non-shadow form also its byte +0xec is not 1. With the fixes row "dead lights in a
-/// light list" a light whose light (+0xf8) is 0 is not active (the exe reads through it,
-/// [`crate::lights::dead`]).
+/// +0x30, bit 0) is clear; for the non-shadow form also its byte +0xec is not 1.
 fn active(e: &Engine, light: u32, non_shadow: bool) -> bool {
-    if packet::pass_light_half(e, light, 0x110) == 0xff {
-        return false;
-    }
-    let data = packet::pass_light_word(e, light, 0xf8);
-    if data == 0 && crate::lights::dead::skips_null(e) {
-        return false;
-    }
-    packet::light_value_byte(e, data, 0x30) & 1 == 0
+    packet::pass_light_half(e, light, 0x110) != 0xff
+        && packet::light_value_byte(e, packet::pass_light_word(e, light, 0xf8), 0x30) & 1 == 0
         && (!non_shadow || packet::pass_light_byte(e, light, 0xec) != 1)
 }
 

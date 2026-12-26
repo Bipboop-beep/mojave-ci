@@ -279,7 +279,6 @@ pub fn decal_passes(
     _unused_6: u32,
 ) -> u32 {
     let base = this.addr();
-    crate::lights::dead::sweep(e, base, geometry);
     let state = (kind << 8) | render_mode;
     let flags1 = e.mem.u32(base + FLAGS1);
     let wide = flags1 & 0x0080_0000 != 0;
