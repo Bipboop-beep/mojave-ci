@@ -17,8 +17,9 @@
 //! at another rate goes through DirectSound's converter (`super::resampler`, translated from
 //! the player's `dsound.dll` and `RESAMPLEDMO.DLL`): the first one, until a frequency moves by
 //! more than 1/500 of a buffer's rate ([`refresh_voice`]), then the second one for every buffer.
-//! Without the player's `RESAMPLEDMO.DLL` (another build) a buffer that needs it is not heard
-//! (named once on stderr).
+//! If the first converter's tables are missing or unreadable, a buffer at another rate uses
+//! the second converter instead. Its samples can differ from DirectSound's (reported once
+//! on stderr).
 //!
 //! The device mixes in the channel layout DirectSound gives it (`super::speakers`): on an
 //! endpoint of three or more channels two (front left and right) until the game makes its first
@@ -1649,7 +1650,7 @@ fn device_from(mix: Layout, made: &[(Layout, bool)]) -> DeviceLayout {
 }
 
 /// Starts playing the game's sound on the player's default device; false when there is no
-/// device (or not on Windows). Buffers made before keep playing silently until their next
+/// device. Buffers made before keep playing silently until their next
 /// `Play`.
 pub fn start_output(e: &mut Engine) -> bool {
     use super::sound_out::Refused;
