@@ -3798,7 +3798,7 @@ mod track_analysis {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             let [a, b, c, d, _, v, _, _] = buffers(e);
             router(e);
@@ -3859,6 +3859,17 @@ mod track_analysis {
                         &[0., 0., 0., 0., x, x, z, w, 1., 1., 1., 0.],
                     );
                 }
+            }
+            if case.word(0) == 4 {
+                // In the sign test (00e4fb9e), x and z cancel and y leaves -2^-28.
+                // Pairing x with y first loses y, so the rotation is added instead.
+                let s = std::f32::consts::FRAC_1_SQRT_2;
+                e.mem.set_u32(a + 8, 2);
+                e.mem.set_f32(v + 36, 0.5);
+                e.mem.set_u32(v + 60, 0);
+                values(e, d + 16, &[0.5; 4]);
+                values(e, d + 48, &[1., 2., 3., 0., s, -f32::EPSILON / 16., -s, 0.]);
+                values(e, d + 80, &[1., 1., 1., 0.]);
             }
             values(e, 0x010c_7170, &[1.; 4]);
             e.mem.set_f32(0x010c_71bc, 1.);
