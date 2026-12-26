@@ -105,6 +105,48 @@ fn distance_point_triangle() {
 }
 
 #[test]
+fn distance_segment_segment_nan_operands() {
+    use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
+    use engine_core::units::crt::set_x87_control_word;
+
+    // GOG 00eaf310_1, then two parallel segments with the origins swapped.
+    // FSUB uses the second origin directly from memory, while FLD quiets the first.
+    let origin = |x| [x, 0, 0, 1.0f32.to_bits(), 0, 0];
+    let quiet = origin(0x7fc0_0022);
+    let signalling = origin(0x7f80_0123);
+    for (first, second, t, distance_bits) in [
+        (
+            [u32::MAX; 6],
+            [u32::MAX; 6],
+            0x7fff_ffff,
+            0x7fff_ffff_e000_0000,
+        ),
+        (quiet, signalling, 0xffc0_0022, 0x7ff8_0004_4000_0000),
+        (signalling, quiet, 0xffc0_0123, 0x7ff8_0024_6000_0000),
+    ] {
+        for word in [MAIN_THREAD, OTHER_THREADS] {
+            let mut e = Engine::new_untyped_for_test();
+            setup_bv(&mut e);
+            let [a, b] = [first, second].map(|words| {
+                let p = e.mem.alloc(24);
+                for (i, bits) in words.into_iter().enumerate() {
+                    e.mem.set_u32(p + 4 * i as u32, bits);
+                }
+                Ptr::new(p)
+            });
+            let out = e.mem.alloc(8);
+            e.mem.set_u32(out, u32::MAX);
+            set_x87_control_word(&mut e, word);
+            let result = distance::segment_segment(&mut e, a, b, Ptr::new(out), Ptr::new(out + 4));
+            set_x87_control_word(&mut e, OTHER_THREADS);
+            assert_eq!(e.mem.u32(out), 0);
+            assert_eq!(e.mem.u32(out + 4), t, "{word:#06x}");
+            assert_eq!(result.to_bits(), distance_bits, "{word:#06x}");
+        }
+    }
+}
+
+#[test]
 fn distance_segment_segment() {
     // Oblique edges let the closest point move off a corner onto either edge.
     const OFFSETS: &[u32] = &[0, 1, 2, 3, 4, 5, 6];
