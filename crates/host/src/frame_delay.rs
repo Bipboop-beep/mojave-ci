@@ -1,3 +1,6 @@
+//! Match poll timestamps to completed presents and summarize the measured delays.
+//! The caller reads the clocks and game state, chooses the interval and writes the log.
+
 use std::collections::VecDeque;
 use std::time::Instant;
 

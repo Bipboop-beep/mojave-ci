@@ -1,3 +1,7 @@
+//! Format a place and its console commands from the forms, position and settings supplied by
+//! the host. The host reads game memory and environment variables and schedules the report.
+//! The platform writes the file.
+
 /// A grid cell's side in game units.
 const CELL_SIZE: f32 = 4096.0;
 

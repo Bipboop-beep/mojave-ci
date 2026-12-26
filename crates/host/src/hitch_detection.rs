@@ -1,3 +1,7 @@
+//! Decide whether a frame duration is a hitch or a change of pace and whether to admit a line
+//! at the supplied session time. The caller reads the clock and game state, chooses the history
+//! and writes the log.
+
 use std::collections::VecDeque;
 
 /// A frame shorter than this is never a hitch (ms).
