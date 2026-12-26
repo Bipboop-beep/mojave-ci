@@ -715,21 +715,19 @@ fn rotate() {
     .setup(rotate_words)
     .run()
     .assert_same();
-    // Under the main thread's, in 2^-4 to 4 ([`unit`]): each component a sum of three products the
-    // exe rounds at each step, at most 4 * 2^-24 of the products' sizes (below 48) from the native
-    // sum. Within 4 ulps, or 2^-16 in value.
+    // The dot products round at each operation. Compare fractional inputs bit for bit
+    // under both thread settings and all three directed rounding modes.
     let report = Diff::new(entry!(
         0x004b_4500,
         math::rotate(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .common(0x004b_4500)
-    .main_thread(4)
-    .float_abs(2f32.powi(-16))
+    .control_words(&[MAIN_THREAD, OTHER_THREADS, 0x047f, 0x087f, 0x0c7f])
     .inputs(&inputs(&[&P3, &P3]))
     .max_cases(128)
     .setup(|e, case| rotate_words(e, &folded(case, unit)))
     .run();
-    println!("rotate on the main thread: {report}");
+    println!("rotate across control words: {report}");
     report.assert_same();
 }
 
