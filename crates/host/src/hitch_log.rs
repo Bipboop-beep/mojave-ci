@@ -1805,6 +1805,61 @@ mod tests {
         assert_eq!(judge(true, 0, 1, true), (false, false));
     }
 
+    /// One present is a normal frame, two are not yet a loading screen, three are.
+    #[test]
+    fn exactly_three_presents_are_a_loading_screen() {
+        let mut j = Judge::default();
+        let presents = |presents| Shown {
+            presents,
+            ..shown(false)
+        };
+        assert!(j.frame(Some(5.0), presents(2)).is_some());
+        assert_eq!(j.frame(Some(5.0), presents(3)), None);
+        let after = j.frame(Some(5.0), presents(1)).unwrap();
+        assert!(after.after_load && !after.menu);
+    }
+
+    /// A frame that is not judged shows its menu to nobody: the next one is judged against the kind of the last
+    /// judged frame. A menu frame says so itself.
+    #[test]
+    fn an_unjudged_menu_frame_leaves_the_history_of_the_next_alone() {
+        let mut j = Judge::default();
+        for _ in 0..32 {
+            j.frame(Some(5.0), shown(false));
+        }
+        let load = Shown {
+            loads: 1,
+            ..shown(true)
+        };
+        assert_eq!(j.frame(Some(900.0), load), None);
+        // Against play's 5 ms; the menu has no typical frame yet and would call it normal.
+        let judged = j.frame(Some(20.0), shown(true)).unwrap();
+        assert_eq!(
+            judged,
+            Judged {
+                verdict: Hitch(5.0),
+                after_load: true,
+                menu: true,
+            }
+        );
+        assert_eq!(j.frame(Some(20.0), shown(true)).unwrap().verdict, Normal);
+    }
+
+    /// The run's first frame has no length. On a loading screen it still marks the first judged one after it.
+    #[test]
+    fn a_run_that_starts_on_a_loading_screen_marks_its_first_judged_frame() {
+        let mut j = Judge::default();
+        let screen = Shown {
+            loading_screen: true,
+            ..shown(false)
+        };
+        assert_eq!(j.frame(None, screen), None);
+        assert!(j.frame(Some(5.0), shown(false)).unwrap().after_load);
+        let mut j = Judge::default();
+        assert_eq!(j.frame(None, shown(false)), None);
+        assert!(!j.frame(Some(5.0), shown(false)).unwrap().after_load);
+    }
+
     fn frame() -> Frame {
         Frame {
             ms: 64.0,
