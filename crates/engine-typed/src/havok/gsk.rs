@@ -347,14 +347,13 @@ pub fn closest_segments(e: &mut Engine, a: Ptr, u: Ptr, c: Ptr, v: Ptr, out: Ptr
 /// The parameters `(s, t)` and the clamp bits of [`closest_segments`] at the thread's precision.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn segment_parameters(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (f32, f32, u32) {
-    use engine_core::x87::{x87_load32, x87_step, X87Step};
+    use engine_core::x87::{x87_load32, x87_step};
     // Keep x87 NaN selection at both precisions and the wider exponent range
     // between float stores, even at 24 bits.
     let w = |x: f32| x87_step(x87_load32(x.to_bits()));
-    let stored = X87Step::single;
-    let determinant = stored(w(uu) * w(vv) - w(uv) * w(uv));
+    let determinant = (w(uu) * w(vv) - w(uv) * w(uv)).single();
     let denominator = x87_quiet(f32::from_bits(determinant.to_bits() & 0x7fff_ffff));
-    let numerator = stored(w(ur) * w(vv) - w(vr) * w(uv));
+    let numerator = (w(ur) * w(vv) - w(vr) * w(uv)).single();
     let (den, num) = (w(denominator), w(numerator));
     let mut status;
     let mut s;
@@ -365,9 +364,9 @@ fn segment_parameters(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (f32, f32,
         } else {
             // The double 2^-20 (`010cb420`).
             let tiny = f64::from_bits(0x3eb0_0000_0000_0000);
-            let scaled = stored((w(uu) * w(vv) + w(uv) * w(uv)) * tiny);
+            let scaled = ((w(uu) * w(vv) + w(uv) * w(uv)) * tiny).single();
             if scaled < denominator {
-                s = stored(num / den);
+                s = (num / den).single();
                 status = 0;
             } else {
                 s = 1.0;
@@ -378,7 +377,7 @@ fn segment_parameters(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (f32, f32,
         s = 1.0;
         status = 1;
     }
-    let along = stored(w(uv) * w(s) - w(vr));
+    let along = (w(uv) * w(s) - w(vr)).single();
     let t;
     let mut clamped = true;
     if along >= vv {
@@ -388,11 +387,11 @@ fn segment_parameters(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (f32, f32,
         status = 8;
         t = 0.0;
     } else {
-        t = stored(w(along) / w(vv));
+        t = (w(along) / w(vv)).single();
         clamped = false;
     }
     if clamped {
-        let projected = stored(w(uv) * w(t) + w(ur));
+        let projected = (w(uv) * w(t) + w(ur)).single();
         if projected <= 0.0 {
             status |= 2;
             s = 0.0;
@@ -400,7 +399,7 @@ fn segment_parameters(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (f32, f32,
             status |= 1;
             s = 1.0;
         } else {
-            s = stored(w(projected) / w(uu));
+            s = (w(projected) / w(uu)).single();
         }
     }
     (s, t, status)
