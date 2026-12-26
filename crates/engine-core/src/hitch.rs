@@ -87,9 +87,10 @@ pub enum Count {
     /// Main's time in the frame's grid-cell update (`0086fbe0`: the player's cell tracker, which shifts the grid at a
     /// border) (ns).
     GridUpdateNs,
-    /// Main's time in the model loader's two checks that `IOManager::UpdateQueue` runs first every frame, outside its
-    /// budget (`00446e40`): the drain of the loader's queue (`00448c10`, every task run) and the walk over its queued
-    /// references (`00448cc0`, each one's `QueueMe`, slot `0x20`, which starts its loads) (ns).
+    /// Main's time in the model loader's two checks that `IOManager::UpdateQueue` runs first every frame, inside its
+    /// budget (`00446e40`; the budget's clock starts before them): the drain of the loader's queue (`00448c10`, every
+    /// task run) and the walk over its queued references (`00448cc0`, each one's `QueueMe`, slot `0x20`, which starts
+    /// its loads) (ns).
     LoaderDrainNs,
     LoaderWalkNs,
     /// The parts of a grid shift in `TES::UpdateCurrentGridCell` (`00452580`), main's time in each (ns): the cancel of
@@ -157,16 +158,10 @@ pub enum Count {
     /// its caller's time) (ns), and the scripts run (every run, nested ones included).
     ScriptNsMain,
     ScriptRuns,
-    /// The loads-in-small-steps row's catch-up for a lasting backlog (`IOManager::UpdateQueue` in play,
-    /// `run_00c3dbf0::fn_00c3dbf0_play_budget`): the calls it ran in (one a frame), the finishes waiting in the queue
-    /// at each start, and each one's budget (ms).
-    LoadCatchUps,
-    LoadCatchUpQueued,
-    LoadCatchUpMs,
 }
 
 /// How many counts there are.
-pub const COUNTS: usize = Count::LoadCatchUpMs as usize + 1;
+pub const COUNTS: usize = Count::ScriptRuns as usize + 1;
 
 /// Times main's work from [`Timed::main`] to its drop into a `...Ns` count: nothing on another game thread or with
 /// the log off. One clock read at each end, at places that run a few times a frame at most and do far more work.

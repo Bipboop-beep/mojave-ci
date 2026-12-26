@@ -166,28 +166,36 @@ What it needs:
   where it found them. It does not check the plugins.
 
 What to expect:
-- The game's threads run one at a time in this mode, so it is slower than normal play. Running
-  them side by side is an experiment for testers: it can freeze the game or break a mod.
-- MCI's own fixes are off in this mode, whatever your settings say.
+- If the game freezes or a mod acts oddly, start it with NV_THREADS=stepped in front:
+  NV_THREADS=stepped ./play.sh --mods --script-extender
+  The game's threads then run one at a time, not side by side. That is about half as fast. Please
+  tell us, too. To keep it that way, change bSteppedThreads=0 to 1 in
+  mods/Documents/My Games/FalloutNV/Fallout.ini in MCI's own folder (manager in place of mods
+  with --mod-manager).
+- A loading can stand still for up to about 20 seconds on a slow disk, and a little longer with
+  the threads one at a time (26 seconds were seen). Wait that long first.
+- MCI's own fixes are off in this mode, whatever your settings say, but for six of its own
+  repairs, which are on while the threads run side by side.
 - Tried so far by its developers only, on one laptop, with xNVSE 6.4.8 and the mods of the
   Viva New Vegas base list: 31 of that list's 32 plugin DLLs load. With them the game was
   started through play.sh, in a window, with the sound on at volume 0 (nobody heard it): a
   save from an earlier start in this mode was loaded, the player walked a short way, and the
-  game was saved and quit normally. That round ran once with this version.
+  game was saved and quit normally. After that a script played it twice for half an hour, with
+  walks, jumps over the map, fights, menus, houses, saves and loads: nothing froze or stopped,
+  and the recorded sound went on to the end. Nobody listened to it.
 - DepthResolve.dll ends the game: it needs a function of the graphics driver that MCI does
   not have. Leave it out: take it out of the game's Data/NVSE/Plugins and of "my mods", and
   do not install its mod with --install-mods.
-- This mode is slow. On a laptop with integrated graphics, standing in Goodsprings, a frame took
-  about 84 ms with the 31 DLLs (12 frames a second), and about 39 ms in one run without mods
-  and without MCI's fixes.
+- Speed: on a laptop with integrated graphics, standing in Goodsprings, a frame took 38 and
+  48 ms in two runs with the 31 DLLs. With the threads one at a time it was about 84 ms.
 - A start can stop with "would block forever" in the log. Then start again. The developers
   saw such a stop three times. This build has a change against its likely cause; whether that
   is enough is not known yet.
 - When you quit, MCI ends the game without the game's own clean-up. Settings you changed in
   the game's menu are written first, but the game's last write of its settings is left out,
   and a plugin that saves something only at that moment does not get to save it.
-- Never tried: long play, other mod lists and plugin versions, other graphics cards, other
-  versions of Wine than 11.23.
+- Never tried: more than about half an hour in one go, other mod lists and plugin versions,
+  other graphics cards, other versions of Wine than 11.23.
 - A plugin's own error can end the game. So can a Windows function this mode does not offer;
   others are answered with 0 and the game goes on, so a mod may also work wrongly without a
   stop. The log names these functions.

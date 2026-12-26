@@ -4558,7 +4558,7 @@ mod tests {
                 }
             }
         }
-        assert!(checked > 120, "{checked}");
+        assert!(checked > 110, "{checked}");
         // The preset's screen counts the fixes chosen one by one, and still shows whole.
         let half_loaded = settings::Row::of("bHalfLoadedMove").unwrap();
         let scripts = settings::Row::of("bScriptsAfterAITasks").unwrap();

@@ -8,7 +8,7 @@
 # before the name of a fix says that this version does not have it; its row stays for a later one.
 0041af70	0	YUP,xNVSE
 00446b50	1	nv-rs cell entry waits for its own cell
-00448cc0	0	nv-rs loads finished in small steps
+00448cc0	0	out of MCI 1.0: nv-rs loads finished in small steps
 004512a0	0	xNVSE
 00455490	0	script or frame function
 0045dfe0	1	nv-rs dialogue topic index
@@ -25,7 +25,7 @@
 00525b20	0	yUI
 005282d0	0	out of MCI 1.0: nv-rs grid shift waits only for running cell loads
 005702e0	0	ITR
-00583560	2	nv-rs cell offsets for every plugin, nv-rs no distant water under the Strip
+00583560	1	nv-rs cell offsets for every plugin
 005854f0	1	nv-rs cell offsets for every plugin
 00593870	0	script or frame function
 005aa1a0	0	xNVSE
@@ -161,7 +161,7 @@
 00be0fe0	0	ShaderLoader
 00be1750	0	ShaderLoader
 00c058f0	0	out of MCI 1.0: nv-rs dead lights in a light list
-00c3dbf0	0	nv-rs loads finished in small steps
+00c3dbf0	0	out of MCI 1.0: nv-rs loads finished in small steps
 00c3dfa0	0	nv-rs IO wait ends on completion
 00c43e90	0	nv-rs full screen written as read
 00c44280	0	nv-rs full screen taken as the borderless window
