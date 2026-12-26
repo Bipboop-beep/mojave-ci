@@ -126,7 +126,7 @@ const MAGIC_TARGET_UPDATE_TARGET: u32 = 0x0082_3c40;
 const ACTOR_CAST_ALCHEMY: u32 = 0x008c_2090;
 /// `VATS::GetCount` (Xbox PDB) `(item)` on the item's +0x10 member.
 const ITEM_GET_STACK_LIMIT: u32 = 0x005a_e380;
-/// Appends an item to a list `(list, &item)`.
+/// Prepends an item to a list `(list, &item)`.
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// `(list, &item)`: true when the list contains the item.
 const LIST_CONTAINS: u32 = 0x005f_65d0;
@@ -3641,7 +3641,7 @@ fn find_perk_rank_data(e: &mut Engine, list: u32, perk: u32) -> u32 {
 /// Gives the player `perk` at `rank` (`companion` selects the companion
 /// list). An existing entry with another rank is changed (`005eb6a0(perk,
 /// player, old rank, new rank, companion)`); otherwise a new 8 byte
-/// `PerkRankData` is allocated and appended when not already in the list
+/// `PerkRankData` is allocated and prepended when not already in the list
 /// (`005f65d0`, `005ae3d0`) and `005eb6a0(perk, player, 0, rank, companion)`
 /// runs. Both refresh the stats menu (`007dd710`) for the player's own list;
 /// a new entry also calls `008c17c0(player)`.
@@ -3911,7 +3911,7 @@ pub fn player_character_remove_player_action(
 /// happens while `IsPlayerCharacterInCombat` (`00953c50`) is true. An
 /// existing entry of that type is taken out of the list and updated,
 /// otherwise a new 0xc byte entry is made (`0078d900`); the object gets
-/// `SetTargeted(1)` (`00564db0`) and the entry is appended (`005ae3d0`). The
+/// `SetTargeted(1)` (`00564db0`) and the entry is prepended (`005ae3d0`). The
 /// exception frame is not translated.
 pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer: f32, object: u32) {
     let combat = e.with_stack(4, |e, out| {
@@ -5781,7 +5781,7 @@ pub fn fn_00966ea0(e: &mut Engine, this: Ptr<PlayerCharacter>, mask: u32, set: u
 /// `+0x30`) or the actor's virtual at `+0x22c` answers true. Otherwise an
 /// existing `ActorsNearPlayerData` entry of the actor (`IsActorPerceived`)
 /// gets `bHostile` (`+4`) and `bHasLineofSightNotDetection` (`+5`) set; a
-/// missing entry is made (8 bytes, `004781b0`) and appended to the list
+/// missing entry is made (8 bytes, `004781b0`) and prepended to the list
 /// (`+0xd48`, itself created on first use). The exception frame is not
 /// translated.
 pub fn fn_00966f20(
@@ -12752,7 +12752,7 @@ mod tests {
         assert_eq!(calls_to(&log, FUNCTION_007DD710).len(), 1);
         assert_eq!(calls_to(&log, FUNCTION_008C17C0), [[player.addr()]]);
 
-        // Already in the list (as far as the list says): not appended again.
+        // Already in the list (as far as the list says): not prepended again.
         answer(&mut e, LIST_CONTAINS, 1);
         let log = logged(&mut e, |e| {
             e.call(0x0096_3790, &args![player, 0x9000_0002u32, 2u8, 0u8]);
