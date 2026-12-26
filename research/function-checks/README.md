@@ -15,8 +15,9 @@ instead.
    active claims at once.
 3. Post progress as comments on your claim. After 30 days without a comment
    from the claimant, someone else can take over by commenting exactly
-   `Claiming this` on that issue. If you stop early, leave your partial report
-   so the next person can continue.
+   `Claiming this` on the existing issue. Use that issue number in your PR.
+   Opening another issue won't transfer the claim. If you stop early,
+   leave your partial report so the next person can continue.
 
 Work from current `main`. Maintainers may change these functions while you work.
 
