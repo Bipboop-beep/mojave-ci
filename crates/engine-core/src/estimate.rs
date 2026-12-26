@@ -17,8 +17,8 @@
 //! The processor modelled is the one named in `estimate/tables.rs`'s header (an AMD Zen 5: the
 //! maintainer's PC, where the port is played and judged). The tables are one generated file: an
 //! Intel processor's replace them with one run of `scripts/estimate-measure` (in the history) on an
-//! Intel PC with no code change. Any maker's answers are within the instruction's documented error, so the
-//! choice is no difference a player can see or feel.
+//! Intel PC with no code change. Any maker's answers are within the instruction's documented error,
+//! so the choice is no difference a player can see or feel.
 //!
 //! The model: on the processor measured, the result depends only on the input's top 12 mantissa
 //! bits and its exponent (`RSQRTSS`: also the exponent's parity picks one of two halves of its
