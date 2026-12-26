@@ -8,7 +8,7 @@
 //!
 //! The forms are generated, not loaded: the `Script` (type 0x11) comes
 //! from the game's `CreateFormOfType` (`00465110`), with no owner quest
-//! (the `TESQuest` constructor is not translated yet), and so does each
+//! (the probe runs scripts independently), and so does each
 //! referenced form, with the type the exe's form-type table gives its record's signature; the player (0x14) is
 //! built as `InitTES` builds it (`00938180`). Only the script's own record
 //! data is copied in (SCHR, SCDA, SCRO/SCRV, SLSD/SCVR); referenced forms
@@ -136,6 +136,9 @@ impl Fixture<'_> {
         if let Some(form) = self.forms.get(&id) {
             return *form;
         }
+        // During loading, constructors must not record changes in the save game.
+        // 004623f0 returns the previous recording state and ignores its receiver.
+        let recording = e.call(0x0046_23f0, &[0, 0]).u32();
         let form = if id == 0x14 {
             let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let block = e.call(0x0040_1000, &[0xe50]).u32();
@@ -184,6 +187,7 @@ impl Fixture<'_> {
                 }
             }
         };
+        e.call(0x0046_23f0, &[0, recording]);
         if form != 0 {
             // TESForm::iFormID (Xbox PDB) +0xC.
             e.mem.set_u32(form + 0xc, id);
