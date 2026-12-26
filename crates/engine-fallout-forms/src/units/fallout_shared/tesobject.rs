@@ -2492,7 +2492,7 @@ mod tests {
     }
 
     #[test]
-    fn clone_with_a_scale_looks_up_and_registers_the_scaled_model() {
+    fn clone_with_a_scale_looks_up_the_scaled_model_and_increments_counter_a() {
         let mut e = clone_engine();
         let (first, second) = (e.mem.alloc(0x30), e.mem.alloc(0x30));
         e.register(0x7000_0174, |_, _| ret(0x3000));
@@ -2699,7 +2699,7 @@ mod tests {
     }
 
     #[test]
-    fn model_registration_sets_the_node_origin() {
+    fn model_release_sets_the_node_origin() {
         let mut e = engine();
         let node = e.mem.alloc(0x40);
         e.set_global(MODEL_LOADER_POINTER, 0x1234u32);
@@ -2990,7 +2990,7 @@ mod tests {
     }
 
     #[test]
-    fn model_registration_by_scale() {
+    fn model_release_by_scale() {
         let mut e = engine();
         let path = c_string(&mut e, b"a.nif");
         e.set_global(MODEL_LOADER_POINTER, 0x1234u32);
