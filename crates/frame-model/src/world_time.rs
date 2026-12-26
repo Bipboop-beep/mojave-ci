@@ -1592,9 +1592,21 @@ pub fn follows(
         .map(|st| st.callee)
         .collect();
     let known: Vec<Callee> = f.steps.iter().map(|st| st.callee).collect();
+    let allowed: Vec<Callee> = reached.iter().map(|&i| f.steps[i].callee).collect();
+    check_calls(&must, &known, &allowed, log, ignore)
+}
+
+/// Check the calls selected by a stage's gates against the recorded order.
+pub(super) fn check_calls(
+    must: &[Callee],
+    known: &[Callee],
+    allowed: &[Callee],
+    log: &[Callee],
+    ignore: &[Callee],
+) -> Result<(), String> {
     let seen: Vec<Callee> = log.iter().copied().filter(|c| known.contains(c)).collect();
     let mut at = 0;
-    for want in &must {
+    for want in must {
         match seen[at..].iter().position(|c| c == want) {
             Some(p) => at += p + 1,
             None => {
@@ -1604,7 +1616,6 @@ pub fn follows(
             }
         }
     }
-    let allowed: Vec<Callee> = reached.iter().map(|&i| f.steps[i].callee).collect();
     if let Some(c) = seen
         .iter()
         .find(|c| !allowed.contains(c) && !ignore.contains(c))

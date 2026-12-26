@@ -2149,28 +2149,8 @@ pub fn follows(
         .map(|st| st.callee)
         .collect();
     let known: Vec<Callee> = f.steps.iter().map(|st| st.callee).collect();
-    let seen: Vec<Callee> = log.iter().copied().filter(|c| known.contains(c)).collect();
-    let mut at = 0;
-    for want in &must {
-        match seen[at..].iter().position(|c| c == want) {
-            Some(p) => at += p + 1,
-            None => {
-                return Err(format!(
-                    "{want:?} not called in order; calls {seen:?}, want {must:?}"
-                ))
-            }
-        }
-    }
     let allowed: Vec<Callee> = reached.iter().map(|&i| f.steps[i].callee).collect();
-    if let Some(c) = seen
-        .iter()
-        .find(|c| !allowed.contains(c) && !ignore.contains(c))
-    {
-        return Err(format!(
-            "{c:?} called but only unreached sub-steps call it; calls {seen:?}"
-        ));
-    }
-    Ok(())
+    super::world_time::check_calls(&must, &known, &allowed, log, ignore)
 }
 
 #[cfg(test)]
