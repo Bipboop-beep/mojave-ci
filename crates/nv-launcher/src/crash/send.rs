@@ -427,6 +427,39 @@ fn post(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_complete_envelope_counts_utf8_bytes_and_frames_an_empty_log() {
+        let report = Report {
+            ending: crate::crash::Ending::Exit(3),
+            status: Some(3),
+            when: std::time::UNIX_EPOCH - std::time::Duration::from_secs(1),
+            build: vec![("Commit", "abc".into())],
+            profile: "game",
+            system: vec![],
+            fingerprint: vec![],
+            settings: vec![],
+            mods: vec![],
+            log: vec![],
+            f12: Some(crate::crash::F12 {
+                folder: "9".into(),
+                place: None,
+                note: Some("é\r\u{1f}".into()),
+            }),
+        };
+        let dsn = Dsn::parse("https://test@example.org/1").unwrap();
+        let expected = concat!(
+            r#"{"event_id":"id","dsn":"https://test@example.org/1","sent_at":"now"}"#,
+            "\n",
+            r#"{"type":"event","length":546,"content_type":"application/json"}"#,
+            "\n",
+            r#"{"event_id":"id","timestamp":0,"platform":"native","level":"fatal","logger":"nv-launcher","release":"mojave-ci@source+abc","exception":{"values":[{"type":"exit","value":"The game ended with status 3","mechanism":{"type":"mojave-ci","handled":false}}]},"tags":{"os":"","renderer":"","kind":"exit","profile":"game"},"contexts":{"os":{"type":"os","name":""},"gpu":{"type":"gpu","name":""},"system":{}},"extra":{"what happened":"The game ended with status 3","settings":[],"mods":[],"F12 report":"reports/9","F12 note":"é\r\u001f"},"fingerprint":[]}"#,
+            "\n",
+            r#"{"type":"attachment","length":1,"content_type":"text/plain","filename":"log.txt"}"#,
+            "\n\n\n"
+        );
+        assert_eq!(envelope(&report, &dsn, "id", "now"), expected.as_bytes());
+    }
     use crate::crash::{consent, deliver, next_step, Ending, Next, Report};
     use std::time::{Duration, SystemTime};
 
