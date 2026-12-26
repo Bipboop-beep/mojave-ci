@@ -1245,8 +1245,7 @@ const ADD_CHUNK_BYTE: u32 = 0x0048_58f0;
 const ADD_CHUNK_EMPTY: u32 = 0x0048_56d0;
 /// Whether the data written needs byte swapping (`00401500`, no arguments).
 const SAVE_SWAPS: u32 = 0x0040_1500;
-/// Swaps a small block in place (`00483710`, `this` only), as the saves
-/// below call it on their blocks.
+/// `00483710` takes only `this` and does nothing on PC.
 const SWAP_BLOCK_00483710: u32 = 0x0048_3710;
 /// Swaps the quest entry's 8-byte `DATA` block (`00503210`, `this` only).
 const SWAP_QUEST_DATA: u32 = 0x0050_3210;

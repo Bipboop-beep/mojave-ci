@@ -53,8 +53,7 @@ const TES_PATROL_PACKAGE_DATA_TYPE: u32 = 0x0119_beb0;
 const FILL_BYTES: u32 = 0x0040_3d30;
 /// `00401500` (no parameters): whether saved data is byte-swapped (`AL`).
 const NEEDS_SWAP: u32 = 0x0040_1500;
-/// `00483710` (`thiscall`, no stack word): byte-swaps the 16-bit value at
-/// `this`.
+/// `00483710` takes only `this` and does nothing on PC.
 const SWAP_16: u32 = 0x0048_3710;
 /// `TESForm::__AddChunkData` (engine map, `00485990`, `cdecl`: type, data,
 /// size).

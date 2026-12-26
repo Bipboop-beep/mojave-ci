@@ -828,7 +828,7 @@ const ADD_CHUNK_ARRAY: u32 = 0x0048_56f0;
 const ADD_CHUNK_DATA: u32 = 0x0048_5990;
 /// Whether the data written needs byte swapping (`00401500`, no arguments).
 const SAVE_SWAPS: u32 = 0x0040_1500;
-/// Byte-swaps the 4-byte `DNAM` block (`00483710`, `this` only).
+/// `00483710` takes only `this` and does nothing on PC.
 const SWAP_DNAM: u32 = 0x0048_3710;
 /// The password getter (`004fd400`, the word at +0xA0).
 const GET_PASSWORD: u32 = 0x004f_d400;
