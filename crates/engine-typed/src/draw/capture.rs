@@ -1085,7 +1085,7 @@ pub fn detach(e: &Engine) -> Option<Detached> {
         if p.as_ref().is_some_and(|p| p.run == run(e)) {
             assert!(
                 !p.as_ref().is_some_and(|p| p.served),
-                "NV_DRAW_THREAD: a packet detached while a half draws from it (unserve first)"
+                "drawing thread: a packet detached while a half draws from it (unserve first)"
             );
             PAUSED.with(|f| f.set(false));
             HOLDS.with(|h| h.set(false));

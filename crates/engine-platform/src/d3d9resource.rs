@@ -2848,7 +2848,7 @@ fn lock_drawing(e: &mut Engine, this: Ptr, offset: u32, size: u32, out: Ptr, fla
             .is_some_and(|m| m
                 .iter()
                 .any(|&(at, n)| at < offset + size && offset < at + n)),
-        "NV_DRAW_THREAD: the drawing side locked bytes of buffer {:#x} that main locked after the cut",
+        "drawing thread: the drawing side locked bytes of buffer {:#x} that main locked after the cut",
         this.addr()
     );
     let block = e.mem.alloc(size.max(1));
@@ -2974,7 +2974,7 @@ fn main_lock_during_cut(e: &mut Engine, this: Ptr) {
     let waits = MAIN_LOCK_WAITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     if waits == 0 {
         eprintln!(
-            "NV_DRAW_THREAD: main locked a buffer the drawing side uses in the same frame: main \
+            "drawing thread: main locked a buffer the drawing side uses in the same frame: main \
              waits for the drawing job (counted from here)"
         );
     }

@@ -308,7 +308,7 @@ pub(super) fn created_on_drawing_side(e: &mut Engine, what: &str) {
     if !s.noted {
         s.noted = true;
         eprintln!(
-            "NV_DRAW_THREAD: the drawing side made a {what} (made as on main; counted from here)"
+            "drawing thread: the drawing side made a {what} (made as on main; counted from here)"
         );
     }
 }

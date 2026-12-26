@@ -3710,7 +3710,7 @@ fn reset(e: &mut Engine, this: Ptr, present: Ptr) -> u32 {
         static NOTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         if !NOTED.swap(true, std::sync::atomic::Ordering::Relaxed) {
             eprintln!(
-                "NV_DRAW_THREAD: IDirect3DDevice9::Reset while a drawing cut is open: joined first"
+                "drawing thread: IDirect3DDevice9::Reset while a drawing cut is open: joined first"
             );
         }
         super::d3d9draw::draw_finish(e);

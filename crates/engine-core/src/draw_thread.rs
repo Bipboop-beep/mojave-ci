@@ -517,7 +517,7 @@ fn serial(
             if !r.noted.contains(&reason) {
                 r.noted.push(reason);
                 eprintln!(
-                    "NV_DRAW_THREAD: the world drawn on main (first time this run): {reason}"
+                    "drawing thread: the world drawn on main (first time this run): {reason}"
                 );
             }
         }
@@ -574,7 +574,7 @@ fn first_half_on(e: &mut Engine, camera: u32, accumulator: u32, third: u32, over
         };
         if (hooks.adopt)(w, packet).is_err() {
             (hooks.device_close)(w);
-            panic!("NV_DRAW_THREAD: the drawing helper already held a packet at a new job");
+            panic!("drawing thread: the drawing helper already held a packet at a new job");
         }
         let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             call_first(w, camera, accumulator, third);
@@ -625,7 +625,7 @@ fn first_half_on(e: &mut Engine, camera: u32, accumulator: u32, third: u32, over
             .map(|j| format!("{:08x}:{}", j.at, j.waits.count))
             .collect();
         eprintln!(
-            "NV_DRAW_THREAD: posted {}, joined {} ({} inside the same world pass), drawn on main {} serial {}; joins by point {}",
+            "drawing thread: posted {}, joined {} ({} inside the same world pass), drawn on main {} serial {}; joins by point {}",
             c.posted,
             c.joined,
             c.same_pass,
@@ -633,7 +633,7 @@ fn first_half_on(e: &mut Engine, camera: u32, accumulator: u32, third: u32, over
             c.serial,
             points.join(" ")
         );
-        eprintln!("NV_DRAW_THREAD: {}", times_line(&by, jobs, closes));
+        eprintln!("drawing thread: {}", times_line(&by, jobs, closes));
     }
 }
 
@@ -649,7 +649,7 @@ fn draw_on_main(
     third: u32,
 ) {
     if (hooks.adopt)(e, packet).is_err() {
-        panic!("NV_DRAW_THREAD: main already held a packet at a cut");
+        panic!("drawing thread: main already held a packet at a cut");
     }
     call_first(e, camera, accumulator, third);
     call_second(e, camera, accumulator, third);

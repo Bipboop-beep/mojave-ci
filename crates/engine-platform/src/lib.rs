@@ -256,7 +256,7 @@ pub(crate) fn finish_drawing_at_exit(
     let found = engine_core::real_threads::finish_draw_at_exit(limit);
     if found == engine_core::real_threads::DrawAtExit::StillRunning {
         say_at_end(&format!(
-            "NV_DRAW_THREAD: the drawing job was still running at the end ({} ms waited): the run \
+            "drawing thread: the drawing job was still running at the end ({} ms waited): the run \
              ends without it",
             limit.as_millis()
         ));
