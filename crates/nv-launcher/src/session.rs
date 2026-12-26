@@ -257,6 +257,16 @@ pub fn typed_folder(text: &str) -> PathBuf {
 mod tests {
     use super::*;
 
+    #[test]
+    fn localhost_does_not_need_a_separator_and_broken_escapes_stay() {
+        assert_eq!(
+            typed_folder("\"file://localhostA%20B%2G%FF\""),
+            PathBuf::from("A B%2G\u{fffd}")
+        );
+        assert_eq!(typed_folder("A%20B"), PathBuf::from("A%20B"));
+        assert_eq!(typed_folder("\"A%20B"), PathBuf::from("\"A%20B"));
+    }
+
     /// A folder pasted with quotes, or dropped as a link, is read as the folder.
     #[test]
     fn typed_folders_lose_quotes_and_links() {
