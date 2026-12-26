@@ -321,6 +321,38 @@ pub fn loop_start(rand: &mut Rand, clip: &Clip) -> usize {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_full_sound_record_fits_but_a_record_outside_the_group_does_not() {
+        let read = |group: &[u8]| {
+            let mut bytes = unit(b"TES4", [0; 4], &[], false);
+            bytes.extend(unit(b"GRUP", *b"SOUN", group, true));
+            soun_records(&mut std::io::Cursor::new(bytes), &["Test"])
+        };
+        let mut body = sub(b"EDID", b"Test\0");
+        body.extend(sub(b"FNAM", b"file.wav\0"));
+        body.extend(sub(b"JUNK", &vec![0; 65536 - body.len() - 6]));
+        assert_eq!(body.len(), 65536);
+        let valid = unit(b"SOUN", [0; 4], &body, false);
+        let expected = [(
+            "Test".to_string(),
+            Record {
+                file: "file.wav".into(),
+                flags: 0,
+                attenuation: 0,
+            },
+        )];
+        assert_eq!(read(&valid).unwrap(), expected);
+        let mut short = unit(b"SOUN", [0; 4], &[0], false);
+        short[4] = 2;
+        assert_eq!(
+            read(&short).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidData
+        );
+        let mut bad = unit(b"SOUN", [0; 4], b"EDID\x04\x00a", false);
+        bad.extend(valid);
+        assert_eq!(read(&bad).unwrap(), expected);
+    }
+
     /// A record or group: its header (type, size, label or flags) and body.
     fn unit(kind: &[u8; 4], label: [u8; 4], body: &[u8], group: bool) -> Vec<u8> {
         let mut v = kind.to_vec();
