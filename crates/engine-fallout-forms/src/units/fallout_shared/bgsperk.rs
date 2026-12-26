@@ -1307,7 +1307,7 @@ fn cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
     .u32()
 }
 
-/// Writes `size` bytes at `data` as chunk `signature`, swapped by
+/// Writes `size` bytes at `data` as chunk `signature`, calling the PC no-op
 /// `00483710` before and after when `00401500` says so.
 fn save_swapped_block(e: &mut Engine, signature: u32, data: u32, size: u32) {
     if e.call(SAVE_SWAPS, &args![]).bool() {
