@@ -282,4 +282,64 @@ mod tests {
         assert_eq!(c.admit(11.0, 9.0), Some((0, 0.0)));
         assert_eq!(c.left_out_in_all, 3);
     }
+
+    #[test]
+    fn the_oldest_of_128_frames_still_breaks_a_tie() {
+        let mut d = Detector::default();
+        warm(&mut d, 9.0, 64);
+        warm(&mut d, 5.0, 64);
+        assert_eq!(d.typical(), 9.0);
+        warm(&mut d, 5.0, 16);
+        assert_eq!(d.typical(), 5.0);
+    }
+
+    #[test]
+    fn after_warmup_the_median_changes_only_on_the_sixteenth_frame() {
+        let mut d = Detector::default();
+        warm(&mut d, 5.0, 12);
+        warm(&mut d, 9.0, 4);
+        warm(&mut d, 9.0, 15);
+        assert_eq!(d.typical(), 5.0);
+        warm(&mut d, 9.0, 1);
+        assert_eq!(d.typical(), 9.0);
+    }
+
+    #[test]
+    fn four_slow_frames_spanning_eight_start_a_new_rate() {
+        let mut d = Detector::default();
+        warm(&mut d, 5.0, 16);
+        assert_eq!(d.frame(20.0), Hitch(5.0));
+        warm(&mut d, 5.0, 4);
+        assert_eq!(d.frame(20.0), Hitch(5.0));
+        assert_eq!(d.frame(20.0), Hitch(5.0));
+        assert_eq!(d.frame(20.0), Verdict::Slowed(5.0, 20.0));
+    }
+
+    #[test]
+    fn a_new_rate_restarts_eviction_at_the_oldest_recent_frame() {
+        let mut d = Detector::default();
+        warm(&mut d, 5.0, 141);
+        for _ in 0..3 {
+            assert_eq!(d.frame(20.0), Hitch(5.0));
+        }
+        assert_eq!(d.frame(20.0), Verdict::Slowed(5.0, 20.0));
+        // The new history starts with four 5s and four 20s. Fill it to 62 fives.
+        warm(&mut d, 5.0, 58);
+        warm(&mut d, 9.0, 62);
+        assert_eq!(d.typical(), 9.0);
+        // Replacing the first 16 entries removes all four 20s, leaving 66 fives.
+        warm(&mut d, 5.0, 16);
+        assert_eq!(d.typical(), 5.0);
+    }
+
+    #[test]
+    fn a_big_frame_uses_a_slot_until_exactly_ten_seconds() {
+        let mut cap = Cap::default();
+        assert_eq!(cap.admit(0.0, 16.0), Some((0, 0.0)));
+        for _ in 0..19 {
+            assert_eq!(cap.admit(1.0, 9.0), Some((0, 0.0)));
+        }
+        assert_eq!(cap.admit(9.999, 9.0), None);
+        assert_eq!(cap.admit(10.0, 9.0), Some((1, 9.0)));
+    }
 }
