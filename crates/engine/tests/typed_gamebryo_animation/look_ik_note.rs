@@ -209,6 +209,7 @@ fn note_stream(e: &mut Engine, source_words: &[u32]) -> (u32, u32, u32) {
         e.mem.set_u32(source + 4 * i, *word);
     }
     e.register(0x0270_0100, |e, a| {
+        assert_eq!(e.mem.u32(a[3]), 4, "the component size");
         let at = e.mem.u32(a[0] + 0x10) + e.mem.u32(a[0] + 4);
         for i in 0..a[2] {
             let byte = e.mem.u8(at + i);
@@ -217,6 +218,7 @@ fn note_stream(e: &mut Engine, source_words: &[u32]) -> (u32, u32, u32) {
         a[2].into_ret()
     });
     e.register(0x0270_0104, |e, a| {
+        assert_eq!(e.mem.u32(a[3]), 4, "the component size");
         let at = e.mem.u32(a[0] + 0x10) + e.mem.u32(a[0] + 4);
         for i in 0..a[2] {
             let byte = e.mem.u8(a[1] + i);

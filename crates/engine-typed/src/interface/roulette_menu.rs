@@ -1073,7 +1073,7 @@ pub fn roulette_menu_set_bet_chip(e: &mut Engine, this: Ptr) {
 pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
     let base = this.addr();
     let index_signed = index as i32;
-    if e.mem.u32(base.wrapping_add(NUM_BETS_SET)) >= 10
+    if e.mem.i32(base.wrapping_add(NUM_BETS_SET)) >= 10
         || !(0..0x9f).contains(&index_signed)
         || e.mem.u32(base.wrapping_add(CURRENT_BET)) == 0
     {
@@ -1153,13 +1153,13 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
         .wrapping_add(e.mem.u32(base.wrapping_add(CURRENT_BET)));
     e.mem.set_u32(base.wrapping_add(TOTAL_BET), total);
     play_sound(e, SOUND_BET);
-    if e.mem.u32(base.wrapping_add(NEXT_MODEL_INDEX)) >= 0xd {
+    if e.mem.i32(base.wrapping_add(NEXT_MODEL_INDEX)) >= 0xd {
         e.mem.set_u32(base.wrapping_add(NEXT_MODEL_INDEX), 3);
     }
     loop {
         let next = e.mem.u32(base.wrapping_add(NEXT_MODEL_INDEX));
         if typed_call!(super::FAMILY, 0x007b_f530, fn_007bf530(e, this, next))
-            || e.mem.u32(base.wrapping_add(NUM_BETS_SET)) >= 10
+            || e.mem.i32(base.wrapping_add(NUM_BETS_SET)) >= 10
         {
             break;
         }
@@ -1168,12 +1168,12 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
             .u32(base.wrapping_add(NEXT_MODEL_INDEX))
             .wrapping_add(1);
         e.mem.set_u32(base.wrapping_add(NEXT_MODEL_INDEX), next);
-        if e.mem.u32(base.wrapping_add(NEXT_MODEL_INDEX)) >= 0xd {
+        if e.mem.i32(base.wrapping_add(NEXT_MODEL_INDEX)) >= 0xd {
             e.mem.set_u32(base.wrapping_add(NEXT_MODEL_INDEX), 3);
         }
     }
-    if e.mem.u32(base.wrapping_add(NUM_BETS_SET)) < 10
-        && e.mem.u32(base.wrapping_add(TOTAL_BET)) < e.mem.u32(base.wrapping_add(MAX_BET))
+    if e.mem.i32(base.wrapping_add(NUM_BETS_SET)) < 10
+        && e.mem.i32(base.wrapping_add(TOTAL_BET)) < e.mem.i32(base.wrapping_add(MAX_BET))
     {
         let cursor = model_child(e, 2);
         let translate = typed_call!(
@@ -1202,9 +1202,9 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
         );
     }
     if e.mem
-        .u32(base.wrapping_add(TOTAL_BET))
-        .wrapping_add(e.mem.u32(base.wrapping_add(CURRENT_BET)))
-        > e.mem.u32(base.wrapping_add(CHIP_COUNT))
+        .i32(base.wrapping_add(TOTAL_BET))
+        .wrapping_add(e.mem.i32(base.wrapping_add(CURRENT_BET)))
+        > e.mem.i32(base.wrapping_add(CHIP_COUNT))
     {
         let bet = e
             .mem
@@ -1451,7 +1451,7 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: u32
                 roulette_menu_get_bet_index(e, this)
             );
             if (index as i32) >= 0x9f
-                || e.mem.u32(base.wrapping_add(TOTAL_BET)) >= e.mem.u32(base.wrapping_add(MAX_BET))
+                || e.mem.i32(base.wrapping_add(TOTAL_BET)) >= e.mem.i32(base.wrapping_add(MAX_BET))
                 || !typed_call!(
                     super::FAMILY,
                     0x007b_ed70,
@@ -1463,9 +1463,9 @@ pub fn roulette_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: u32
             let total = e.mem.u32(base.wrapping_add(TOTAL_BET));
             show_number(e, TILES + 0x28, BET_TRAIT, total);
             if e.mem
-                .u32(base.wrapping_add(TOTAL_BET))
-                .wrapping_add(e.mem.u32(base.wrapping_add(CURRENT_BET)))
-                >= e.mem.u32(base.wrapping_add(MAX_BET))
+                .i32(base.wrapping_add(TOTAL_BET))
+                .wrapping_add(e.mem.i32(base.wrapping_add(CURRENT_BET)))
+                >= e.mem.i32(base.wrapping_add(MAX_BET))
             {
                 let bet = e
                     .mem

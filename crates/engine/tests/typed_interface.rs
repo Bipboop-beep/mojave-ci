@@ -15457,7 +15457,7 @@ fn put_roulette_unbet_click(e: &mut Engine, words: &[u32]) {
 }
 
 /// Every click from a bet of 0, against the translation: lowering it (id 7, the table at
-/// 007bd284's fifth arm) makes it -1, which the exe's signed compares (007bd155 `JG`, 007bd178
+/// 007bd284's fifth arm) makes it -1, which the exe's signed compares (007bd15b `JG`, 007bd178
 /// `JGE`) raise to the minimum bet.
 #[test]
 fn roulette_do_click_from_no_bet_diff() {
@@ -15521,7 +15521,7 @@ const ROULETTE_X_TRAIT: u32 = 0x7c01;
 const ROULETTE_VALUE_TRAIT: u32 = 0x7c02;
 
 /// Betting with the current bet over the chips left (105 chips, 100 bet, a current bet of 10,
-/// the minimum 5), as after a lower to the minimum (`007bd17a`): the idle's clamp
+/// the minimum 10), as after a lower to the minimum (`007bd17a`): the idle's clamp
 /// (`007beb68`) sets the current bet to 5 and shows it, and the menu stays open.
 fn put_roulette_idle_bet_over_chips(e: &mut Engine, words: &[u32]) {
     put_roulette_idle(e, words, 4);
@@ -15529,6 +15529,8 @@ fn put_roulette_idle_bet_over_chips(e: &mut Engine, words: &[u32]) {
     e.mem.set_u32(menu + 0x3fe8, 10); // iCurrentBet
     e.mem.set_u32(menu + 0x3fec, 0x64); // iTotalBet
     e.mem.set_u32(menu + 0x3ff0, 0x69); // iChipCount
+    e.mem.set_u32(menu + 0x3ffc, 10); // iMinBet
+    e.mem.set_u32(menu + 0x4000, 0xc8); // iMaxBet
     e.mem.set_u32(0x011d_a86c, ROULETTE_X_TRAIT);
     e.mem.set_u32(0x011d_a870, ROULETTE_VALUE_TRAIT);
 }
