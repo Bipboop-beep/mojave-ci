@@ -156,10 +156,10 @@ pub fn fn_00b70820(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
     }
     let ambient_allowed = e.mem.u8(light + 0xf5);
     let data = e.mem.u32(light + 0xf8);
-    let directional = e.mem.u8(light + 0xf4);
+    let point_light = e.mem.u8(light + 0xf4);
     let object = shader_object(e);
     let scale_value = x87_load32(scale.to_bits());
-    if directional != 0 {
+    if point_light != 0 {
         if data != 0 {
             let color: [u32; 3] =
                 std::array::from_fn(|i| x87_quiet_bits(e.mem.u32(data + 0x8c + 4 * i as u32)));
@@ -248,7 +248,7 @@ pub fn fn_00b70820(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
         for (i, value) in products.iter().enumerate() {
             e.mem.set_u32(point + 4 * i as u32, *value);
         }
-        if directional != 0 {
+        if point_light != 0 {
             if scale_value < 1.0 {
                 for i in 0..3 {
                     let value = e.mem.u32(DIMMED_COLOR + 4 * i);
@@ -271,7 +271,7 @@ pub fn fn_00b70820(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
         }
         e.set_global(slot + 0xc, alpha);
     });
-    if directional != 0 {
+    if point_light != 0 {
         let direction = LIGHT_DIRECTIONS.wrapping_add(index << 4);
         let first = x87_quiet_bits(e.mem.u32(data.wrapping_add(0xe0)));
         // The exe also reads +0xE4 and +0xE8 and overwrites them with 0.0.
@@ -284,8 +284,8 @@ pub fn fn_00b70820(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
         e.set_global(direction + 8, 0.0f32);
         e.set_global(direction + 0xc, 1.0f32);
     }
-    e.set_global(LAST_LIGHT_FLAG, directional);
-    e.set_global(LIGHT_KINDS + 4 * index, u32::from(directional != 0) + 1);
+    e.set_global(LAST_LIGHT_FLAG, point_light);
+    e.set_global(LIGHT_KINDS + 4 * index, u32::from(point_light != 0) + 1);
 }
 
 /// The four words of the zero colour.
@@ -552,7 +552,7 @@ mod tests {
     }
 
     #[test]
-    fn point_light_sets_direction_ambient_and_colour() {
+    fn directional_light_sets_direction_ambient_and_colour() {
         let (mut e, light) = shader_engine(0.0);
         e.call(0x00b7_0820, &args![1u32, light, 2.0f32]);
         assert_eq!(
@@ -602,7 +602,7 @@ mod tests {
     }
 
     #[test]
-    fn directional_light_sets_its_colour_constant_and_direction() {
+    fn point_light_sets_position_colour_and_radius() {
         let (mut e, light) = shader_engine(0.0);
         e.mem.set_u8(light + 0xf4, 1);
         for i in 0..3 {
