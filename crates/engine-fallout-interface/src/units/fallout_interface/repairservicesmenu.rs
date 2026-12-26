@@ -79,8 +79,8 @@ const LIST_BOX_FILL_00719EF0: u32 = 0x0071_9ef0;
 /// `ItemChange` methods (`thiscall`): `GetItemHealth` (`RET 4`, `ST0`), `GetWorn` (`RET 4`),
 /// `HasModEffectActive` (`RET 4`), `GetIconOne` (`RET 4`), `GetScript` (`004bde40`), the
 /// form (`0044ddc0`), the extra data lists (`00559450`), the list node's item slot
-/// (`006815c0`), `006317a0` (`RET 4`: a tile list's element), `005ae3d0` (`RET 4`: an
-/// append), `00905330` (`RET 4`: a removal).
+/// (`006815c0`), `006317a0` (`RET 4`: a tile list's element), `005ae3d0` (`RET 4`: a
+/// prepend), `00905330` (`RET 4`: a removal).
 const GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
 const GET_WORN: u32 = 0x004b_ddd0;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
