@@ -118,12 +118,15 @@ pub fn copy(e: &mut Engine, this: Ptr<NiBoxBV>, other: Ptr<NiBoxBV>) {
 }
 
 fn update_world_data_in<R: Real>(e: &mut Engine, out: u32, m: u32, t: u32) {
+    // FLD quiets a signalling NaN. FMUL dword reads the second operand
+    // directly from memory, and which side it reads varies by component.
     let ld = |a: u32| load_r::<R>(e, a);
-    let c0 = spill_r((ld(m + 8) * ld(t + 4) + ld(m + 4) * ld(t)) + ld(m + 0xc) * ld(t + 8));
+    let op = |a: u32| R::operand(e.mem.u32(a));
+    let c0 = spill_r((ld(m + 8) * op(t + 4) + ld(m + 4) * op(t)) + ld(m + 0xc) * op(t + 8));
     let c1 =
-        spill_r((ld(m + 8) * ld(t + 0x10) + ld(t + 0xc) * ld(m + 4)) + ld(m + 0xc) * ld(t + 0x14));
+        spill_r((ld(m + 8) * op(t + 0x10) + ld(t + 0xc) * op(m + 4)) + ld(m + 0xc) * op(t + 0x14));
     let c2 =
-        spill_r((ld(m + 4) * ld(t + 0x18) + ld(t + 0x1c) * ld(m + 8)) + ld(m + 0xc) * ld(t + 0x20));
+        spill_r((ld(m + 4) * op(t + 0x18) + ld(t + 0x1c) * op(m + 8)) + ld(m + 0xc) * op(t + 0x20));
     let scale = spill_r(ld(t + 0x30));
     let s0 = spill_r(c0 * scale);
     let s1 = spill_r(c1 * scale);
@@ -137,62 +140,49 @@ fn update_world_data_in<R: Real>(e: &mut Engine, out: u32, m: u32, t: u32) {
         e.mem.set_u32(out + 4 + 4 * i, *w);
     }
     let a0 = [
-        ((ld(m + 0x14) * ld(t + 4) + ld(m + 0x10) * ld(t)) + ld(t + 8) * ld(m + 0x18)).store(),
-        ((ld(m + 0x10) * ld(t + 0xc) + ld(m + 0x14) * ld(t + 0x10)) + ld(m + 0x18) * ld(t + 0x14))
+        ((ld(m + 0x14) * op(t + 4) + ld(m + 0x10) * op(t)) + ld(t + 8) * op(m + 0x18)).store(),
+        ((ld(m + 0x10) * op(t + 0xc) + ld(m + 0x14) * op(t + 0x10)) + ld(m + 0x18) * op(t + 0x14))
             .store(),
-        ((ld(m + 0x10) * ld(t + 0x18) + ld(m + 0x14) * ld(t + 0x1c)) + ld(t + 0x20) * ld(m + 0x18))
+        ((ld(m + 0x10) * op(t + 0x18) + ld(m + 0x14) * op(t + 0x1c)) + ld(t + 0x20) * op(m + 0x18))
             .store(),
     ];
     for (i, w) in (0u32..).zip(a0.iter()) {
         e.mem.set_u32(out + 0x10 + 4 * i, *w);
     }
-    store_r(
-        e,
-        out + 0x34,
-        load_r::<R>(e, m + 0x34) * load_r::<R>(e, t + 0x30),
-    );
-    let ld = |a: u32| load_r::<R>(e, a);
+    e.mem
+        .set_u32(out + 0x34, (ld(m + 0x34) * op(t + 0x30)).store());
     let a1 = [
-        ((ld(t) * ld(m + 0x1c) + ld(m + 0x20) * ld(t + 4)) + ld(t + 8) * ld(m + 0x24)).store(),
-        ((ld(m + 0x20) * ld(t + 0x10) + ld(t + 0xc) * ld(m + 0x1c)) + ld(m + 0x24) * ld(t + 0x14))
+        ((ld(t) * op(m + 0x1c) + ld(m + 0x20) * op(t + 4)) + ld(t + 8) * op(m + 0x24)).store(),
+        ((ld(m + 0x20) * op(t + 0x10) + ld(t + 0xc) * op(m + 0x1c)) + ld(m + 0x24) * op(t + 0x14))
             .store(),
-        ((ld(t + 0x1c) * ld(m + 0x20) + ld(m + 0x1c) * ld(t + 0x18)) + ld(t + 0x20) * ld(m + 0x24))
+        ((ld(t + 0x1c) * op(m + 0x20) + ld(m + 0x1c) * op(t + 0x18)) + ld(t + 0x20) * op(m + 0x24))
             .store(),
     ];
     for (i, w) in (0u32..).zip(a1.iter()) {
         e.mem.set_u32(out + 0x1c + 4 * i, *w);
     }
-    store_r(
-        e,
-        out + 0x38,
-        load_r::<R>(e, m + 0x38) * load_r::<R>(e, t + 0x30),
-    );
-    let ld = |a: u32| load_r::<R>(e, a);
+    e.mem
+        .set_u32(out + 0x38, (ld(m + 0x38) * op(t + 0x30)).store());
     let a2 = [
-        ((ld(t) * ld(m + 0x28) + ld(t + 4) * ld(m + 0x2c)) + ld(m + 0x30) * ld(t + 8)).store(),
-        ((ld(t + 0xc) * ld(m + 0x28) + ld(t + 0x10) * ld(m + 0x2c)) + ld(m + 0x30) * ld(t + 0x14))
+        ((ld(t) * op(m + 0x28) + ld(t + 4) * op(m + 0x2c)) + ld(m + 0x30) * op(t + 8)).store(),
+        ((ld(t + 0xc) * op(m + 0x28) + ld(t + 0x10) * op(m + 0x2c)) + ld(m + 0x30) * op(t + 0x14))
             .store(),
-        ((ld(t + 0x1c) * ld(m + 0x2c) + ld(m + 0x28) * ld(t + 0x18)) + ld(m + 0x30) * ld(t + 0x20))
+        ((ld(t + 0x1c) * op(m + 0x2c) + ld(m + 0x28) * op(t + 0x18)) + ld(m + 0x30) * op(t + 0x20))
             .store(),
     ];
     for (i, w) in (0u32..).zip(a2.iter()) {
         e.mem.set_u32(out + 0x28 + 4 * i, *w);
     }
-    store_r(
-        e,
-        out + 0x3c,
-        load_r::<R>(e, m + 0x3c) * load_r::<R>(e, t + 0x30),
-    );
+    e.mem
+        .set_u32(out + 0x3c, (ld(m + 0x3c) * op(t + 0x30)).store());
 }
 
 // Typed from 00ea08c0
 /// `NiBoxBV::UpdateWorldData` (Xbox PDB).
 pub fn update_world_data(e: &mut Engine, this: Ptr<NiBoxBV>, model: Ptr<NiBoxBV>, transform: Ptr) {
-    if use_x87() {
-        update_world_data_in::<Main24>(e, this.addr(), model.addr(), transform.addr());
-    } else {
-        update_world_data_in::<f64>(e, this.addr(), model.addr(), transform.addr());
-    }
+    // Main24 follows the current control word and preserves x87 NaN
+    // selection even when the precision is 53 bits.
+    update_world_data_in::<Main24>(e, this.addr(), model.addr(), transform.addr());
 }
 
 // Typed from 00ea3950

@@ -7,7 +7,8 @@ use crate::pathing;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{
-    x87_div, x87_dot3_store32, x87_load32, x87_m32, x87_mul_store32, x87_quiet_bits, x87_store32,
+    x87_div, x87_dot3_store32, x87_load32, x87_m32, x87_mul_store32, x87_quiet, x87_quiet_bits,
+    x87_store32,
 };
 use engine_core::{args, typed_call, Engine};
 
@@ -445,8 +446,8 @@ pub fn copy_16(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 // Typed from 00452dc0
 /// `NiPoint2::NiPoint2` (`thiscall(this, x, y)`): both stored.
 pub fn point2_new(e: &mut Engine, this: Ptr, x: f32, y: f32) -> Ptr {
-    e.mem.set_f32(this.addr(), x);
-    e.mem.set_f32(this.addr() + 4, y);
+    e.mem.set_f32(this.addr(), x87_quiet(x));
+    e.mem.set_f32(this.addr() + 4, x87_quiet(y));
     this
 }
 

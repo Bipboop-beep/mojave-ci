@@ -1095,7 +1095,6 @@ fn point2_new() {
         math::point2_new(Ptr<_>, f32, f32) -> Ptr<_>
     ))
     .common(0x0045_2dc0)
-    .allow_nan_payloads()
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| vec![e.mem.alloc(8), bits(case, 0), bits(case, 1)])
     .run()
@@ -2201,7 +2200,6 @@ fn compute_last_time_processed() {
 fn set_hour() {
     Diff::new(entry!(0x0069_3d50, refs::set_hour(Ptr<_>, f32)))
         .common(0x0069_3d50)
-        .allow_nan_payloads()
         .inputs(&[Input::F32])
         .setup(|e, case| vec![e.mem.alloc(0x28), bits(case, 0)])
         .run()

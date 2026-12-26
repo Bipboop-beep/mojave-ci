@@ -1,7 +1,7 @@
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::contacts::shufps;
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 type Vec4 = [f32; 4];
 
 const ANGULAR_VELOCITY: u32 = 0xe0;
@@ -45,12 +45,7 @@ pub fn hkp_sphere_motion_get_projected_point_velocity(
     // choice of NaN.
     let inertia = x87_load32(e.mem.u32(base + INVERSE_INERTIA));
     let square_sum = sum(squares);
-    let mass = rounded(
-        rounded(inertia * x87_m32(square_sum.to_bits())) + x87_m32(e.mem.u32(base + INVERSE_MASS)),
-    );
-    e.mem.set_u32(out_mass.addr(), store_float(mass));
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
+    let product = x87_step(inertia) * x87_m32(square_sum.to_bits());
+    let mass = product + x87_m32(e.mem.u32(base + INVERSE_MASS));
+    e.mem.set_f32(out_mass.addr(), mass.single());
 }

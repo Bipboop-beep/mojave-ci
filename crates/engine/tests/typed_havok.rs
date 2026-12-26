@@ -2415,6 +2415,26 @@ fn havok_apply_hard_keyframe() {
 }
 
 #[test]
+fn havok_quaternion_axis_nan_lanes() {
+    // At 00c74c90 the adds prefer z, then y, then x. The scale is the
+    // destination of MULPS even for w. A negative w flips all four signs.
+    let mut e = Engine::new_untyped_for_test();
+    motion_world(&mut e);
+    let out = block(&mut e, 0x10, &[0; 4]);
+    for (z, w, expected) in [
+        (0x7fc0_0033, 0xffc0_0044, 0x7fc0_0033),
+        (0x7f80_0033, 0xbf80_0000, 0xffc0_0033),
+        (0, 0x7fc0_0044, 0xffc0_0022),
+    ] {
+        let q = block(&mut e, 0x10, &[0x7fc0_0011, 0xffc0_0022, z, w]);
+        keyframe::quaternion_axis(&mut e, Ptr::new(q), Ptr::new(out));
+        for lane in 0..4 {
+            assert_eq!(e.mem.u32(out + 4 * lane), expected);
+        }
+    }
+}
+
+#[test]
 fn havok_quaternion_axis() {
     // The quaternions (a negative fourth lane among them); the floats.
     Diff::new(entry!(0x00c7_4c90, keyframe::quaternion_axis(Ptr, Ptr)))
@@ -3773,6 +3793,51 @@ fn allocator(e: &mut Engine) -> u32 {
 }
 
 #[test]
+fn havok_calc_aabb_nan_lanes() {
+    // 00d26230 case 4. The last two ADDPS instructions have different destinations:
+    // the negated extent for the minimum and the transformed centre for the maximum.
+    let mut e = Engine::new_untyped_for_test();
+    motion_world(&mut e);
+    let transform = block(
+        &mut e,
+        0x40,
+        &[
+            0,
+            1,
+            2,
+            3,
+            0xffff_ffff,
+            0x8000_0000,
+            0x7fff_ffff,
+            0x3f80_0000,
+            0xbf80_0000,
+            0x3fc0_0000,
+            0x3f00_0000,
+            0x7fc0_0000,
+            0x7f80_0000,
+            1,
+            0x54,
+            0x55,
+        ],
+    );
+    let half = block(&mut e, 0x10, &[0x56, 0xffff_ffa9, 0xffff_ffaa, 0]);
+    let centre = block(&mut e, 0x10, &[0xffff_ffab, 0x3000_0000, 0x3000_0050, 0]);
+    let out = block(&mut e, 0x20, &[0; 8]);
+    bounds::calc_aabb(
+        &mut e,
+        Ptr::new(transform),
+        Ptr::new(half),
+        Ptr::new(centre),
+        1.5,
+        Ptr::new(out),
+    );
+    for lane in 0..4 {
+        assert_eq!(e.mem.u32(out + 4 * lane), 0xffff_ffa9);
+        assert_eq!(e.mem.u32(out + 0x10 + 4 * lane), 0xffff_ffab);
+    }
+}
+
+#[test]
 fn havok_calc_aabb() {
     // The box written over its own centre or apart; the floats.
     Diff::new(entry!(
@@ -4443,6 +4508,59 @@ fn havok_closest_segments() {
         .run()
         .assert_same();
     });
+}
+
+#[test]
+fn havok_closest_segments_nan_destinations() {
+    // GOG 00d22e40. The x87 selects the larger payload for t, while SSE
+    // keeps the destination when forming the difference and its squared length.
+    let x = NAN + 9;
+    let y = NAN + 10;
+    let z = NAN + 11;
+    for (a, u, c, v, expected) in [
+        (
+            [0; 4],
+            [0, 0, x, 0],
+            [z, 0, 0, 0],
+            [ONE, 0, 0, 0],
+            [0, 0, x, 0, z, z, x, z, x],
+        ),
+        (
+            [0; 4],
+            [ONE, 0, 0, 0],
+            [0; 4],
+            [x, y, z, 0],
+            [ONE, 0, 0, 0, z, z, z, z, z],
+        ),
+        // The first point keeps s * u over a, and c - a keeps c.
+        (
+            [z, 0, 0, 0],
+            [x, 0, 0, 0],
+            [y, 0, 0, 0],
+            [ONE, 0, 0, 0],
+            [x, 0, 0, 0, x, y, y, y, y],
+        ),
+        // v * u keeps v.
+        (
+            [0; 4],
+            [z, 0, 0, 0],
+            [0; 4],
+            [x, 0, 0, 0],
+            [z, 0, 0, 0, z, x, x, x, x],
+        ),
+    ] {
+        for word in [MAIN_THREAD, OTHER_THREADS] {
+            let mut e = Engine::new_untyped_for_test();
+            let [a, u, c, v] = [a, u, c, v].map(|row| Ptr::new(block(&mut e, 16, &row)));
+            let out = e.mem.alloc(0x30);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            let status = gsk::closest_segments(&mut e, a, u, c, v, Ptr::new(out));
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            let actual = std::array::from_fn(|i| e.mem.u32(out + 4 * i as u32));
+            assert_eq!(status, 1);
+            assert_eq!(actual, expected, "{word:#06x} {actual:08x?}");
+        }
+    }
 }
 
 #[test]
@@ -9053,6 +9171,49 @@ fn hkpworld_c_filter_deleting_destructor_diff() {
 }
 
 // ---- hkpworld_d: more of the world, the islands, the queue and the ray casters' destructors ----
+
+#[test]
+fn havok_solver_info_subnormal_ratios() {
+    // 00c90e60 rounds the quotient at FDIV, then again at the subnormal FSTP.
+    // The two inputs straddle the normal boundary (nv-pure cases 47, 49, 91, 93).
+    let mut e = Engine::new_untyped_for_test();
+    world(&mut e);
+    e.set_global(0x0101_1588, 0.5f64);
+    let base = block(&mut e, 0x60, &[0; 24]);
+    for (bits, main) in [(0x0080_0000, 0x0055_5556), (0x007f_ffff, 0x0055_5554)] {
+        let tiny = f32::from_bits(bits);
+        for (a, b, ratio, vector) in [
+            (tiny, 1.5, 0x54, Some(0x30)),
+            (1.5, tiny, 0x50, Some(0x40)),
+            (3.0, tiny, 0x58, None),
+            (2.0 * tiny, 1.5, 0x5c, None),
+        ] {
+            for (word, expected) in [(MAIN_THREAD, main), (OTHER_THREADS, 0x0055_5555)] {
+                for typed in [false, true] {
+                    // No result of the call before may stand in for this one's.
+                    words(&mut e, base, &[0x5555_5555; 24]);
+                    engine_core::x87::set_control_word(word);
+                    if typed {
+                        hkpworld_d::solver_info(&mut e, Ptr::new(base), a, b);
+                    } else {
+                        e.call(0x00c9_0e60, &engine_core::args![base, a, b]);
+                    }
+                    engine_core::x87::set_control_word(OTHER_THREADS);
+                    assert_eq!(
+                        e.mem.u32(base + ratio),
+                        expected,
+                        "{ratio:#x} typed {typed}"
+                    );
+                    if let Some(vector) = vector {
+                        for lane in 0..4 {
+                            assert_eq!(e.mem.u32(base + vector + lane * 4), expected);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 #[test]
 fn havok_solver_info() {
@@ -25593,6 +25754,28 @@ fn havok_ragdoll_motors() {
 }
 
 #[test]
+fn havok_ragdoll_body_space_nan_destinations() {
+    let mut e = Engine::new_untyped_for_test();
+    ragdoll_world(&mut e);
+    let this = block(&mut e, 0x140, &[0; 0x50]);
+    let [pa, pb, sa, sb, a, b] = [1, 2, 3, 4, 5, 6].map(|id| {
+        let nan = 0x7fc0_0000 + id;
+        block(&mut e, 32, &[nan, nan + 0x10, nan + 0x20, 0])
+    });
+    ragdoll::ragdoll_set_in_body_space(&mut e, Ptr::new(this), pa, pb, sa, sb, a, b);
+
+    // GOG 00cded30 broadcasts the z payload, then keeps opposite cross-product operands.
+    for (base, ids) in [(0x20, [5, 3, 3]), (0x60, [6, 4, 6]), (0xb0, [6, 4, 6])] {
+        for (row, id) in ids.into_iter().enumerate() {
+            for lane in 0..4 {
+                let offset = base + 16 * row as u32 + 4 * lane;
+                assert_eq!(e.mem.u32(this + offset), 0x7fc0_0020 + id, "{offset:#x}");
+            }
+        }
+    }
+}
+
+#[test]
 fn havok_ragdoll_set_in_body_space() {
     Diff::new(entry!(
         0x00cd_ed30,
@@ -25609,6 +25792,52 @@ fn havok_ragdoll_set_in_body_space() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn havok_ragdoll_world_space_nan_destinations() {
+    // GOG 00cdeae0 with identity transforms. The cross product keeps the
+    // second axis's payload, even when the first axis has the larger one.
+    for translated in [false, true] {
+        for (a, b, expected) in [
+            ([0x7fc0_0022; 4], [0x7fc0_0011; 4], [0x22, 0x11, 0x11]),
+            (
+                [0x7fc0_0011, 0x7fc0_0012, 0, 0],
+                [0x7fc0_0022, 0x7fc0_0023, 0, 0],
+                [0x12, 0x23, 0x23],
+            ),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            ragdoll_world(&mut e);
+            let this = block(&mut e, 0x140, &[0; 0x50]);
+            let mut identity = [0; 16];
+            for index in [0, 5, 10] {
+                identity[index] = 1.0f32.to_bits();
+            }
+            let ta = block(&mut e, 64, &identity);
+            let tb = block(&mut e, 64, &identity);
+            let pivot = block(&mut e, 16, &[0; 4]);
+            let a = block(&mut e, 16, &a);
+            let b = block(&mut e, 16, &b);
+            if translated {
+                e.call(0x00cd_eae0, &engine_core::args![this, ta, tb, pivot, a, b]);
+            } else {
+                ragdoll::ragdoll_set_in_world_space(&mut e, Ptr::new(this), ta, tb, pivot, a, b);
+            }
+            for base in [0x20, 0x60, 0xb0] {
+                for (row, id) in expected.into_iter().enumerate() {
+                    for lane in 0..4 {
+                        let offset = base + 16 * row as u32 + 4 * lane;
+                        assert_eq!(
+                            e.mem.u32(this + offset),
+                            0x7fc0_0000 + id,
+                            "translated={translated} {offset:#x}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[test]

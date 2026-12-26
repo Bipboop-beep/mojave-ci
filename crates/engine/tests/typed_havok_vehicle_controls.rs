@@ -1382,6 +1382,62 @@ mod hkpvehicledefaultanalogdriverinput_scene {
     }
 
     #[test]
+    fn steering_second_slope_keeps_positive_nan() {
+        // GOG 00e436b0_29: FABS clears the input sign. The later FMULP
+        // and FADDP keep the positive NaN on equal payloads.
+        let mut e = Engine::new_untyped_for_test();
+        let this = e.mem.alloc(48);
+        let status = e.mem.alloc(32);
+        for field in [this + 8, this + 12, this + 16, status + 8] {
+            e.mem.set_u32(field, u32::MAX);
+        }
+        let result = hkpvehicledefaultanalogdriverinput_scene::calc_steering_input(
+            &mut e,
+            Ptr::new(this),
+            3,
+            3,
+            Ptr::new(status),
+            3,
+        );
+        assert_eq!(result.to_bits(), 0x7fff_ffff);
+    }
+
+    #[test]
+    fn steering_slope_is_a_memory_operand_or_a_load() {
+        // Above the input the slope is a memory operand (e43714): the quiet dead zone wins over
+        // its signalling NaN. Below it FLD quiets the slope first (e43733), which then has the
+        // larger significand.
+        for (point, expected) in [(2.0f32, 0x7fc0_0022), (0.5, 0x7fc0_0123)] {
+            for word in [
+                engine_core::typed::MAIN_THREAD,
+                engine_core::typed::OTHER_THREADS,
+            ] {
+                let mut e = Engine::new_untyped_for_test();
+                let this = e.mem.alloc(48);
+                let status = e.mem.alloc(32);
+                e.mem.set_f32(this + 8, point);
+                e.mem.set_u32(this + 12, 0x7f80_0123);
+                e.mem.set_u32(this + 16, 0x7fc0_0022);
+                e.mem.set_f32(status + 8, 1.0);
+                engine_core::units::crt::set_x87_control_word(&mut e, word);
+                let result = hkpvehicledefaultanalogdriverinput_scene::calc_steering_input(
+                    &mut e,
+                    Ptr::new(this),
+                    3,
+                    3,
+                    Ptr::new(status),
+                    3,
+                );
+                engine_core::units::crt::set_x87_control_word(
+                    &mut e,
+                    engine_core::typed::OTHER_THREADS,
+                );
+                assert_eq!(result.to_bits(), expected, "{word:#06x} {point}");
+            }
+        }
+    }
+
+    #[test]
     fn calc_steering_input() {
         Diff::new(entry!(
             0x00e4_36b0,

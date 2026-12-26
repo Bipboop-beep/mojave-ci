@@ -24,7 +24,7 @@ use super::FAMILY;
 use super::{double_global, float, float_global, get, real};
 use crate::culling::layout::{NiPoint3, NiPoint3Image};
 use crate::image;
-use crate::native::{float_precision, to_float, Real};
+use crate::native::{to_float, Main24, Real};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::typed::leaf;
 use engine_core::x87::x87_step;
@@ -502,11 +502,7 @@ pub fn set_weights(e: &mut Engine, this: Ptr<CurveSegment>, t: f32) {
     // Every value goes through the x87 stack (`FLD`/`FMUL`/`FSTP`): a signalling NaN parameter
     // is quieted on the way.
     let t = x87_quiet(t);
-    if float_precision() {
-        set_weights_r::<f32>(e, this, t);
-    } else {
-        set_weights_r::<f64>(e, this, t);
-    }
+    set_weights_r::<Main24>(e, this, t);
 }
 
 // Typed from 006e7cc0
@@ -1566,10 +1562,10 @@ fn curve_sum_r<R: Real>(
     let w3: R = R::load(x87_quiet_bits(
         e.get(this, CurveSegment::weight_end_tangent).to_bits(),
     ));
-    let v0: R = R::load(e.mem.u32(start.addr()));
-    let v1: R = R::load(e.mem.u32(start_tangent.addr()));
-    let v2: R = R::load(e.mem.u32(end.addr()));
-    let v3: R = R::load(e.mem.u32(end_tangent.addr()));
+    let v0: R = R::operand(e.mem.u32(start.addr()));
+    let v1: R = R::operand(e.mem.u32(start_tangent.addr()));
+    let v2: R = R::operand(e.mem.u32(end.addr()));
+    let v3: R = R::operand(e.mem.u32(end_tangent.addr()));
     let sum = w0 * v0 + w1 * v1;
     let sum = sum + w2 * v2;
     float(sum + w3 * v3)
@@ -1588,11 +1584,7 @@ pub fn curve_sum(
     start_tangent: Ptr,
     end_tangent: Ptr,
 ) -> f32 {
-    if float_precision() {
-        curve_sum_r::<f32>(e, this, start, end, start_tangent, end_tangent)
-    } else {
-        curve_sum_r::<f64>(e, this, start, end, start_tangent, end_tangent)
-    }
+    curve_sum_r::<Main24>(e, this, start, end, start_tangent, end_tangent)
 }
 
 // Typed from 006e9050

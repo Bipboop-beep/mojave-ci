@@ -4367,24 +4367,22 @@ fn arc_contains() {
 
 #[test]
 fn sphere_new() {
-    for base in BY_THREAD {
-        Diff::new(entry!(
-            0x006a_04b0,
-            pov::sphere_new(Ptr<_>, Ptr<_>, f32) -> Ptr<_>
-        ))
-        .common()
-        .by(base)
-        .plain(0x006a_04b0)
-        .inputs(&[Input::F32, Input::F32])
-        .setup(|e, case| {
-            stand_ins(e);
-            let s = e.mem.alloc(0x10);
-            let c = point(e, [bits(case, 1), ONE, TWO]);
-            vec![s, c, bits(case, 0)]
-        })
-        .run()
-        .assert_same();
-    }
+    Diff::new(entry!(
+        0x006a_04b0,
+        pov::sphere_new(Ptr<_>, Ptr<_>, f32) -> Ptr<_>
+    ))
+    .common()
+    .plain(0x006a_04b0)
+    .inputs(&[Input::F32, Input::F32])
+    .setup(|e, case| {
+        stand_ins(e);
+        let s = e.mem.alloc(0x10);
+        // Preserve signalling NaNs. Only the radius passes through the x87 stack.
+        let c = point(e, [case.f32(1).to_bits(), ONE, TWO]);
+        vec![s, c, case.f32(0).to_bits()]
+    })
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -7296,21 +7294,14 @@ fn los_request_set_search_center() {
     ))
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
-    .inputs(&[
-        Input::Word,
-        Input::Word,
-        Input::Word,
-        Input::Word,
-        Input::F32,
-    ])
+    .inputs(&[Input::Word, Input::Word, Input::Word, Input::F32])
     .setup(|e, case| {
         req_stand_ins(e);
         req_base_stubs(e);
         los_request_external_stubs(e);
         let t = los_request(e, 0, 0);
         let mut words = vec![t];
-        words.extend(case.words()[..4].iter().copied());
-        words.extend(case.words()[4..].iter().copied());
+        words.extend(case.words());
         words
     })
     .run()
@@ -7402,7 +7393,6 @@ fn cover_set_max_cover_distance() {
         cover_request::set_max_cover_distance(Ptr<_>, f32)
     ))
     .family(&pathing::PATHING)
-    .allow_nan_payloads()
     .inputs(&[Input::F32])
     .setup(|e, case| {
         let t = cover_request(e);
@@ -7420,7 +7410,6 @@ fn cover_set_max_height_change() {
         cover_request::set_max_height_change(Ptr<_>, f32)
     ))
     .family(&pathing::PATHING)
-    .allow_nan_payloads()
     .inputs(&[Input::F32])
     .setup(|e, case| {
         let t = cover_request(e);
@@ -22625,6 +22614,26 @@ fn geo_distance_to_line() {
     }
 }
 
+#[test]
+fn geo_dot_2d_nan_sign() {
+    // GOG 006b99e0_7. The equal NaN significands have opposite signs.
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        for (this, other, expected) in [
+            ([3, 0xffff_ffff], [0x8000_0000, 0x7fff_ffff], 0x7fff_ffff),
+            // FMUL reads `other` from memory: the loaded quiet NaN wins over its signalling one.
+            ([0x7fc0_0000; 2], [0x7f80_0001; 2], 0x7fc0_0000),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            let a = point(&mut e, [this[0], this[1], 0]);
+            let b = point(&mut e, [other[0], other[1], 0]);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            let result = geometry::dot_2d(&mut e, Ptr::new(a), Ptr::new(b));
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            assert_eq!(result.to_bits(), expected, "{word:#06x} {this:08x?}");
+        }
+    }
+}
+
 /// The 2D dot product, stored to a float.
 #[test]
 fn geo_dot_2d() {
@@ -24640,6 +24649,43 @@ fn sol_set_parameter() {
 }
 
 #[test]
+fn sol_set_weights_nan_sign() {
+    // GOG 006e7c40_58 and _48. FCHS flips both the input NaN and the
+    // indefinite result from adding opposite infinities.
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        for expected in [
+            [
+                0x7fc1_2345,
+                0xffc1_2345,
+                0x7fc1_2345,
+                0x7fc1_2345,
+                0x7fc1_2345,
+            ],
+            [
+                0x7149_f2ca,
+                0x7fc0_0000,
+                0xffc0_0000,
+                0xffc0_0000,
+                0xffc0_0000,
+            ],
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            stand_ins(&mut e);
+            sol_globals(&mut e);
+            let seg = e.mem.alloc(0x44);
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            solution::set_weights(&mut e, Ptr::new(seg), f32::from_bits(expected[0]));
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            assert_eq!(
+                [0, 4, 8, 12, 16].map(|o| e.mem.u32(seg + o)),
+                expected,
+                "{word:#06x}"
+            );
+        }
+    }
+}
+
+#[test]
 fn sol_set_weights() {
     Diff::new(entry!(0x006e_7c40, solution::set_weights(Ptr<_>, f32)))
         .common()
@@ -25264,6 +25310,37 @@ fn sol_current_last() {
 }
 
 #[test]
+fn sol_curve_sum_nan_sign() {
+    // GOG 006e9000_8. FADDP selects the positive NaN on a significand tie.
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        for (weights, values, expected) in [
+            (
+                [0xffff_ffff, 0x8000_0000, 0x7fff_ffff, ONE],
+                [MINUS_ONE, 0x3fc0_0000, HALF, 0x7fc0_0000],
+                0x7fff_ffff,
+            ),
+            // FMUL reads each value from memory: the quiet weight wins over its signalling NaN.
+            ([0x7fc0_0000; 4], [0x7f80_0001; 4], 0x7fc0_0000),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            let seg = e.mem.alloc(0x44);
+            for (i, weight) in (1u32..).zip(weights) {
+                e.mem.set_u32(seg + 4 * i, weight);
+            }
+            let [start, end, st, et] = values.map(|v| {
+                let a = e.mem.alloc(4);
+                e.mem.set_u32(a, v);
+                Ptr::new(a)
+            });
+            engine_core::units::crt::set_x87_control_word(&mut e, word);
+            let result = solution::curve_sum(&mut e, Ptr::new(seg), start, end, st, et);
+            engine_core::units::crt::set_x87_control_word(&mut e, OTHER_THREADS);
+            assert_eq!(result.to_bits(), expected, "{word:#06x} {weights:08x?}");
+        }
+    }
+}
+
+#[test]
 fn sol_curve_sum() {
     Diff::new(entry!(
         0x006e_9000,
@@ -25286,7 +25363,7 @@ fn sol_curve_sum() {
         stand_ins(e);
         let seg = e.mem.alloc(0x44);
         for i in 0..4 {
-            e.mem.set_u32(seg + 4 * i as u32, bits(case, i));
+            e.mem.set_u32(seg + 4 + 4 * i as u32, bits(case, i));
         }
         let mut values = [0u32; 4];
         for (i, v) in values.iter_mut().enumerate() {

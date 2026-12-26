@@ -312,8 +312,9 @@ pub fn init_triangle(e: &mut Engine, this: Ptr, shape_a: Ptr, triangle: Ptr, tra
 
 /// `x . y` over three lanes as the exe sums them: `z + (y + x)`.
 fn dot3(a: Vec4, b: Vec4) -> f32 {
-    let p = zip(a, b, |x, y| x * y);
-    p[2] + (p[1] + p[0])
+    use engine_core::sse::{add, mulps};
+    let p = mulps(a, b);
+    add(p[2], add(p[1], p[0]))
 }
 
 // Typed from 00d22e40
@@ -324,21 +325,17 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
 /// length (+0x20); answers which parameters were clamped: bit 0 `s = 1`, bit 1 `s = 0`, bit 2 `t =
 /// 1`, bit 3 `t = 0`.
 pub fn closest_segments(e: &mut Engine, a: Ptr, u: Ptr, c: Ptr, v: Ptr, out: Ptr) -> u32 {
+    use engine_core::sse::{addps, mulps, subps};
     let (a, u) = (load(e, a.addr()), load(e, u.addr()));
     let (c, v) = (load(e, c.addr()), load(e, v.addr()));
-    let r = zip(c, a, |x, y| x - y);
+    let r = subps(c, a);
     let (uv, ur, vr) = (dot3(v, u), dot3(u, r), dot3(v, r));
     let (uu, vv) = (dot3(u, u), dot3(v, v));
-    // Even at 24-bit precision the x87 retains its exponent range between stores.
-    // Products of large squared lengths can overflow an f32 before subtraction.
-    let (s, t, status) = if crate::native::float_precision() {
-        segment_parameters::<crate::native::Main24>(uv, ur, vr, uu, vv)
-    } else {
-        segment_parameters::<f64>(uv, ur, vr, uu, vv)
-    };
-    let on_a: Vec4 = std::array::from_fn(|l| s * u[l] + a[l]);
-    let on_b: Vec4 = std::array::from_fn(|l| t * v[l] + c[l]);
-    let difference = zip(on_a, on_b, |x, y| x - y);
+    let (s, t, status) = segment_parameters(uv, ur, vr, uu, vv);
+    // Each splatted parameter is the MULPS and ADDPS destination.
+    let on_a = addps(mulps([s; 4], u), a);
+    let on_b = addps(mulps([t; 4], v), c);
+    let difference = subps(on_a, on_b);
     store(e, out.addr(), on_a);
     store(e, out.addr().wrapping_add(0x10), difference);
     let squared = dot3(difference, difference);
@@ -347,11 +344,14 @@ pub fn closest_segments(e: &mut Engine, a: Ptr, u: Ptr, c: Ptr, v: Ptr, out: Ptr
     status
 }
 
-/// The parameters `(s, t)` and the clamp bits of [`closest_segments`] at precision `R`.
+/// The parameters `(s, t)` and the clamp bits of [`closest_segments`] at the thread's precision.
 #[allow(clippy::neg_cmp_op_on_partial_ord)]
-fn segment_parameters<R: Real>(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (f32, f32, u32) {
-    let w = |x: f32| R::load(x.to_bits());
-    let stored = |x: R| f32::from_bits(x.store());
+fn segment_parameters(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (f32, f32, u32) {
+    use engine_core::x87::{x87_load32, x87_step, X87Step};
+    // Keep x87 NaN selection at both precisions and the wider exponent range
+    // between float stores, even at 24 bits.
+    let w = |x: f32| x87_step(x87_load32(x.to_bits()));
+    let stored = X87Step::single;
     let determinant = stored(w(uu) * w(vv) - w(uv) * w(uv));
     let denominator = x87_quiet(f32::from_bits(determinant.to_bits() & 0x7fff_ffff));
     let numerator = stored(w(ur) * w(vv) - w(vr) * w(uv));
@@ -364,7 +364,7 @@ fn segment_parameters<R: Real>(uv: f32, ur: f32, vr: f32, uu: f32, vv: f32) -> (
             status = 2;
         } else {
             // The double 2^-20 (`010cb420`).
-            let tiny = R::narrow(f64::from_bits(0x3eb0_0000_0000_0000));
+            let tiny = f64::from_bits(0x3eb0_0000_0000_0000);
             let scaled = stored((w(uu) * w(vv) + w(uv) * w(uv)) * tiny);
             if scaled < denominator {
                 s = stored(num / den);

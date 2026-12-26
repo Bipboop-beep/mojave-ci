@@ -182,6 +182,50 @@ mod support_90_right_angle_triangle_factors_contact {
     }
 
     #[test]
+    fn triangle_factors_keep_the_x87_nan_sign() {
+        // GOG 00cd7160_6. The two edges carry opposite signs on equal NaN payloads.
+        let mut e = Engine::new_untyped_for_test();
+        let t = triangle(
+            &mut e,
+            [
+                [2, 3, u32::MAX, 0].map(f32::from_bits),
+                [-0.0, f32::from_bits(0x7fff_ffff), 1.0, 0.0],
+                [-1.0, 1.5, 0.5, 0.0],
+            ],
+        );
+        let out = e.mem.alloc(16);
+        support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(
+            &mut e,
+            Ptr::new(t),
+            Ptr::new(out),
+        );
+        for offset in [0, 4, 8, 12] {
+            assert_eq!(e.mem.u32(out + offset), 0x7fff_ffff);
+        }
+    }
+
+    #[test]
+    fn frame_matrix_negates_the_first_factor_before_multiplication() {
+        // GOG 00cd73e0_1. FCHS flips the first NaN's sign before FMULP.
+        let mut e = Engine::new_untyped_for_test();
+        let t = triangle(&mut e, [[f32::from_bits(u32::MAX); 4]; 3]);
+        let factors = e.mem.alloc(32);
+        for offset in (0..32).step_by(4) {
+            e.mem.set_u32(factors + offset, u32::MAX);
+        }
+        let matrix = e.mem.alloc(80);
+        let normal = e.mem.alloc(32);
+        support_90_right_angle_triangle_factors_contact::frame_matrix_and_normal_follow_the_formulas(
+            &mut e,
+            Ptr::new(t),
+            Ptr::new(factors),
+            Ptr::new(matrix),
+            Ptr::new(normal),
+        );
+        assert_eq!(e.mem.u32(matrix + 0x30), 0x7fff_ffff);
+    }
+
+    #[test]
     fn right_angle_triangle_factors() {
         Diff::new(entry!(
             0x00cd_7160,
