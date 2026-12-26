@@ -16814,6 +16814,56 @@ fn lock_pick_menu_do_idle_diff() {
 }
 
 #[test]
+fn lock_pick_menu_do_idle_break_threshold_diff() {
+    Diff::new(engine_core::entry!(
+        0x0078_eb50,
+        interface::lock_pick_menu::lock_pick_menu_do_idle(Ptr)
+    ))
+    .in_arena_and(
+        &[Arg::Object],
+        CALLEES,
+        &[0x0078_e0d0],
+        &[0.5f32.to_bits(), 0, (-0.5f32).to_bits(), f32::NAN.to_bits()],
+        |e, health| {
+            // Put the menu on top with a target and keep turning in state 4.
+            let base = arena::object(3);
+            let manager = arena::object(38);
+            e.mem.set_u32(0x011d_8a80, manager);
+            e.mem.set_u8(manager, 1);
+            e.mem.set_u32(manager + 0x114, 0x3f6);
+            e.mem.set_u32(manager + 0x118, 0);
+            let vtable = e.mem.u32(base);
+            e.mem.set_u32(vtable + 0x34, 0x0078_da90);
+            e.mem.set_u32(base + 0x28, 4);
+            e.mem.set_u32(base + 0x6c, arena::object(4));
+            e.mem.set_u32(0x011d_ea3c, arena::object(5));
+            e.mem.set_u32(base + 0x80, 0);
+            e.mem.set_u8(base + 0x99, 0);
+            e.mem.set_u32(0x011d_a2bc, 1);
+            e.mem.set_u32(0x011d_a2b0, u32::MAX);
+            e.register_double(0x004b_71d0, |_, _| Ret::default());
+            e.register_double(0x00a2_4660, |_, _| Ret {
+                eax: 1,
+                ..Ret::default()
+            });
+
+            // Supply the result of FloatMax so even negative and unordered health
+            // reach the break decision after the clamp.
+            e.mem.set_u64(0x0101_2060, 0.0f64.to_bits());
+            e.mem.set_u64(0x0101_2070, 1.0f64.to_bits());
+            e.mem.set_u32(0x011d_41cc, 0);
+            e.mem.set_u32(base + 0x94, health);
+            e.register_double(0x0040_4010, move |_, _| Ret {
+                st0: f64::from(f32::from_bits(health)),
+                ..Ret::default()
+            });
+        },
+    )
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn lock_pick_menu_render_diff() {
     Diff::new(engine_core::entry!(
         0x0078_e7c0,
