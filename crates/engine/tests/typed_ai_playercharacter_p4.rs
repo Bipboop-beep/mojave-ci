@@ -37,7 +37,6 @@ const LENGTH_VALUE: u32 = SCRATCH + 0x10;
 const RADIUS_VALUE: u32 = SCRATCH + 0x14;
 const TARGET_ANSWER: u32 = SCRATCH + 0x18;
 const ATTACK_ANSWER: u32 = SCRATCH + 0x1c;
-const ACTOR_NODE: u32 = SCRATCH + 0x24;
 const ENTRIES_WORD: u32 = SCRATCH + 0x28;
 const TIME_SCALE: u32 = SCRATCH + 0x2c;
 const CALENDAR_VALUE: u32 = SCRATCH + 0x30;
@@ -1382,18 +1381,16 @@ fn pc_p4_combat_clean_up() {
         e.map(0x011f_4000, 0x1000);
         e.mem.set_f32(0x0108_d540, f32::MAX);
         // The actors whose packages are evaluated.
-        let actor2 = e.mem.alloc(0x40);
-        let package = e.mem.alloc(0x40);
+        let actor2 = object(e, 0x148);
+        let package = e.mem.alloc(0xac);
         e.mem
             .set_u8(package + 0x20, [0x18u8, 0x16, 0x0a, 5][(seed % 4) as usize]);
         let actor2_process = new_process(e);
         answer(e, actor2_process, 0x27c, package);
         e.mem.set_u32(actor2 + 0x68, actor2_process);
-        let actors = list(e, &[actor2]);
-        e.mem.set_u32(ACTOR_NODE, actors);
-        // `0096e290` runs for real now: the alive actor list is embedded at ProcessLists+0x80.
-        e.mem.set_u32(0x011e_0f00, e.mem.u32(ACTOR_NODE));
-        e.mem.set_u32(0x011e_0f04, e.mem.u32(ACTOR_NODE + 4));
+        // 0096e290 returns the embedded list at ProcessLists+0x80.
+        e.mem.set_u32(0x011e_0f00, actor2);
+        e.mem.set_u32(0x011e_0f04, 0);
         vec![player]
     })
     .run()
