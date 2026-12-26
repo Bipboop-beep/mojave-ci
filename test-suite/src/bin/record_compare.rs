@@ -204,11 +204,14 @@ fn main() {
         let (da, db) = (read(a), read(b));
         match da.iter().zip(&db).position(|(x, y)| x != y) {
             None if da.len() == db.len() => {
-                println!("alike: {} draws, the same device state at each", da.len());
+                println!(
+                    "alike: {} entries (one per draw, the last for all Destroys)",
+                    da.len()
+                );
             }
             None => {
                 println!(
-                    "{} draws alike, then one file ends: {a} has {}, {b} {}",
+                    "{} entries alike, then one file ends: {a} has {}, {b} {}",
                     da.len().min(db.len()),
                     da.len(),
                     db.len()
@@ -216,7 +219,7 @@ fn main() {
                 std::process::exit(1);
             }
             Some(i) => {
-                println!("{i} draws alike, then draw {i} sees another device state");
+                println!("{i} entries alike, then entry {i} differs");
                 differing(&da, &db);
                 match (is_saved(a), is_saved(b)) {
                     (false, false) => describe(a, b, i, open),
@@ -297,7 +300,10 @@ fn save_digests(args: &[String]) -> ! {
         eprintln!("{out}: {e}");
         std::process::exit(2);
     }
-    println!("{} draws' digests saved to {out}", digests.len());
+    println!(
+        "{} entries saved to {out} (one per draw, the last for all Destroys)",
+        digests.len()
+    );
     std::process::exit(0);
 }
 
@@ -331,7 +337,7 @@ fn differing(a: &[u64], b: &[u64]) {
         .collect();
     let first: Vec<String> = at.iter().take(12).map(usize::to_string).collect();
     println!(
-        "  {} of {} draws differ; the first at draws [{}]",
+        "  {} of {} entries differ (one per draw, the last for all Destroys); first [{}]",
         at.len(),
         a.len().min(b.len()),
         first.join(", ")
