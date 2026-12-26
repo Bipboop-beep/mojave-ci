@@ -2226,6 +2226,14 @@ fn fx_chain(b: &Buffer, source: Vec<u8>) -> super::dsfx::Chain {
 fn edge_table() -> &'static [f64; 32] {
     #[cfg(test)]
     {
+        tests::FIRST_EDGE_LOOKUP.with(|probe| {
+            if let Some(voices) = probe.take() {
+                assert!(
+                    voices.try_lock().is_ok(),
+                    "first edge lookup held the voices"
+                );
+            }
+        });
         if tests::REAL_EDGE_TABLE.load(std::sync::atomic::Ordering::Relaxed) {
             if let Some(t) = super::dsfx::edge_table() {
                 return t;
@@ -4477,6 +4485,8 @@ fn set_fx(e: &mut Engine, this: Ptr, count: u32, descriptions: Ptr, results: Ptr
         // The voice now plays the effect's output (`super::dsfx`).
         if name == "distortion" && state!(e).sound.mix.is_some() {
             let b = buffer(e, this).clone();
+            // The first lookup can wait for DLL measurements. Keep it outside the mixer lock.
+            let _ = edge_table();
             with_voice(e, this.addr(), |m, at| {
                 if let Some(v) = m.all.get_mut(&at) {
                     let source = std::mem::take(&mut v.data);
@@ -7129,6 +7139,23 @@ mod tests {
 
     /// A made-up edge table for the distortion (not the player's: the tests check the chain).
     pub(super) const EDGE_TABLE: [f64; 32] = [1.25; 32];
+
+    thread_local! {
+        pub(super) static FIRST_EDGE_LOOKUP: std::cell::Cell<Option<Arc<Mutex<Voices>>>> =
+            const { std::cell::Cell::new(None) };
+    }
+
+    #[test]
+    fn distortion_looks_up_the_edge_table_before_locking_voices() {
+        let mut e = engine();
+        let ds = start_up(&mut e);
+        let voices = hear(&mut e);
+        let (_, b) = create(&mut e, ds, 0x2e0, false, 1, 44100);
+        let d = effect_desc(&mut e, &GUID_DISTORTION);
+        FIRST_EDGE_LOOKUP.set(Some(voices));
+        assert_eq!(e.vcall(b, 0x54, &[1, d, 0x1c00]).u32(), DS_OK);
+        assert!(FIRST_EDGE_LOOKUP.take().is_none());
+    }
 
     #[test]
     fn a_heard_buffer_with_the_distortion_plays_the_effect() {
