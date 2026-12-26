@@ -15865,6 +15865,50 @@ fn quantity_menu_do_idle_diff() {
     .assert_same();
 }
 
+#[test]
+fn quantity_menu_reads_the_field_again_after_the_tick() {
+    const PREVIOUS: &[u32] = &[
+        1.0f32.to_bits(),
+        (-1.0f32).to_bits(),
+        10.0f32.to_bits(),
+        f32::NAN.to_bits(),
+    ];
+    Diff::new(engine_core::entry!(
+        0x007a_c170,
+        interface::quantity_menu::quantity_menu_do_idle(Ptr)
+    ))
+    .family_with_doubles(&interface::INTERFACE)
+    .inputs(&[Input::Of(PREVIOUS)])
+    .setup(|e, case| {
+        let menu = e.mem.alloc(0x44);
+        e.mem.set_u32(menu + 0x28, 1);
+        e.mem.set_u32(menu + 0x34, 2);
+        e.mem.set_u32(menu + 0x40, case.word(0));
+        e.register_double(0x00a0_11b0, |_, args| Ret {
+            st0: match args {
+                [1, 0x1007] => 5.0,
+                [2, 0xfc4] => 4.0,
+                [3, 0xfc4] => 7.0,
+                _ => panic!("unexpected tile read {args:x?}"),
+            },
+            ..Ret::default()
+        });
+        e.register_double(0x0040_8820, |_, args| Ret {
+            st0: f64::from(f32::from_bits(args[0]).abs()),
+            ..Ret::default()
+        });
+        // The sound call can change which field the menu points at.
+        e.register_double(0x0070_6f30, move |e, args| {
+            assert_eq!(args, &[4]);
+            e.mem.set_u32(menu + 0x34, 3);
+            Ret::default()
+        });
+        vec![menu]
+    })
+    .run()
+    .assert_same();
+}
+
 // ---- The player name entry menu ----
 
 #[test]
