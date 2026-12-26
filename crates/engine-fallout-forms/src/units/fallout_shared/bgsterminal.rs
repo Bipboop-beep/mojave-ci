@@ -1021,7 +1021,7 @@ fn play_popup_sound(e: &mut Engine) {
 /// the model (`MODL`/`MODT`/`MODS`), the script, the destructible data and
 /// the description; `SNAM` with the form id of the sound at +0x74 and
 /// `PNAM` with the password's (read through its getter twice) when set;
-/// the 4-byte `DNAM` at +0xA4 (swapped before and after when `00401500`
+/// the 4-byte `DNAM` at +0xA4 (PC no-op `00483710` before and after when `00401500`
 /// says so); then per menu item: `ITXT` and `RNAM` (the response and result
 /// texts with their zero, or a zero word when empty), `ANAM` (the flags
 /// byte), `INAM` and `TNAM` (the display note's and submenu's form ids when
