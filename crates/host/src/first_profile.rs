@@ -487,6 +487,75 @@ mod tests {
         assert!(!prefs.contains("iSize W=1280"), "{prefs}");
     }
 
+    /// All of a first start's `FalloutPrefs.ini` and its log.
+    #[test]
+    fn a_first_start_writes_these_prefs_and_says_so() {
+        let out = first(None, None);
+        assert_eq!(
+            text_of(out.prefs.as_deref().unwrap()),
+            "[Display]\r\nsD3DDevice=\"AMD Radeon RX 7800 XT (RADV NAVI32)\"\r\niSize W=2560\r\niSize H=1440\r\nbFull Screen=0\r\n[mojave-ci]\r\nbWindowSizeChecked=1\r\n"
+        );
+        assert_eq!(
+            out.log,
+            [
+                "Fallout.ini: MCI's own sections added",
+                "FalloutPrefs.ini: none yet: starting from the game's High preset",
+            ]
+        );
+        assert!(out.seeded);
+    }
+
+    /// Bytes above 127 (a code page's letters) stay the bytes they are; an empty file counts as none; UTF-16 text
+    /// is left alone and said.
+    #[test]
+    fn foreign_letters_empty_files_and_utf_16_are_kept_safe() {
+        let name = b"\r\nsName=Jos\xe9\xff\r\n";
+        let file = [b"[General]".as_slice(), name].concat();
+        let out = first(Some(&file), Some(&file));
+        for bytes in [out.ini.unwrap(), out.prefs.unwrap()] {
+            assert!(bytes.windows(name.len()).any(|part| part == name));
+        }
+
+        assert_eq!(first(Some(b""), None).ini, first(None, None).ini);
+
+        let utf16 = b"\xff\xfe[\0G\0]\0\r\0\n\0";
+        let out = first(Some(utf16), None);
+        assert_eq!((out.ini, out.seeded), (None, false));
+        assert_eq!(
+            out.log[0],
+            "Fallout.ini is UTF-16 text: left as it is, without MCI's own sections"
+        );
+    }
+
+    /// The scaled size of an earlier start is corrected only when both numbers are exactly it, whatever the case of
+    /// their names, and the log says from what to what.
+    #[test]
+    fn only_the_exact_scaled_size_is_corrected_and_said() {
+        let start = |prefs: &str| {
+            prepare(&Inputs {
+                ini: None,
+                prefs: Some(prefs.as_bytes().to_vec()),
+                default_ini: Some(DEFAULT_INI.to_vec()),
+                high_ini: None,
+                pending: None,
+                desktop: Some((2194, 1234)),
+                screen: Some((2560, 1440)),
+                device: None,
+            })
+        };
+        let out = start("[Display]\r\nISIZE w = 2194\r\niSize H=1234\r\n");
+        assert_eq!(
+            out.log.last().unwrap(),
+            "FalloutPrefs.ini: the window's size 2194x1234 (the desktop's scaled size an earlier start set) set to \
+             the monitor's 2560x1440"
+        );
+        for other in ["iSize W=2194\r\niSize H=1235", "iSize W=2194"] {
+            let out = start(&format!("[Display]\r\n{other}\r\n"));
+            assert_eq!(out.log.len(), 1, "{:?}", out.log);
+            assert!(!text_of(&out.prefs.unwrap()).contains("2560"));
+        }
+    }
+
     /// A card whose name changed since the last start (a driver update can rename it) is said in
     /// the log and the new name written; the same name in another case (the game compares without
     /// case) is not.
@@ -824,6 +893,7 @@ mod tests {
     /// settings.ini is moved aside once both files hold its choices: applied once.
     #[test]
     fn settings_ini_is_applied_once() {
+        let text = |bytes: &[u8]| String::from_utf8(bytes.to_vec()).unwrap();
         let (root, profile, game) = scratch("settings");
         let settings_file = root.join("settings.ini");
         std::fs::write(&settings_file, b"Resolution=1600x900\n").unwrap();
@@ -839,10 +909,10 @@ mod tests {
         assert!(!settings_file.exists(), "{log:?}");
         assert!(root.join("settings.ini.migrated").is_file());
         let prefs = std::fs::read(profile.join("FalloutPrefs.ini")).unwrap();
-        assert!(text_of(&prefs).contains("iSize W=1600"));
+        assert!(text(&prefs).contains("iSize W=1600"));
         // The player changes the size later; the next start does not apply settings.ini again.
-        let changed = text_of(&prefs).replace("iSize W=1600", "iSize W=1280");
-        std::fs::write(profile.join("FalloutPrefs.ini"), bytes_of(&changed)).unwrap();
+        let changed = text(&prefs).replace("iSize W=1600", "iSize W=1280");
+        std::fs::write(profile.join("FalloutPrefs.ini"), changed).unwrap();
         first_start_with(
             &profile,
             &game,
@@ -852,7 +922,7 @@ mod tests {
             &plain_rename,
         )
         .unwrap();
-        let again = text_of(&std::fs::read(profile.join("FalloutPrefs.ini")).unwrap());
+        let again = text(&std::fs::read(profile.join("FalloutPrefs.ini")).unwrap());
         assert!(again.contains("iSize W=1280"), "{again}");
         let _ = std::fs::remove_dir_all(&root);
     }
