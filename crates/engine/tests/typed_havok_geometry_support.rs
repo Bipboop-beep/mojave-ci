@@ -3798,7 +3798,7 @@ mod track_analysis {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let [a, b, c, d, _, v, _, _] = buffers(e);
             router(e);
@@ -3844,6 +3844,21 @@ mod track_analysis {
                 e.mem.set_f32(v + 28, 0.6);
                 e.mem.set_f32(v + 40, 0.1);
                 e.mem.set_f32(v + 52, 0.1);
+            }
+            if case.word(0) == 3 {
+                // The sum's squared length is 407fd377 with x paired with z and y with w
+                // (00e4fcf1), 407fd378 with x and y: the first rotation word out is 3ea2f2b3.
+                e.mem.set_u32(a + 8, 2);
+                e.mem.set_f32(v + 36, 0.1);
+                e.mem.set_u32(v + 60, 0);
+                for (index, w, square) in [(0, 9., 149f32), (1, 10., 168.)] {
+                    let [x, z, w] = [4., 6., w].map(|q| q / square.sqrt());
+                    values(
+                        e,
+                        d + index * 48,
+                        &[0., 0., 0., 0., x, x, z, w, 1., 1., 1., 0.],
+                    );
+                }
             }
             values(e, 0x010c_7170, &[1.; 4]);
             e.mem.set_f32(0x010c_71bc, 1.);
