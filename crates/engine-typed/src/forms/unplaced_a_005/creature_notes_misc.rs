@@ -1195,7 +1195,7 @@ pub fn tes_creature_clone_3d(e: &mut Engine, this: Ptr, reference: Ptr) -> u32 {
 }
 
 // Typed from 005f8c70
-/// Registers each model path derived from the skeleton path (`+0xdc` slot `+0x14`) and the model
+/// Releases each model path derived from the skeleton path (`+0xdc` slot `+0x14`) and the model
 /// list embedded at `+0x118`, then forwards `argument` to `0050fbf0`.
 pub fn tes_creature_register_models(e: &mut Engine, this: Ptr, argument: u32) {
     let mut node = this.addr().wrapping_add(0x118);

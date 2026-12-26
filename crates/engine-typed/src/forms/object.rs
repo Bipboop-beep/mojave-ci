@@ -26,7 +26,7 @@
 //! stays a call by address: the model loader and its models, the scene graph's clone and fix-ups,
 //! the file's chunk reads, the RTTI cast, the model path getters, the reference's scale and model,
 //! `operator new` and `delete`, the logger, `sprintf_s`; every other virtual call goes through its
-//! slot. The model registration (`0050fbf0`) reads the model loader's pointer (`011c3b3c`) once,
+//! slot. The model release (`0050fbf0`) reads the model loader's pointer (`011c3b3c`) once,
 //! where the exe reads it again before each of its four uses: the loader is made once at start-up
 //! and never changes after, so the word is the same each time.
 //!
@@ -34,7 +34,7 @@
 //! family's root of the integer sum of squares (stored as a float), halved, as a float; the
 //! scaled model name's percent is the exe's `FMUL` under the running thread's control word
 //! (`x87_mul`), stored as the float the exe stores and rounded to an integer as `FISTP` does. The
-//! scales `Clone3D` and the model registration compare are the callees' `ST0` values compared as
+//! scales `Clone3D` and the model release compare are the callees' `ST0` values compared as
 //! `FUCOMPP` / `FCOMP` do (`==` or `!=` on `f64`), the reference's scale stored as the float the exe
 //! stores where it does.
 
@@ -74,12 +74,12 @@ const SLOT_CLONE_3D: u32 = 0x14c;
 const SLOT_MODEL_NODE: u32 = 0x174;
 const SLOT_AFTER_MODEL_PATH: u32 = 0x17c;
 const SLOT_TAKE_RESULT: u32 = 0x180;
-/// The two type 0x20 forms for which `Clone3D` and the model registration drop the reference.
+/// The two type 0x20 forms for which `Clone3D` and the model release drop the reference.
 const SPECIAL_FORM_A: u32 = 0x011c_a220;
 const SPECIAL_FORM_B: u32 = 0x011c_a250;
 /// The three type 0x20 forms `0050fb90` looks for.
 const NAMED_FORMS_TYPE_20: [u32; 3] = [0x011c_a238, 0x011c_a234, 0x011c_a23c];
-/// The model loader (its pointer), the two counters the clone and the registration move, the
+/// The model loader (its pointer), the two counters the clone and the release move, the
 /// clone's helper object, the addresses it passes, and the clone's two tables.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const COUNTER_A: u32 = 0x011c_90a8;

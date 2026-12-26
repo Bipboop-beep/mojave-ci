@@ -76,8 +76,8 @@ fn reference_list(e: &mut Engine, reference: Ptr) -> u32 {
 }
 
 // Typed from 004fd440
-/// Register a model path from the first list item when available. Two kinds
-/// always use the form's own model registration, even with a populated list.
+/// Release a model path from the first list item when available. Two kinds
+/// always use the form's own model release, even with a populated list.
 pub fn register_reference_model(e: &mut Engine, this: Ptr, reference: u32) {
     use engine_core::typed::leaf;
     if reference == 0 {

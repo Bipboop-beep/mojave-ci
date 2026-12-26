@@ -983,7 +983,7 @@ pub fn fn_0050f5d0(e: &mut Engine, this: Ptr<TESBoundObject>) -> u32 {
 }
 
 // Translated from 0050f600 (decompiled, FalloutNV.exe 1.4.0.525)
-/// Registers the form's model path with the model loader (`0045a5e0`), loads
+/// Releases the form's model through the loader (`0045a5e0`), loads
 /// the scene node through the virtual at +0x174 (argument 0), runs `a5a040`
 /// on it and sets its local translation (`a59c60`) to the point (0, 0, 0)
 /// built by `43d410`. Always true; its one argument is not read.
@@ -1259,14 +1259,14 @@ pub fn fn_0050fbe0(_e: &mut Engine, _this: Ptr, _unused_1: u32, _unused_2: u32) 
 
 // Translated from 0050fbf0 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 0050fbf0 - the exception-unwinding frame (FS:[0]) and the security-cookie check (00ec408c) are not translated.
-/// Registers the form's model with the model loader. The reference is
+/// Releases the form's model through the model loader. The reference is
 /// dropped for the two special forms; the model path comes from
 /// `0050fd90`. A non-empty path with a reference whose scale (`00567400`)
-/// is not 1.0 registers the scaled file name (`0050fdf0`) instead: it is
-/// registered with the loader (`0045a5e0`), looked up (`004472a0`), and
+/// is not 1.0 uses the scaled file name (`0050fdf0`) instead: it is
+/// released through the loader (`0045a5e0`), looked up (`004472a0`), and
 /// depending on the found model's reference count (`0044ddc0`) either the
-/// plain path is registered too and counter A decremented, or counter B is
-/// decremented. Otherwise the path is registered. A form of type 0x2a then
+/// plain path is released too and counter A decremented, or counter B is
+/// decremented. Otherwise the path is released. A form of type 0x2a then
 /// runs `00603bb0`. The exception-unwinding frame and the cookie check are
 /// not translated.
 pub fn fn_0050fbf0(e: &mut Engine, this: Ptr, reference: Ptr) {
