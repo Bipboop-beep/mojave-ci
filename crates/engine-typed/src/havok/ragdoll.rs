@@ -343,6 +343,13 @@ pub fn ragdoll_set_in_world_space(
     }
 }
 
+fn body_unit(e: &Engine, v: Vec4) -> Vec4 {
+    use engine_core::sse::{add, mulps};
+    let [x, y, z, _] = mulps(v, v);
+    let factor = inverse_length(e, add(z, add(y, x)));
+    mulps([factor; 4], v)
+}
+
 // Typed from 00cded30
 #[allow(clippy::too_many_arguments)]
 pub fn ragdoll_set_in_body_space(
@@ -356,16 +363,17 @@ pub fn ragdoll_set_in_body_space(
     axis_b: u32,
 ) {
     let data = this.addr();
-    // The vector maths is f32 lane by lane. The exe's two cross-product blocks differ only in
-    // which operand each `MULPS` keeps as its destination (the NaN it keeps): that changes only
-    // NaN payloads, which ADR-0014 leaves aside.
-    for (rows, axis, second, pivot, pivot_target) in [
+    use engine_core::sse::{mulps, subps};
+    // MULPS keeps its destination's NaN. Body A multiplies into the second
+    // vector's shuffles and body B into the first vector's.
+    for (rows, axis, second, pivot, pivot_target, first_dest) in [
         (
             data.wrapping_add(0x20),
             axis_a,
             second_a,
             pivot_a,
             data.wrapping_add(0x50),
+            false,
         ),
         (
             data.wrapping_add(0x60),
@@ -373,20 +381,23 @@ pub fn ragdoll_set_in_body_space(
             second_b,
             pivot_b,
             data.wrapping_add(0x90),
+            true,
         ),
     ] {
         let vector = load(e, axis);
-        let unit = normalised(e, vector);
+        let unit = body_unit(e, vector);
         store(e, rows, unit);
         copy_vec(e, second, rows.wrapping_add(0x10));
         let vector = load(e, rows.wrapping_add(0x10));
-        let unit = normalised(e, vector);
+        let unit = body_unit(e, vector);
         store(e, rows.wrapping_add(0x10), unit);
         let first = load(e, rows);
         let second = load(e, rows.wrapping_add(0x10));
-        // The exe's two cross-product blocks differ only in which operand each `MULPS` takes as
-        // its destination (the NaN it keeps); the lanes are `a x b`.
-        let cross = cross_yzx(first, second);
+        let product = |a, b| if first_dest { mulps(a, b) } else { mulps(b, a) };
+        let cross = subps(
+            product(shufps(first, first, 0xc9), shufps(second, second, 0xd2)),
+            product(shufps(first, first, 0xd2), shufps(second, second, 0xc9)),
+        );
         store(e, rows.wrapping_add(0x20), cross);
         let pivot = load(e, pivot);
         store(e, pivot_target, pivot);
