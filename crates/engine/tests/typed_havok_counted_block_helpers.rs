@@ -1239,13 +1239,25 @@ mod quantized_rays_havok {
         e.register_double(0x00c8_5750, move |_, _| r.into_ret());
     }
 
+    /// The lower X face of [`box_face`]'s box: 32768 times (257 times the float at 011b6de0), 43008080.
+    /// Dividing 257 by 65535 puts it at 43008081, past a ray along it.
+    const FACE_X: f32 = f32::from_bits(0x4300_8080);
+
+    /// One leaf box from (32768, 0, 0) to (40000, 8, 8) in a tree 257 wide.
+    fn box_face(e: &mut Engine, tree: u32, entry: u32) {
+        e.mem.set_f32(tree + 64, 257.);
+        for (k, word) in [(0, 32768), (2, 0), (4, 0), (8, 40000), (10, 8), (12, 8)] {
+            e.mem.set_u16(entry + k, word);
+        }
+    }
+
     #[test]
     fn quantized_rays_cast() {
         Diff::new(entry!(0x00d9_8ca0,quantized_rays_havok::cast(u32, u32, u32, u32, u32) ->u32))
             .local_at(0x0200_0004, 1, 1)
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 let [a, b, c, d, u, v, w, x] = buffers(e);
                 for i in 0..4 {
@@ -1274,6 +1286,11 @@ mod quantized_rays_havok {
                     &[-1., 2., 3., 0., 10. + case.word(0) as f32, 2., 3., 0.],
                 );
                 values(e, d, &[10., 2., 3., 0.]);
+                if case.word(0) == 2 {
+                    box_face(e, b, v);
+                    values(e, c, &[FACE_X, -1., 3., 0.]);
+                    values(e, d, &[FACE_X, 10., 3., 0.]);
+                }
                 args![a, b, c, d, w].to_vec()
             })
             .run()
@@ -1289,7 +1306,7 @@ mod quantized_rays_havok {
         .local_at(0x0200_0008, 1, 16)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let [a, b, c, d, u, v, w, x] = buffers(e);
             for i in 0..4 {
@@ -1318,6 +1335,13 @@ mod quantized_rays_havok {
                 e.mem.set_u32(0x0126_8460 + 4 * i, u32::MAX);
                 e.mem.set_f32(c + 4 * i, -1.);
                 e.mem.set_f32(d + 4 * i, 10. + case.word(0) as f32);
+            }
+            if case.word(0) == 2 {
+                box_face(e, b, v);
+                for (axis, from, to) in [(0, FACE_X, FACE_X), (1, -1., 10.), (2, 3., 3.)] {
+                    values(e, c + 16 * axis, &[from; 4]);
+                    values(e, d + 16 * axis, &[to; 4]);
+                }
             }
             args![a, b, c, d, w, 0u32].to_vec()
         })

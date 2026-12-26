@@ -1322,7 +1322,7 @@ mod quantized_rays_havok {
             .local_at(0x0200_0004, 1, 1)
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 let [a, b, c, d, u, v, w, x] = buffers(e);
                 for i in 0..4 {
@@ -1348,7 +1348,19 @@ mod quantized_rays_havok {
                 }
                 values(e, c, &[-1., 2., 3., 0., 10., 2., 3., 0.]);
                 values(e, d, &[10., 2., 3., 0.]);
-                args![a, b, c, w, 0.5f32 + case.word(0) as f32 * 0.25].to_vec()
+                let mut radius = 0.5f32 + case.word(0) as f32 * 0.25;
+                if case.word(0) == 2 {
+                    // Along the lower X face of a leaf box: 32768 times (257 times the float at
+                    // 011b9490) is 43008080, where dividing 257 by 65535 gives 43008081.
+                    radius = 0.;
+                    e.mem.set_f32(b + 64, 257.);
+                    for (k, word) in [(0, 32768), (8, 40000)] {
+                        e.mem.set_u16(v + k, word);
+                    }
+                    let x = f32::from_bits(0x4300_8080);
+                    values(e, c, &[x, -1., 3., 0., x, 10., 3., 0.]);
+                }
+                args![a, b, c, w, radius].to_vec()
             })
             .run()
             .assert_same();

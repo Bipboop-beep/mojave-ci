@@ -55,7 +55,10 @@ pub(in crate::havok) fn walk<const N: usize>(
         .set_u32(router, scratch + ((capacity * stride + 127) & !127));
     let axes = [0u32, 1, 2];
     let origin = axes.map(|i| e.mem.f32(tree + 48 + 4 * i));
-    let scale = axes.map(|i| (e.mem.f32(tree + 64 + 4 * i) - origin[i as usize]) / 65535.);
+    let span = axes.map(|i| e.mem.f32(tree + 64 + 4 * i) - origin[i as usize]);
+    let scale = span.map(|s| s / 65535.);
+    // A leaf's boxes take the exe's float reciprocal of 65535 (011b6de0, 011b9490).
+    let leaf_scale = span.map(|s| s * f32::from_bits(0x3780_0080));
     let mut rays: [Segment; N] = std::array::from_fn(|lane| {
         let offset = |i: u32| {
             4 * (i * u32::try_from(N).expect("bounded index")
@@ -137,7 +140,8 @@ pub(in crate::havok) fn walk<const N: usize>(
                 for (lane, mut segment) in rays.into_iter().enumerate() {
                     for j in 0..3 {
                         let q = p + 2 * u32::try_from(j).expect("bounded index");
-                        let bound = |off: u32| origin[j] + scale[j] * f32::from(e.mem.u16(q + off));
+                        let bound =
+                            |off: u32| origin[j] + leaf_scale[j] * f32::from(e.mem.u16(q + off));
                         segment.clip(j, bound(0) - reach[j], bound(8) + reach[j]);
                     }
                     hit |= segment.active();
