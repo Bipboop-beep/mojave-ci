@@ -10,7 +10,7 @@ use engine_core::prelude::*;
 
 type Vec4 = [f32; 4];
 
-fn normalised_sse(e: &Engine, v: Vec4) -> Vec4 {
+pub(in crate::havok) fn normalised_sse(e: &Engine, v: Vec4) -> Vec4 {
     use engine_core::sse::{add, mulps};
     let squares = mulps(v, v);
     let factor = inverse_length(e, add(squares[2], add(squares[1], squares[0])));

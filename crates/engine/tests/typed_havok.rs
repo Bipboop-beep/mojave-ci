@@ -25612,6 +25612,52 @@ fn havok_ragdoll_set_in_body_space() {
 }
 
 #[test]
+fn havok_ragdoll_world_space_nan_destinations() {
+    // GOG 00cdeae0 with identity transforms. The cross product keeps the
+    // second axis's payload, even when the first axis has the larger one.
+    for translated in [false, true] {
+        for (a, b, expected) in [
+            ([0x7fc0_0022; 4], [0x7fc0_0011; 4], [0x22, 0x11, 0x11]),
+            (
+                [0x7fc0_0011, 0x7fc0_0012, 0, 0],
+                [0x7fc0_0022, 0x7fc0_0023, 0, 0],
+                [0x12, 0x23, 0x23],
+            ),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            ragdoll_world(&mut e);
+            let this = block(&mut e, 0x140, &[0; 0x50]);
+            let mut identity = [0; 16];
+            for index in [0, 5, 10] {
+                identity[index] = 1.0f32.to_bits();
+            }
+            let ta = block(&mut e, 64, &identity);
+            let tb = block(&mut e, 64, &identity);
+            let pivot = block(&mut e, 16, &[0; 4]);
+            let a = block(&mut e, 16, &a);
+            let b = block(&mut e, 16, &b);
+            if translated {
+                e.call(0x00cd_eae0, &engine_core::args![this, ta, tb, pivot, a, b]);
+            } else {
+                ragdoll::ragdoll_set_in_world_space(&mut e, Ptr::new(this), ta, tb, pivot, a, b);
+            }
+            for base in [0x20, 0x60, 0xb0] {
+                for (row, id) in expected.into_iter().enumerate() {
+                    for lane in 0..4 {
+                        let offset = base + 16 * row as u32 + 4 * lane;
+                        assert_eq!(
+                            e.mem.u32(this + offset),
+                            0x7fc0_0000 + id,
+                            "translated={translated} {offset:#x}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn havok_ragdoll_set_in_world_space() {
     Diff::new(entry!(
         0x00cd_eae0,
