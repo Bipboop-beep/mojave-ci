@@ -24,8 +24,10 @@ USAGE:
 ENVIRONMENT:
     MOJAVE_CI_SE_RUNTIME  the folder with Wine's 32-bit Windows files (ucrtbase.dll and others),
                           when they are not where Wine's packages put them
-    The other variables are nv-viewer's; its fixes are off here, whatever they say.
-    Threads run one at a time by default. NV_THREADS=real is experimental and may miss hooks.
+    The other variables are nv-viewer's. Its fixes are off here, whatever they say, but for the six
+    that threads side by side need.
+    NV_THREADS=stepped runs the game's threads one at a time, not side by side: slower, and the way
+    to try after a freeze.
     NV_SE_CALLS=FILE counts once a second what the plugins' code does and
     what of it does not work, and writes that to FILE.
 ";
@@ -74,14 +76,32 @@ fn parse(raw: &[OsString]) -> Option<(PathBuf, bool)> {
     ))
 }
 
-/// Keep the stepped schedule and fixes off regardless of the player's normal settings.
-/// Only an explicit request enables the experimental parallel translator.
-fn choice(players: &Choice, env: impl Fn(&str) -> Option<String>) -> Choice {
-    let mut choice = Choice::vanilla();
-    if env("NV_THREADS").as_deref() == Some("real") {
-        choice.threads = "real".to_owned();
-        choice.render_thread = env("NV_RENDER_THREAD").is_none_or(|v| v == "1");
-    }
+/// Whether this switch is one the project lead counts as MCI's own to repair: by reading, MCI's
+/// threads, timing or memory make its fault show more easily than in the original, whose code has
+/// most of these faults too. No run has compared the two. With threads side by side these are on.
+/// A plugin that changes such a function has its own way: it is loaded after them, and what it
+/// changed runs in their place.
+fn for_real_threads(switch: &str) -> bool {
+    use host::fixes::{PART_LOCK_BEFORE_FACE_GEN, SCRIPTS_AFTER_AI_TASKS};
+    let rows = [
+        SCRIPTS_AFTER_AI_TASKS.env,
+        PART_LOCK_BEFORE_FACE_GEN.env,
+        host::half_loaded_move::FIX.env,
+    ];
+    rows.contains(&switch) || host::crash_fixes::PARTS.iter().any(|p| p.env == switch)
+}
+
+/// The threads are the player's choice, as in `nv-viewer`: side by side, or one at a time. No fix
+/// is on but those of [`for_real_threads`], whatever the settings say.
+fn choice(players: &Choice) -> Choice {
+    let real = players.threads == "real";
+    let mut choice = Choice::from_parts(None, |name| match name {
+        "NV_PRESET" => Some("vanilla".to_owned()),
+        _ => (real && for_real_threads(name)).then(|| "1".to_owned()),
+    })
+    .expect("words of its own");
+    choice.threads = if real { "real" } else { "stepped" }.to_owned();
+    choice.render_thread = real && players.render_thread;
     choice.renderer = players.renderer;
     choice.borderless = players.borderless;
     choice.show_frame_rate = players.show_frame_rate;
@@ -125,14 +145,18 @@ fn run() {
 /// Starts the game and runs main's frames until the process ends.
 fn play(data: &Path, found: Found) {
     let choice = match Choice::read_with(false) {
-        Ok(players) => choice(&players, |name| std::env::var(name).ok()),
+        Ok(players) => choice(&players),
         Err(e) => stop(&e, 1),
     };
     eprintln!(
-        "script extender mode (experimental): preset {}, threads {}, render thread {}, whatever the settings say",
-        choice.preset.name(),
+        "script extender mode (experimental): threads {} (your settings), render thread {}; MCI's fixes off, whatever the settings say{}",
         choice.threads,
         if choice.render_thread { "on" } else { "off" },
+        if choice.threads == "real" {
+            ", but for six that are on with threads side by side"
+        } else {
+            ""
+        },
     );
     static FOUND: OnceLock<Found> = OnceLock::new();
     let _ = FOUND.set(found);
@@ -219,24 +243,38 @@ mod tests {
     }
 
     #[test]
-    fn a_play_run_s_settings_do_not_change_the_mode() {
-        let mut players = Choice::vanilla();
-        players.preset = host::fixes::Preset::Fixes;
-        players.threads = "real".to_owned();
-        players.render_thread = true;
+    fn a_play_run_s_settings_choose_the_threads_and_no_fix() {
+        let on = |c: &Choice| -> Vec<&str> {
+            let rows = host::fixes::FIXES
+                .iter()
+                .filter(|f| c.is_on(f))
+                .map(|f| f.env);
+            let parts = host::crash_fixes::PARTS.iter().filter(|p| c.is_part_on(p));
+            rows.chain(parts.map(|p| p.env)).collect()
+        };
+        let mut players = Choice::from_parts(None, |_| None).unwrap();
         players.borderless = Some(true);
-        let ours = choice(&players, |_| None);
-        assert_eq!(ours.threads, "stepped");
-        assert!(ours.preset == host::fixes::Preset::Vanilla && !ours.render_thread);
-        assert_eq!(ours.borderless, Some(true));
-        assert!(host::fixes::FIXES.iter().all(|fix| !ours.is_on(fix)));
-        let real = choice(&players, |n| (n == "NV_THREADS").then(|| "real".into()));
+        assert!(players.is_on(&host::cell_offsets::FIX));
+        let real = choice(&players);
         assert!(real.threads == "real" && real.render_thread);
-        let named = choice(&players, |name| match name {
-            "NV_THREADS" => Some("real".to_owned()),
-            "NV_RENDER_THREAD" => Some("0".to_owned()),
-            _ => None,
-        });
-        assert!(named.threads == "real" && !named.render_thread);
+        assert_eq!(real.borderless, Some(true));
+        assert_eq!(
+            on(&real),
+            [
+                "NV_HALF_LOADED_MOVE",
+                "NV_PART_LOCK_FACE_GEN",
+                "NV_SCRIPTS_AFTER_AI_TASKS",
+                "NV_CRASH_FIX_TEXTURE_ENTRIES",
+                "NV_CRASH_FIX_TEXTURE_LOOKUPS",
+                "NV_CRASH_FIX_NAVMESH_FALLBACK",
+            ]
+        );
+        players.render_thread = false;
+        assert!(!choice(&players).render_thread);
+        players.threads = "stepped".to_owned();
+        players.render_thread = true;
+        let stepped = choice(&players);
+        assert!(stepped.threads == "stepped" && !stepped.render_thread);
+        assert!(stepped.preset == host::fixes::Preset::Vanilla && on(&stepped).is_empty());
     }
 }

@@ -31,7 +31,6 @@ pub mod hitch_log;
 pub mod launcher;
 pub mod mod_files;
 pub mod native_inflate;
-pub mod patch_data;
 pub mod player_move;
 pub mod report_place;
 pub mod save_out;
