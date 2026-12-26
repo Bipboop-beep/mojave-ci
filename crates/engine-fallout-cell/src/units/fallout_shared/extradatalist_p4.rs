@@ -7072,7 +7072,9 @@ mod tests {
         // From version 0x40, for a created form: a type byte follows, the package
         // is built by the save-load object and loaded (virtual +0x154).
         e.register(SAVE_VERSION, |_, _| returns(0x40));
-        e.register(FORM_ID_IS_CREATED, |_, _| returns(1));
+        e.register(FORM_ID_IS_CREATED, |_, a| {
+            returns((a[1] >= 0xff00_0000) as u32)
+        });
         e.set_global::<u32>(DATA_HANDLER, 0x0300_0000);
         e.register_double(0x0200_3000, |e, a| {
             e.mem.set_u32(a[0] + 0x10, 0xbeef);
@@ -7080,10 +7082,11 @@ mod tests {
         });
         let package = object_with_slot(&mut e, 0x154, 0x0200_3000);
         e.register_double(LOAD_PACKAGE_BY_ID, move |_, a| {
-            assert_eq!(a[1..], [0x41, 0x0c]);
+            assert_eq!(a[1..], [0xff00_0041, 0x0c]);
             returns(package)
         });
         let mut with_type = item.clone();
+        with_type[1..5].copy_from_slice(&0xff00_0041u32.to_le_bytes());
         with_type.push(0x0c);
         load_game(&mut e, list, 0, 0, &extra_stream(&[&with_type]));
         assert_eq!(set.borrow()[1][1], package);
@@ -9313,14 +9316,14 @@ mod tests {
         stub(&mut e, SET_ACTIVATE_CHILDREN_TIMER);
         e.register(GET_SCRIPT_LOCALS, |_, _| returns(0x7000));
         stub(&mut e, SCRIPT_LOCALS_FINISH_LOAD);
-        e.register(FORM_WORD_0C, |_, _| returns(0x0abc));
+        e.register(FORM_WORD_0C, |_, _| returns(0xff00_0010));
         e.register(FORM_ID_IS_CREATED, |_, a| {
-            returns((a[1] < 0xff00_0000) as u32)
+            returns((a[1] >= 0xff00_0000) as u32)
         });
         e.mem.set_u32(buffer + 0x38, 0);
         // The 0x56 extra data is there, so the self damage is reset; the
         // types: 0x05 (buffer kind in its mask), 0x0D (kept by the switch),
-        // 0x10 (file forms only), 0x20 (mask outside the buffer's flags).
+        // 0x10 (created forms only), 0x20 (mask outside the buffer's flags).
         extra_with_words(&mut e, list, 0x56, &[]);
         for (extra_type, mask) in [
             (0x05u8, 0x0400_0000u32),
@@ -9349,14 +9352,14 @@ mod tests {
             calls_to(&log, SCRIPT_LOCALS_FINISH_LOAD),
             vec![vec![0x7000, buffer]]
         );
-        // A file form: the type 0x10 extra data goes too; the 0x0D one stays.
+        // A created form: the type 0x10 extra data goes too; the 0x0D one stays.
         let mut types = sorted_types(&e, list);
         types.sort();
         assert_eq!(types, vec![0x0d, 0x20, 0x56]);
     }
 
     #[test]
-    fn clean_up_keeps_the_file_form_only_types_of_a_runtime_reference() {
+    fn clean_up_keeps_created_only_types_on_a_file_reference() {
         let (mut e, buffer, list) = fixup_engine(0x5000, 0, 0);
         let reference = object_with_slots(&mut e, &[(0xfc, 0x0200_7000)]);
         e.mem.set_u32(buffer + 0x30, reference);
@@ -9366,10 +9369,10 @@ mod tests {
         e.register(GET_MAP_MARKER, |_, _| returns(0));
         e.register(GET_SCRIPT_LOCALS, |_, _| returns(0));
         stub(&mut e, SET_ACTIVATE_CHILDREN_TIMER);
-        // The word of a runtime reference is 0xFF000010: not a file form.
-        e.register(FORM_WORD_0C, |_, _| returns(0xff00_0010));
+        // A file reference falls below the created-form range.
+        e.register(FORM_WORD_0C, |_, _| returns(0x0abc));
         e.register(FORM_ID_IS_CREATED, |_, a| {
-            returns((a[1] < 0xff00_0000) as u32)
+            returns((a[1] >= 0xff00_0000) as u32)
         });
         allow(&mut e, 0x10, 0x4400_0000);
         allow(&mut e, 0x11, 0x0000_0004);
