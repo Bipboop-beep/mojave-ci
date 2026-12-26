@@ -289,7 +289,7 @@ const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 #[cfg(test)]
 const NODE_SELF: u32 = 0x0068_15c0;
 const LIST_ELEMENT_006317A0: u32 = 0x0063_17a0;
-const LIST_APPEND_005AE3D0: u32 = 0x005a_e3d0;
+const LIST_PREPEND_005AE3D0: u32 = 0x005a_e3d0;
 const LIST_REMOVE_00905330: u32 = 0x0090_5330;
 /// `ExtraDataList` methods: the constructor (`00410360`), `DuplicateExtraListForContainer`
 /// (`RET 4`), `SetCount` (`RET 4`), `SetHealth` (`RET 4`, a `float`), `GetCount` (`AX`),
@@ -830,7 +830,7 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                     let broken = broken_item(e);
                     let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, broken));
-                    e.call(LIST_APPEND_005AE3D0, &args![lists, slot]);
+                    e.call(LIST_PREPEND_005AE3D0, &args![lists, slot]);
                     stacked = true;
                 }
             }
@@ -839,16 +839,16 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
         if !stacked {
             if count > 1 {
                 let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-                e.call(LIST_APPEND_005AE3D0, &args![lists, new_slot]);
+                e.call(LIST_PREPEND_005AE3D0, &args![lists, new_slot]);
                 let broken = broken_item(e);
                 let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, broken));
-                e.call(LIST_APPEND_005AE3D0, &args![lists, new_slot]);
+                e.call(LIST_PREPEND_005AE3D0, &args![lists, new_slot]);
             } else {
                 let old = e.mem.u32(old_slot);
                 e.call(EXTRA_SET_HEALTH, &args![old, x87_quiet_bits(fraction)]);
                 let broken = broken_item(e);
                 let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, broken));
-                e.call(LIST_APPEND_005AE3D0, &args![lists, old_slot]);
+                e.call(LIST_PREPEND_005AE3D0, &args![lists, old_slot]);
             }
         } else if count == 1 {
             let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
@@ -1393,7 +1393,7 @@ fn update_entry(e: &mut Engine, node: u32) {
                     let slot =
                         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, extra_node));
                     let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
-                    e.call(LIST_APPEND_005AE3D0, &args![lists, slot]);
+                    e.call(LIST_PREPEND_005AE3D0, &args![lists, slot]);
                     extra_node =
                         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, extra_node));
                 }
@@ -2035,7 +2035,7 @@ mod n057_tests {
             calls_to(&e, EXTRA_SET_COUNT),
             vec![vec![0x4700, 1], vec![0x4400, 2], vec![0x4500, 4]]
         );
-        assert_eq!(calls_to(&e, LIST_APPEND_005AE3D0).len(), 1);
+        assert_eq!(calls_to(&e, LIST_PREPEND_005AE3D0).len(), 1);
         assert_eq!(calls_to(&e, EXTRA_00419F80), vec![vec![0x4700, 0]]);
     }
 
