@@ -429,3 +429,19 @@ pub fn has_integer_box(f: u32) -> bool {
         format::A8R8G8B8 | format::X8R8G8B8 | format::A8B8G8R8 | format::X8B8G8R8
     ) || int_fields(f).is_some()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The decoder's alpha of X8B8G8R8 is 1 whatever the unused byte holds. The DLL's answers
+    /// (`tests/dll_answers.rs`) can't show it: their devices store the texture without alpha.
+    #[test]
+    fn x8b8g8r8_is_opaque_whatever_the_unused_byte_holds() {
+        let unused = [0x00, 0x01, 0x7f, 0x80, 0xff];
+        let row: Vec<u8> = unused.iter().flat_map(|&x| [0xff, 0x00, 0x33, x]).collect();
+        let mut out = [[0.0; 4]; 5];
+        decode_row(format::X8B8G8R8, &row, unused.len(), &mut out);
+        assert_eq!(out, [[1.0, 0.0, 51.0 * INV255, 1.0]; 5]);
+    }
+}
