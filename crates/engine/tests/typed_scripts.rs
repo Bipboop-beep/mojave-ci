@@ -5380,7 +5380,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]),
         Input::Flag,
     ])
     .setup(|e, case| {
@@ -5409,6 +5409,13 @@ fn scripts_quest_load_reads_each_chunk_kind() {
                 (0x5844_4e49, vec![7, 1, 0, 0, 0, 0, 0, 0]),
                 (0x5444_5351, vec![1, 2, 3, 4]),
                 (0x1111, vec![]),
+            ],
+            // The objective loader stops at NNAM so the quest can read the next QOBJ.
+            13 => vec![
+                (0x4a42_4f51, 10u32.to_le_bytes().to_vec()),
+                (0x4d41_4e4e, b"First\0".to_vec()),
+                (0x4a42_4f51, 20u32.to_le_bytes().to_vec()),
+                (0x4d41_4e4e, vec![]),
             ],
             _ => vec![],
         };
@@ -5441,9 +5448,26 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         e.register(0x0048_4e60, |_, _| 0x6000u32.into_ret());
         e.register(0x007d_6bb0, |_, a| (a[0] + 0x14).into_ret());
         e.register(0x005e_c090, |_, a| a[0].into_ret());
-        e.register(0x0047_27f0, |_, _| Ret::default());
-        e.register(0x0040_1660, |_, _| 4u32.into_ret());
-        e.register(0x0090_5820, |_, _| Ret::default());
+        if case.word(0) == 13 {
+            e.register_double(0x005e_c440, |e, a| {
+                match e.mem.u32(a[0] + 4) {
+                    10 => assert_eq!(e.mem.bytes(a[1], 6), b"First\0"),
+                    20 => assert_eq!(a[1], 0),
+                    index => panic!("unexpected objective {index}"),
+                }
+                Ret::default()
+            });
+            e.register_double(0x0090_5820, move |e, a| {
+                let objective = e.mem.u32(a[1]);
+                let index = e.mem.u32(objective + 4);
+                assert!(matches!((e.mem.u32(file), index), (1, 10) | (3, 20)));
+                Ret::default()
+            });
+        } else {
+            e.register(0x0047_27f0, |_, _| Ret::default());
+            e.register(0x0040_1660, |_, _| 4u32.into_ret());
+            e.register(0x0090_5820, |_, _| Ret::default());
+        }
         e.register(0x0096_a2d0, |_, _| Ret::default());
         e.register(0x0068_0890, |_, _| Ret::default());
         e.register(0x0048_4490, |_, _| Ret::default());

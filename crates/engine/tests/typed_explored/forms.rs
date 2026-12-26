@@ -73,6 +73,11 @@ worlds! {
     bgs_quest_objective_load: 0x005e_c370, [Object(0), Object(1)], floats: false,
         answers: [0x0047_26b0, 0x0047_27f0, 0x00ec_5ec0, 0x0047_2890, 0x005e_c440, 0x0047_26f0, 0x00ec_408c],
         data: [];
+    // QOBJ (index) and NNAM (display text) are absent from the default chunk tags.
+    // Both seeds read QOBJ then NNAM. The text size is zero for 55 and one for 145.
+    bgs_quest_objective_load_known_chunks: 0x005e_c370, [Object(0), Object(1)], floats: false,
+        answers: [0x0047_26b0, 0x0047_27f0, 0x00ec_5ec0, 0x0047_2890, 0x005e_c440, 0x0047_26f0, 0x00ec_408c],
+        data: [], words: [0x4a42_4f51, 0x4d41_4e4e], seeds: [55, 145];
     fn_005ec460: 0x005e_c460, [Object(0)], floats: false,
         answers: [0x005e_c4d0],
         data: [];
