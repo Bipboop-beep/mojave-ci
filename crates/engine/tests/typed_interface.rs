@@ -13674,13 +13674,62 @@ fn barter_menu_do_click_diff() {
         )
     ))
     .in_arena_and(
-        &[Arg::Object, Arg::Small, Arg::Word],
+        &[Arg::Object, Arg::BarterClickId, Arg::Word],
         CALLEES,
         &[],
         &[0],
-        put_barter,
+        |e, _| {
+            put_barter_vendor_item(e, 1);
+            e.mem.set_u32(0x011d_8ce8, 0); // Console closed so a click selects the item.
+            let me = arena::object(3);
+            // One vendor item below the quantity prompt threshold, no pending trades.
+            let item = arena::object(7);
+            e.mem.set_u32(0x011d_8fa8, item);
+            e.mem.set_u32(item, 0);
+            e.mem.set_u32(item + 4, 1);
+            e.mem.set_u32(0x011d_241c, 5);
+            for offset in [0x10c, 0x110, 0x114, 0x118] {
+                e.mem.set_u32(me + offset, 0);
+            }
+        },
     )
+    .max_cases(200)
     .max_calls(2000)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn barter_cancel_with_pending_items_diff() {
+    Diff::new(engine_core::entry!(
+        0x0072_d770,
+        interface::barter_menu::barter_menu_do_click(
+            Ptr<interface::barter_menu::BarterMenu>,
+            i32,
+            u32,
+        )
+    ))
+    .family(&interface::INTERFACE)
+    .ignore_calls(&[0x005a_e380, 0x0040_3df0])
+    .inputs(&[Input::Of(&[0x10c, 0x114])])
+    .setup(|e, case| {
+        let menu = e.mem.alloc(0x120);
+        // Only a purchase or only a sale. The sell list is checked second.
+        let item = e.mem.alloc(4);
+        e.mem.set_u32(menu + case.word(0), item);
+        for (setting, text) in [(0x011d_1fa4, 1), (0x011d_34f8, 2), (0x011d_3684, 3)] {
+            e.map(setting, 8);
+            e.mem.set_u32(setting + 4, text);
+        }
+        vec![menu, 0x13, 0]
+    })
+    .standing_in(&interface::INTERFACE, &[0x0070_3e80], |e, address| {
+        e.register_double(address, |_, args| {
+            // 0072d958: prompt, response callback, then Yes and No.
+            assert_eq!(args, &[0, 0, 1, 0x0072_db40, 0, 0x17, 0, 0, 2, 3, 0]);
+            Ret::default()
+        });
+    })
     .run()
     .assert_same();
 }
@@ -13895,7 +13944,34 @@ fn barter_menu_do_gamepad_diff() {
             u32,
         ) -> bool
     ))
-    .in_arena(&[Arg::Object, Arg::Small, Arg::Word], CALLEES, &[])
+    .in_arena_and(
+        &[Arg::Object, Arg::BarterButton, Arg::Object],
+        CALLEES,
+        &[],
+        &[0, 0xa8, 0xd8],
+        |e, side| {
+            // Keep the arena's normal stack as a control. Otherwise put barter on top
+            // with either the player or the vendor list current.
+            if side == 0 {
+                return;
+            }
+            put_barter(e, 0);
+            let manager = arena::object(38);
+            e.mem.set_u32(0x011d_8a80, manager);
+            e.mem.set_u8(manager, 1);
+            e.mem.set_u32(manager + 0x114, 0x41d);
+            e.mem.set_u32(manager + 0x118, 0);
+            let me = arena::object(3);
+            e.mem.set_u32(me + 0x108, me + side);
+            // A disabled, nonempty target lets the button switch sides.
+            for list in [me + 0xa8, me + 0xd8] {
+                e.mem.set_u32(list + 4, arena::object(6));
+                e.mem.set_u32(list + 8, 0);
+                e.mem.set_u32(list + 0xc, 0);
+            }
+        },
+    )
+    .max_cases(60)
     .run()
     .assert_same();
 }
@@ -14013,6 +14089,54 @@ fn barter_menu_complete_transaction_diff() {
     ))
     .in_arena_and(&[Arg::Object], CALLEES, &[], &[0], put_barter)
     .max_calls(400)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn barter_fractional_caps_diff() {
+    // 0072ffbc floors the signed total before converting it to whole caps.
+    // 0073005c limits a sale to the vendor's funds, 00730104 charges a purchase.
+    const CASES: &[(f32, i32, u32)] = &[
+        (19.5, 19, 19),
+        (-19.5, -20, 20),
+        (105.5, 105, 105),
+        (106.0, 106, 105),
+    ];
+    Diff::new(engine_core::entry!(
+        0x0072_fd10,
+        interface::barter_menu::barter_menu_complete_transaction(
+            Ptr<interface::barter_menu::BarterMenu>,
+        )
+    ))
+    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0, 1, 2, 3], |e, case| {
+        let (amount, whole, transfer) = CASES[case as usize];
+        put_barter(e, 0);
+        let menu = arena::object(3);
+        // Use the x87 floor path with its round-down control word.
+        e.mem.set_u32(0x0127_0a64, 0);
+        e.mem.set_u32(0x011c_2408, 0x047f);
+        e.mem.set_u64(0x0101_2060, 0);
+        e.mem.set_f32(menu + 0x84, amount);
+        e.mem.set_u32(menu + 0x90, 105);
+        // No items left to move, only the caps transfer.
+        for offset in [0x10c, 0x110, 0x114, 0x118] {
+            e.mem.set_u32(menu + offset, 0);
+        }
+        e.register_double(0x0040_6d90, move |e, args| {
+            let value = f32::from_bits(args[0]);
+            assert_eq!(value, whole as f32);
+            engine_typed::crt::game_wrappers::round_to_int(e, value).into_ret()
+        });
+        e.register_double(0x004b_f220, |_, _| arena::object(8).into_ret());
+        for address in [0x0046_f640, 0x004c_b4b0] {
+            e.register_double(address, move |_, args| {
+                assert_eq!(address == 0x0046_f640, amount > 0.0);
+                assert_eq!(args[2], transfer);
+                Ret::default()
+            });
+        }
+    })
     .run()
     .assert_same();
 }
