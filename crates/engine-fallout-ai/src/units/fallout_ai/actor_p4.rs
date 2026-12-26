@@ -11436,7 +11436,7 @@ mod tests {
     }
 
     #[test]
-    fn list_registration_counts_and_appends_the_argument_address() {
+    fn list_registration_counts_and_passes_the_argument_by_address() {
         let mut e = engine2();
         let owner = Ptr::<()>::new(e.mem.alloc(0xe00));
         e.register_double(0x005a_e3d0, {
