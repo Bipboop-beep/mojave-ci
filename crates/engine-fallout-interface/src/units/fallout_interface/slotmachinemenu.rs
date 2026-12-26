@@ -194,7 +194,7 @@ const KEY_0084E3A0: u32 = 0x0084_e3a0;
 const WORD_AT_4_00726070: u32 = 0x0072_6070;
 #[cfg(test)]
 const LIST_IS_EMPTY: u32 = 0x0082_56d0;
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 const LIST_SET_FIRST_00726C60: u32 = 0x0072_6c60;
 const DATA_VALID_004839C0: u32 = 0x0048_39c0;
 const PLAYER_00969B80: u32 = 0x0096_9b80;
@@ -620,7 +620,7 @@ pub fn slot_machine_menu_create(
             if list == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
                 e.call(LIST_SET_FIRST_00726C60, &args![list, local]);
             } else {
-                e.call(LIST_APPEND, &args![list, local]);
+                e.call(LIST_PREPEND, &args![list, local]);
             }
             let data = e.mem.u32(local.addr());
             e.set_global(CASINO_DATA_011DA9A8, data);
@@ -2400,7 +2400,7 @@ mod n058_tests {
             CASINO_DATA_CONSTRUCT,
             KEY_0084E3A0,
             LIST_IS_EMPTY,
-            LIST_APPEND,
+            LIST_PREPEND,
             LIST_SET_FIRST_00726C60,
             DATA_VALID_004839C0,
             PLAYER_00969B80,
