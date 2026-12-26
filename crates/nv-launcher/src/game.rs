@@ -216,3 +216,50 @@ fn the_terminal_reads_quoted_colours() {
     assert_eq!(game.terminal_colour(&[ini]), Some([128, 42, 0]));
     std::fs::remove_dir_all(game.folder).unwrap();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_raw_section_bytes_and_terminated_matching_settings_are_read() {
+        let mut bytes = vec![0u8; 256];
+        bytes[0x3c] = 64;
+        bytes[64..68].copy_from_slice(b"PE\0\0");
+        bytes[70] = 1;
+        bytes[84] = 32;
+        bytes[116..120].copy_from_slice(&0x0040_0000u32.to_le_bytes());
+        bytes[128] = 8;
+        bytes[132..136].copy_from_slice(&0x00c5_a540u32.to_le_bytes());
+        bytes[136] = 4;
+        bytes[140..144].copy_from_slice(&256u32.to_le_bytes());
+        let pe = Pe::parse(&bytes).unwrap();
+        assert_eq!(pe.offset_of(0x0105_a543), Some(259));
+        assert_eq!(pe.offset_of(0x0105_a544), None);
+        assert_eq!(pe.offset_of(0x003f_ffff), None);
+        for end in [0, 63, 67, 119, 143] {
+            assert!(Pe::parse(&bytes[..end]).is_none());
+        }
+        bytes[64] = 0;
+        assert!(Pe::parse(&bytes).is_none());
+        bytes[64] = b'P';
+        bytes[128] = 22;
+        bytes[136] = 22;
+        bytes.extend_from_slice(b"sComputersHeader1\0\0\0\xe9\0");
+        let folder = std::env::temp_dir().join(format!("mci-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let game = Game {
+            data: folder.join("Data"),
+            folder,
+        };
+        let read = |b: &[u8]| {
+            std::fs::write(game.folder.join("FalloutNV.exe"), b).unwrap();
+            game.exe_setting_text("sComputersHeader1")
+        };
+        assert_eq!(read(&bytes).as_deref(), Some("é"));
+        assert_eq!(read(&bytes[..277]), None);
+        bytes[256] = b'X';
+        assert_eq!(read(&bytes), None);
+        std::fs::remove_dir_all(game.folder).unwrap();
+    }
+}
