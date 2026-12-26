@@ -9,9 +9,8 @@
 //! phantom's linear casts, the collision agents and shapes. When that run
 //! reaches an address nobody has translated yet (or memory nobody made),
 //! the miss is recorded once per address with its count and the nearest
-//! caller entered by address ([`Miss`]), and the viewer moves the player
-//! with its own `crates/physics` step for that frame, so the game stays
-//! playable. [`PlayerMovement::missing_tsv`] is the list of those
+//! caller entered by address ([`Miss`]), and a failed step returns
+//! `None`. [`PlayerMovement::missing_tsv`] is the list of those
 //! addresses, for the translators.
 //!
 //! The game state the move needs is made in the game's memory by the
@@ -69,7 +68,7 @@
 //!   frame), the player is put where the viewer has it (vtable +0x2A8, the
 //!   game's `SetPosition`), so the two paths start each frame together.
 //! - Jumping is not connected (the jump control's path, player vtable
-//!   +0x254, isn't wired): a frame with a jump goes to `crates/physics`.
+//!   +0x254, isn't wired): a jump returns no movement result.
 
 use crate::game_file::GameFile;
 use engine::{Engine, Ret};
@@ -1107,7 +1106,7 @@ impl PlayerMovement {
     }
 
     /// The frame's move through the game's code; `None` when it couldn't run
-    /// (the misses are recorded) and the viewer moves the player itself.
+    /// (the misses are recorded).
     pub fn step(
         &mut self,
         e: &mut Engine,
@@ -1487,7 +1486,7 @@ impl PlayerMovement {
             );
         }
         let mut line = format!(
-            "Game's movement: {} frames moved by the game's code, {} by crates/physics; \
+            "Game's movement: {} frames moved by the game's code, {} without a movement result; \
              Main {}; renderer {}; scene graph {}; TES {}; player {}; AI threads {}; cell {cell}; \
              controller {}; {} untranslated addresses reached{caught}.",
             self.engine_frames,
@@ -1504,8 +1503,8 @@ impl PlayerMovement {
         if self.world_frames + self.world_fallback_frames > 0 {
             let _ = write!(
                 line,
-                " Game's physics: {} world steps by the game's code (AI thread 2), {} by \
-                 crates/physics{}.",
+                " Game's physics: {} world steps by the game's code (AI thread 2), {} without \
+                 a world result{}.",
                 self.world_frames,
                 self.world_fallback_frames,
                 match &self.world_failed {
@@ -2043,7 +2042,7 @@ mod tests {
         assert_eq!((m.world_frames, m.world_fallback_frames), (0, 1));
         assert!(m
             .summary()
-            .contains("0 world steps by the game's code (AI thread 2), 1 by crates/physics"));
+            .contains("0 world steps by the game's code (AI thread 2), 1 without a world result"));
     }
 
     /// Start-up: `Main::Main` with the window and the module handle into `011dea0c`, the
