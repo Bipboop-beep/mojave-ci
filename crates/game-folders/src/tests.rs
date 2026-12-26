@@ -59,6 +59,12 @@ fn vdf_library(path: &Path) -> String {
 }
 
 #[test]
+fn invalid_surrogates_leave_the_next_install_path_readable() {
+    let text = r#"{"install_path":"\udc00","install_path":"\ud800\u0041","install_path":"ok"}"#;
+    assert_eq!(json_strings(text, "install_path"), ["ok"]);
+}
+
+#[test]
 fn steam_library_folders_and_manifests_are_read() {
     let text = r#"
 "libraryfolders"
