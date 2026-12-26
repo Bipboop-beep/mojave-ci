@@ -146,8 +146,9 @@ record of the run is committed.
 
 **Before a change to the engine lands.** We run 5,637 of the game's
 47,770 functions on their own. These functions only compute a result
-from their inputs. Each runs in the original program and in MCI with the
-same 241,792 inputs, and we compare the results bit for bit. With the
+from their inputs. Across all functions we use 241,792 inputs. We give each
+function the same inputs in the original program and in MCI and compare
+the results bit for bit. With the
 code translated from the original by machine alone, 108 inputs of 4
 functions differ. With the hand-written parts that are on by default,
 565 inputs of 49 functions differ, 459 of them only with those parts
