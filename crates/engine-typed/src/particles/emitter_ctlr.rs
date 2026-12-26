@@ -75,8 +75,8 @@ const SLOT_OWN: u32 = 0xd8;
 /// `011ae75c`).
 const SLOT_EMIT: u32 = 0xa4;
 const MAX_EMIT: u32 = 0x011a_e75c;
-/// `NiBlendInterpolator::ComputeNormalizedWeights` (`00a37260`), which a built-in extender feature
-/// may replace (overridable.tsv): always by address.
+/// `NiBlendInterpolator::ComputeNormalizedWeights` (`00a37260`), which kNVSE replaces
+/// (`overridable.tsv`): always by address.
 const COMPUTE_NORMALIZED_WEIGHTS: u32 = 0x00a3_7260;
 /// The birth-rate interpolator's keys (`00533000`, `thiscall`: out count, out type, out key size).
 const BIRTH_GET_KEYS: u32 = 0x0053_3000;

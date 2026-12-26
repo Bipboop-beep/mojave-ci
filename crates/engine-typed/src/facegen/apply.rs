@@ -858,7 +858,7 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
         let local = |offset: u32| frame.addr() + 0x70 - offset;
         let context = local(0x24);
         // The context's cursor constructed in place (`00534550` -> `00540720`: two words and a byte
-        // zeroed: no call, so no seam is lost; neither address is an extender hook).
+        // zeroed, with no call; neither address is in `overridable.tsv`).
         e.mem.set_u32(context + 4, 0);
         e.mem.set_u32(context + 8, 0);
         e.mem.set_u8(context + 0xc, 0);

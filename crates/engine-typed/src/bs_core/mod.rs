@@ -10,7 +10,7 @@ pub const FAMILY: FamilyId = FamilyId::new(61);
 pub static BS_CORE: Family = Family {
     name: "bs_core",
     id: FAMILY,
-    // Wrapped addresses and extension seams still require translated dispatch by default.
+    // Members are listed in `overridable.tsv`: translated dispatch stays the default.
     past_gate: false,
     threads: Threads::Both,
     stage2: false,

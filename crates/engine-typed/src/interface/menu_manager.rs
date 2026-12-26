@@ -6,9 +6,10 @@
 //! that the compiler emitted here (tutorial, stats, text edit, surgery, VATS, S.P.E.C.I.A.L. book,
 //! love tester and quantity menus).
 //!
-//! **Native.** The exe's order of work: its calls by address of functions no family types (the
-//! lists' destructors and clears, the smart pointer assignment, the timers, the other menus'
-//! creators), its virtual calls (a menu's deleting destructor and class, whatever menu it is).
+//! **Native.** The exe's order of work: its calls by address (the array constructor and
+//! destructor, the smart pointer assignment, the allocator and its free, the dynamic cast, the
+//! other units' menu constructors, the HUD's and the start menu's creators, the debug message),
+//! its virtual calls (a menu's deleting destructor and class, whatever menu it is).
 //! What it calls that is plain stores or reads is done here with no call
 //! ([`IN_PLACE`] and the interface unit's [`in_place::ADDRESSES`]): the `Menu` base's, the
 //! 8-byte list's and the text edit menu's editor's constructors, `memset` of a menu's tile
@@ -118,7 +119,7 @@ const CONTAINER_MENU_TYPE: u32 = 0x0119_f758;
 const BOOK_MENU_TYPE: u32 = 0x0119_f400;
 const BOUND_OBJECT_TYPE: u32 = 0x0118_3108;
 const BOOK_TYPE: u32 = 0x0118_a650;
-/// The menus' creators `ReloadMenu` calls that no family types.
+/// The menus' creators `ReloadMenu` calls by address (both are the wrapped family's).
 const HUD_MAIN_MENU_CREATE: u32 = 0x0076_bfe0;
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
 /// The start menu's class (`0070ede0` answers it) and the map menu's (`00720df0`).

@@ -670,7 +670,7 @@ fn families_on<'a>(families: &[&'a Family], spec: Option<&str>) -> Vec<(&'a Fami
 
 /// Notes `addr` as a member of `family`.
 fn add_member(members: &mut AddrMap<u32, FamilyBits>, addr: u32, family: &Family) {
-    // One implementation per address (the extender notes' R1).
+    // One implementation per address.
     if members.insert(addr, family.id.bit()).is_some() {
         panic!(
             "{addr:08x} is in typed family {} and another family that is on",

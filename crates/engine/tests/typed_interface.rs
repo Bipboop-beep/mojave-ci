@@ -5752,8 +5752,8 @@ fn the_engine_starts_with_calendar_and_cell_priority_registered() {
 /// family by address for the rest of the run.
 const BY_ADDRESS_FAMILIES: &[&str] = &["script_lines"];
 
-/// Members that something built in wraps or registers over, so their family goes by address while
-/// that runs, as the family's or the built-in's doc says. Each is known and left to its family's
+/// Members that a fix, the host or a script extender's plugin may register over, so their family
+/// goes by address once that is registered. Each is known and left to its family's
 /// lane; a new one fails the checks below. `topic_search`'s `0061a310` (`TESTopic::GetOwnerTopic`):
 /// the host's dialogue topic index registers over it (`crates/host/src/topic_index.rs` says the
 /// family then goes by address).
@@ -6998,7 +6998,7 @@ fn no_slot_answer_or_in_place_callee_is_overridable() {
     );
 }
 
-/// A plain registration over a member (a fix row, an nv-rs built-in, a plugin's override: the
+/// A plain registration over a member (a fix row, the host's own function, a plugin's override: the
 /// addresses of `overridable.tsv`) clears the family's direct bit too, for the run, once it is
 /// registered. So no family on by default, in any crate, holds one, except the rows below, each
 /// overridden only by a plugin that is not built in (kNVSE, ITR) or by a script or frame function,

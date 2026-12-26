@@ -17,7 +17,7 @@ const TREAD_TRANSFORM_RTTI: u32 = 0x011f_36e4;
 const UPDATE_DATA_CONSTRUCTOR: u32 = 0x0043_d410;
 /// `BSTransCon::UpdateAllButTarget` (`004f0380`, this family's [`update_all_but_target`]) and
 /// `NiBlendTransformInterpolator::Update` (`00a41110`, the blend's, in the interpolators' slot
-/// +0x8c): by address only, since kNVSE hooks both (`overridable.tsv`), so a built-in may replace them.
+/// +0x8c): by address only, since kNVSE hooks both (`overridable.tsv`).
 const UPDATE_ALL_BUT_TARGET: u32 = 0x004f_0380;
 /// Vtable slots: `GetRTTI` (+8), a controller's `Update` (+0x94), an interpolator's transform
 /// `Update` (+0x8c).

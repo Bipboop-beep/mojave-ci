@@ -1,11 +1,12 @@
-//! Native fallbacks for calls that built-in hooks can intercept.
+//! Native versions of functions that a fix or a script extender's plugin can replace.
 //! Both game threads can use these integer and pointer operations.
 //!
 //! ModLimitFix can redirect file reads, and xNVSE can observe diagnostics. Callers dispatch by
 //! address so installing one of these hooks leaves the other families' direct calls intact.
 //!
-//! The submodules hold functions of `overridable.tsv` (a fix of the host or a built-in extender
-//! may register over each), one module per unit, and the functions that were in that table
+//! The submodules hold functions of `overridable.tsv` (a fix of the host may register over each,
+//! and so may the script extender mode, for a player's own plugin), one module per unit, and the
+//! functions that were in that table
 //! until nothing registered over them any more. No `typed_call!` names a member: each is called
 //! by address, so whatever is registered there runs.
 

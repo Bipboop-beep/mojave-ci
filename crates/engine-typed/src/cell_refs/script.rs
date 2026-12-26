@@ -59,8 +59,8 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_SCRIPTABLE_FORM: u32 = 0x0118_3254;
 /// The extra data list's script set (`ExtraDataList::SetScript`, Xbox PDB, `thiscall(list,
-/// script)`), the script's event list made (`thiscall(script)`, the xNVSE port's
-/// `CREATE_EVENT_LIST`) and set into the list (`thiscall(list, event list)`).
+/// script)`), the script's event list made (`thiscall(script)`)
+/// and set into the list (`thiscall(list, event list)`).
 const EXTRA_LIST_SET_SCRIPT: u32 = 0x0041_9ed0;
 const EXTRA_LIST_SET_EVENT_LIST: u32 = 0x0041_9f80;
 /// The base form types with a container: `TESObjectCONT` (its component at +0x30) and the actor

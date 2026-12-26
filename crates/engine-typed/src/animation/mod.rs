@@ -52,11 +52,10 @@
 //!
 //! What stays by address: `BSTransCon::UpdateAllButTarget`, `NiBlendTransformInterpolator::Update`,
 //! `NiBlendInterpolator::ComputeNormalizedWeights` and `NiTransformInterpolator::Update` where they
-//! are called (typed here, but kNVSE hooks them, so a built-in may replace them:
-//! `overridable.tsv`), an interpolator's own `Update` (slot +0x8c) but the compact B-spline, path
-//! and accumulation blend ones' (answered directly), the tread controller's update; the
-//! accumulation blend's blend of several (`00a39960`) and `ComputeNormalizedWeights` from the
-//! accumulation's `Update` (both kNVSE's);
+//! are called (typed here, but kNVSE hooks them: `overridable.tsv`), an interpolator's own `Update`
+//! (slot +0x8c) but the compact B-spline, path and accumulation blend ones' (answered directly),
+//! the tread controller's update; the accumulation blend's blend of several (`00a39960`) and
+//! `ComputeNormalizedWeights` from the accumulation's `Update` (both kNVSE's);
 //! `NiControllerSequence::Update` (kNVSE's) from the manager; the physics blend controller's still
 //! translated steps (its gains for a time, clearing its keys and force controller, restoring its
 //! gains); `ComputeNormalizedWeights` from the point and bool blends (kNVSE's); an interpolator's

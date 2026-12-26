@@ -8,7 +8,7 @@ use engine_core::{args, entry, typed_call, AbiFn};
 use super::commands::parse_params;
 use super::script_args::ScriptArgs;
 
-/// The logging stub (`005b5e40`): a built-in extender replaces it.
+/// The logging stub (`005b5e40`), which YUP and xNVSE may replace: by address.
 const LOG_STUB: u32 = 0x005b_5e40;
 /// The `PlayerCharacter` singleton pointer.
 const PLAYER: u32 = 0x011d_ea3c;

@@ -20,7 +20,8 @@
 //! typed calls, this unit's own functions and the AI family's other members are typed calls of
 //! the family, every slot is called through the slot and every other callee by address, as the exe
 //! calls it.
-//! `Actor::StopCombat` (`008a06c0`), which a plugin may override, is called by address.
+//! `Actor::StopCombat` (`008a06c0`), which a plugin may override, is reached only through the slot
+//! `0x434` here; `actor_core` calls it by address.
 //!
 //! **Threads and floats.** The combat, detection and animation code runs on main and on the AI
 //! threads, so the family's row says both. Every computed float is the translation's, which
@@ -43,19 +44,15 @@ use engine_core::prelude::*;
 use engine_core::x87::fistp_chop64;
 use engine_core::x87::x87_step;
 
-/// `Interface::QueueMenuCreate`: called by address, with the six words the exe pushes (the
-/// typed version reads five).
 /// The global `PlayerCharacter *` (`thePlayer`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 /// The `ProcessLists` singleton (its address is the `this` of `0096f450`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 
-/// Form type byte accessor: `*(u8 *)(form + 4)`.
 /// `InventoryChanges::GetGoldAmount`.
 const INVENTORY_CHANGES_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// `InventoryChanges::GetInventoryItem`.
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
-/// `TESObjectCELL::RemoveReference`.
 /// `TESObjectWEAP::GetCurrentAmmo`.
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
 /// `TESObjectWEAP::GetAmmoRegenRate` (returns a `float` in ST0).
@@ -63,11 +60,6 @@ const WEAPON_GET_AMMO_REGEN_RATE: u32 = 0x0070_9430;
 /// `ItemChange::HasModEffectActive_ov2` (engine map name; takes a mod effect
 /// number).
 const ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
-/// Scalar deleting destructor of the inventory entry objects the code gets
-/// from `Actor` virtual slot `0x3bc` and `GetInventoryItem` (flag 1 = delete).
-/// Clears the list returned by `ProcessLists` (the temporary list's
-/// `RemoveAll`).
-/// Scalar deleting destructor of that temporary list (flag 1 = delete).
 /// `0096f450`: the list of actors the process lists find for a form id and
 /// actor (`this` = [`PROCESS_LISTS`]).
 const PROCESS_LISTS_FIND_ACTORS: u32 = 0x0096_f450;
@@ -7932,7 +7924,6 @@ const BASE_DATA_OBJECT: u32 = 0x011d_e45c;
 /// `TESNPC::InitDefaultWorn`-style worker (`006047c0`, the 5-word form of
 /// the creature one): the actor, `1`, a flag, `0`, `1`.
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_47c0;
-/// `TESCreature::InitDefaultWorn` (Xbox PDB): the actor, `1`, a flag, `1`.
 /// `Actor` virtual slot `0x1cc`.
 const ACTOR_SLOT_1CC: u32 = 0x1cc;
 /// Process virtual slot `0x468`.
@@ -7952,8 +7943,6 @@ const PROCESS_SLOT_52C: u32 = 0x52c;
 const PROCESS_SLOT_208: u32 = 0x208;
 /// Process virtual slot `0x2c8` (takes a `float`).
 const PROCESS_SLOT_2C8: u32 = 0x2c8;
-/// `FaderManager::GetFaderAlpha` (Xbox PDB): thiscall on the manager,
-/// taking a fader number; the result is in ST0.
 /// `Actor` virtual slot `0x2e8`.
 const ACTOR_SLOT_2E8: u32 = 0x2e8;
 /// Process virtual slot `0x64c`.
