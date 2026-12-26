@@ -1,0 +1,35 @@
+name: Contributions
+
+# Description edits and label changes only need this check, not another build.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: contribution-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  intake:
+    # #126 introduces the template and checker. Keep existing PRs on their original format.
+    if: github.repository == 'phase-1ne/mojave-ci' && github.event.pull_request.number > 126
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/contributions.py
+            /research/function-checks/
+          sparse-checkout-cone-mode: false
+      - run: python3 -I scripts/contributions.py queue "$NUMBER"
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}

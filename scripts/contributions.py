@@ -1,9 +1,14 @@
 """Offline contributor checks and the read-only review queue. Python standard library only."""
 
 import argparse
+from datetime import datetime, timedelta, timezone
+import itertools
+import json
+import os
 from pathlib import Path
 import re
 import sys
+from urllib.request import Request, urlopen
 
 
 def field(body, name):
@@ -117,6 +122,100 @@ def batch_errors(body, title):
     return errors
 
 
+# #124 introduced the PR limit. Don't count older work against a contributor.
+LIMIT_STARTED = "2026-12-26T11:39:02Z"
+LIMIT = 3
+LAPSE = timedelta(days=30)
+
+
+def pages(path):
+    """Read public issues or comments. CI supplies a read-only token."""
+    headers = {"Accept": "application/vnd.github+json"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    for page in itertools.count(1):
+        url = f"https://api.github.com/repos/phase-1ne/mojave-ci/{path}?per_page=100&page={page}"
+        with urlopen(Request(url, headers=headers), timeout=30) as response:
+            yield from json.load(response)
+            if 'rel="next"' not in response.headers.get("Link", ""):
+                return
+
+
+def author(item):
+    return item["user"]["id"]
+
+
+def created(item):
+    return datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
+
+
+def claims(issues, now, read):
+    """Earliest open issue owns a batch. Only the claimant can renew it."""
+    active, seen = {}, set()
+    for issue in sorted(issues, key=lambda item: item["number"]):
+        match = re.fullmatch(r"Check: (" + BATCH + ")", issue["title"].strip())
+        if not match or match[1] in seen:
+            continue
+        seen.add(match[1])
+        owner, start, last = author(issue), created(issue), created(issue)
+        number = issue["number"]
+        if issue["comments"]:
+            for comment in read(f"issues/{number}/comments"):
+                when = created(comment)
+                if when - last >= LAPSE and comment["body"].strip() == "Claiming this":
+                    owner, start = author(comment), when
+                if author(comment) == owner:
+                    last = when
+        if now - last < LAPSE:
+            active[match[1]] = (start, number, owner)
+    return active
+
+
+def queue_errors(number, items, now, read=pages):
+    pulls = sorted((i for i in items if "pull_request" in i), key=lambda i: i["number"])
+    pr = next((p for p in pulls if p["number"] == number), None)
+    if not pr:
+        return ["Check the number and rerun for an open MCI pull request."]
+    body = visible(pr["body"] or "")
+    errors = disclosure_errors(body) + batch_errors(body, pr["title"])
+    counted = [p["number"] for p in pulls if author(p) == author(pr)
+               and p["created_at"] >= LIMIT_STARTED
+               and not any(label["name"] == "waiting" for label in p["labels"])]
+    if number in counted[LIMIT:]:
+        errors.append("Three earlier PRs are open. Bundle related work or wait for a slot, "
+                      "then edit the description to recheck. The waiting label exempts a PR.")
+    issues = [i for i in items if "pull_request" not in i]
+    names = field(body, "Batch")
+    if not names:
+        if any(i["title"].startswith("Check: ") and re.search(rf'#{i["number"]}\b', body)
+               for i in issues):
+            errors.append("Include the batch report for the linked claim.")
+        return errors
+    if errors:
+        return errors
+    batch = names[0].strip()
+    active = claims(issues, now, read)
+    batches = catalog()[1]
+    mine = sorted(info for name, info in active.items()
+                  if info[2] == author(pr) and name in batches)
+    if batch not in active or active[batch] not in mine[:LIMIT]:
+        errors.append(f"Check the first open 'Check: {batch}' issue, your three active "
+                      "claims and the 30-day progress rule in research/function-checks.")
+    else:
+        claim = active[batch][1]
+        if not re.search(rf"^Closes #{claim}[.]?[ \t]*$", body, re.I | re.M):
+            errors.append(f"Link your claim with 'Closes #{claim}' on its own line.")
+    for earlier in pulls:
+        if earlier["number"] >= number:
+            break
+        if author(earlier) == author(pr) and batch in [
+            name.strip() for name in field(visible(earlier["body"] or ""), "Batch")
+        ]:
+            errors.append(f"Update #{earlier['number']} with all fixes for {batch}.")
+            break
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -126,6 +225,8 @@ def main():
     commands.add_parser("index", help="refresh the batch links and counts")
     show = commands.add_parser("report", help="print a blank batch report")
     show.add_argument("batch", choices=catalog()[1])
+    queue = commands.add_parser("queue", help="check an open MCI PR against live claims and limits")
+    queue.add_argument("number", type=int)
     args = parser.parse_args()
     if args.command == "index":
         page = CATALOG / "README.md"
@@ -137,8 +238,11 @@ def main():
     if args.command == "report":
         print(report(args.batch), end="")
         return 0
-    body = args.body.read_text(encoding="utf-8")
-    errors = disclosure_errors(body) + batch_errors(body, args.title)
+    if args.command == "queue":
+        errors = queue_errors(args.number, list(pages("issues")), datetime.now(timezone.utc))
+    else:
+        body = args.body.read_text(encoding="utf-8")
+        errors = disclosure_errors(body) + batch_errors(body, args.title)
     for error in errors:
         print(error, file=sys.stderr)
     return int(bool(errors))
