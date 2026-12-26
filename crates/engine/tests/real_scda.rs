@@ -6,15 +6,12 @@
 //! `CExpression::Eval`), so its `GameMode` block (and any
 //! other block whose BEGIN handler accepts the frame) executes.
 //!
-//! The forms are generated, not loaded: the `Script` (type 0x11) comes
-//! from the game's `CreateFormOfType` (`00465110`), with no owner quest
-//! (the probe runs scripts independently), and so does each
-//! referenced form, with the type the exe's form-type table gives its record's signature; the player (0x14) is
-//! built as `InitTES` builds it (`00938180`). Only the script's own record
-//! data is copied in (SCHR, SCDA, SCRO/SCRV, SLSD/SCVR); referenced forms
-//! keep their constructors' defaults with their form id written, and their
-//! records are not loaded. This is a probe of the interpreter's coverage,
-//! not of game behaviour.
+//! Each run creates a script without an owner quest and reads its header,
+//! bytecode, references and variables from the plugin. The probe constructs
+//! referenced forms by type and registers their IDs. For directly referenced
+//! quests it also reads the script link and variable declarations so conditions
+//! can read their locals. No other quest scripts are run during setup.
+//! This measures interpreter coverage with generated forms and fresh locals.
 //!
 //! Needs the player's installation (nothing from it is stored or
 //! committed; the report goes to the terminal):
@@ -211,8 +208,9 @@ impl Fixture<'_> {
         };
         e.call(0x0046_23f0, &[0, recording]);
         if form != 0 {
-            // TESForm::iFormID (Xbox PDB) +0xC.
-            e.mem.set_u32(form + 0xc, id);
+            // SetFormID also registers the form for lookup by script commands.
+            e.call(0x0048_5c10, &[form, id, 0]);
+            assert_eq!(e.call(0x0048_39c0, &[id]).u32(), form, "form lookup");
         }
         self.forms.insert(id, form);
         form
@@ -221,6 +219,71 @@ impl Fixture<'_> {
 
 fn subrecord<'r>(record: &'r Record, kind: &[u8; 4]) -> Option<&'r [u8]> {
     record.get(FourCC(*kind)).map(|s| s.data.as_slice())
+}
+
+/// Populate Script::listVariables from the plugin before creating locals.
+fn load_variables(e: &mut Engine, script: u32, record: &Record) {
+    let mut variables = Vec::new();
+    let mut pending_local: Option<u32> = None;
+    for sub in &record.subrecords {
+        match &sub.kind.0 {
+            b"SLSD" => {
+                // ScriptVariable: SCRIPT_LOCAL (0x18) then the name string.
+                let variable = e.mem.alloc(0x20);
+                e.mem.write(variable, &sub.data[..sub.data.len().min(0x18)]);
+                variables.push(variable);
+                pending_local = Some(variable);
+            }
+            b"SCVR" => {
+                if let Some(variable) = pending_local.take() {
+                    let text = e.mem.alloc(sub.data.len() as u32 + 1);
+                    e.mem.write(text, &sub.data);
+                    let length = sub
+                        .data
+                        .iter()
+                        .position(|b| *b == 0)
+                        .unwrap_or(sub.data.len());
+                    e.mem.set_u32(variable + 0x18, text);
+                    e.mem.set_u16(variable + 0x1c, length as u16);
+                    e.mem.set_u16(variable + 0x1e, length as u16 + 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    fill_list(e, script + 0x4c, &variables);
+}
+
+/// A condition can read another quest's locals (0059e300) even though
+/// the probe only executes the current script. Build those locals once
+/// per referenced quest without following further references.
+fn load_quest_locals(e: &mut Engine, fixture: &mut Fixture<'_>, id: u32, quest: u32) {
+    let plugin = fixture.plugin;
+    let Some(entry) = plugin.get(FormId(id)) else {
+        return;
+    };
+    let record = plugin.record(entry).expect("QUST");
+    let Some(link) = subrecord(&record, b"SCRI") else {
+        return;
+    };
+    let script_id = u32::from_le_bytes(link.try_into().expect("SCRI form ID"));
+    let Some(entry) = plugin.get(FormId(script_id)) else {
+        return;
+    };
+    if entry.header.kind.0 != *b"SCPT" {
+        return;
+    }
+    let record = plugin.record(entry).expect("SCPT");
+    let script = fixture.form(e, script_id);
+    if script == 0 {
+        return;
+    }
+    if e.mem.u32(script + 0x4c) == 0 {
+        load_variables(e, script, &record);
+    }
+    e.mem.set_u32(quest + 0x1c, script);
+    let locals = e.call(0x005a_bf60, &[script]).u32();
+    e.mem.set_u32(quest + 0x5c, locals);
 }
 
 /// Builds the script, its locals and the referenced forms, then runs the
@@ -256,7 +319,8 @@ fn run_one(
         return Outcome::Other("record without SCHR/SCDA".into());
     };
     let script = e.call(CREATE_FORM_OF_TYPE, &[0x11]).u32();
-    e.mem.set_u32(script + 0xc, record.header.form_id.0);
+    e.call(0x0048_5c10, &[script, record.header.form_id.0, 0]);
+    fixture.forms.insert(record.header.form_id.0, script);
     // Script (Xbox PDB): m_header +0x18, m_data +0x30, pOwnerQuest +0x40,
     // listRefObjects +0x44, listVariables +0x4c.
     e.mem
@@ -264,50 +328,27 @@ fn run_one(
     let data = e.mem.alloc(code.len() as u32);
     e.mem.write(data, code);
     e.mem.set_u32(script + 0x30, data);
+    load_variables(&mut e, script, record);
     let mut objects = Vec::new();
-    let mut variables = Vec::new();
-    let mut pending_local: Option<u32> = None;
     for sub in &record.subrecords {
-        match &sub.kind.0 {
-            b"SCRO" | b"SCRV" => {
-                let word = u32::from_le_bytes(sub.data[..4].try_into().unwrap());
-                // SCRIPT_REFERENCED_OBJECT (Xbox PDB): form +8, variable +0xc.
-                let object = e.mem.alloc(0x10);
-                if &sub.kind.0 == b"SCRO" {
-                    let form = fixture.form(&mut e, word);
-                    e.mem.set_u32(object + 8, form);
-                } else {
-                    e.mem.set_u32(object + 0xc, word);
+        if matches!(&sub.kind.0, b"SCRO" | b"SCRV") {
+            let word = u32::from_le_bytes(sub.data[..4].try_into().unwrap());
+            // SCRIPT_REFERENCED_OBJECT (Xbox PDB): form +8, variable +0xc.
+            let object = e.mem.alloc(0x10);
+            if &sub.kind.0 == b"SCRO" {
+                let form = fixture.form(&mut e, word);
+                e.mem.set_u32(object + 8, form);
+                if form != 0 && e.mem.u8(form + 4) == 0x47 && e.mem.u32(form + 0x1c) == 0 {
+                    load_quest_locals(&mut e, &mut fixture, word, form);
                 }
-                objects.push(object);
+            } else {
+                e.mem.set_u32(object + 0xc, word);
             }
-            b"SLSD" => {
-                // ScriptVariable: SCRIPT_LOCAL (0x18) then the name string.
-                let variable = e.mem.alloc(0x20);
-                e.mem.write(variable, &sub.data[..sub.data.len().min(0x18)]);
-                variables.push(variable);
-                pending_local = Some(variable);
-            }
-            b"SCVR" => {
-                if let Some(variable) = pending_local.take() {
-                    let text = e.mem.alloc(sub.data.len() as u32 + 1);
-                    e.mem.write(text, &sub.data);
-                    let length = sub
-                        .data
-                        .iter()
-                        .position(|b| *b == 0)
-                        .unwrap_or(sub.data.len());
-                    e.mem.set_u32(variable + 0x18, text);
-                    e.mem.set_u16(variable + 0x1c, length as u16);
-                    e.mem.set_u16(variable + 0x1e, length as u16 + 1);
-                }
-            }
-            _ => {}
+            objects.push(object);
         }
     }
-    e.mem.set_u8(handler + 0x620, 0);
     fill_list(&mut e, script + 0x44, &objects);
-    fill_list(&mut e, script + 0x4c, &variables);
+    e.mem.set_u8(handler + 0x620, 0);
     // The quest's locals, as the quest keeps them (TESQuest +0x5c).
     let locals = e.call(0x005a_bf60, &[script]).u32();
 
