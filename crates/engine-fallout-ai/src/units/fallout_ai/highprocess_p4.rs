@@ -21,7 +21,7 @@ use engine_core::x87::x87_step;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// Prepends the item whose address is passed: `(list, &item)` (`005ae3d0`).
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// Removes the first node's item by moving the second node's content into the
 /// head and freeing the second node (`0063f7b0`, `this` is the head node).
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
@@ -110,17 +110,17 @@ fn detection_state(e: &mut Engine, this: Ptr, actor: u32, which: u32) -> u32 {
 }
 
 /// Prepends `item` to `list` (the list function takes the item's address).
-fn list_append(e: &mut Engine, list: u32, item: u32) {
+fn list_prepend(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_APPEND, &args![list, slot]);
+        e.call(LIST_PREPEND, &args![list, slot]);
     });
 }
 
 /// [`list_prepend`] with the caller's local `slot` holding the item.
-fn list_append_at(e: &mut Engine, list: u32, item: u32, slot: u32) {
+fn list_prepend_at(e: &mut Engine, list: u32, item: u32, slot: u32) {
     e.mem.set_u32(slot, item);
-    e.call(LIST_APPEND, &args![list, slot]);
+    e.call(LIST_PREPEND, &args![list, slot]);
 }
 
 /// The type code of a package or object (`0041ca90`).
@@ -233,7 +233,7 @@ pub fn high_process_get_who_detects_me(e: &mut Engine, this: Ptr, _unused_0: u32
             let value = e.mem.u32(source + 4 * word);
             e.mem.set_u32(copy + 4 * word, value);
         }
-        list_append(e, result, copy);
+        list_prepend(e, result, copy);
     }
     result
 }
@@ -263,10 +263,10 @@ pub fn high_process_insert_into_detection_list(
     if detects_me == 0 {
         e.mem.set_u8(state + 0x1f, 0);
         let list = e.mem.u32(this.addr() + THREAD_DETECT_LIST);
-        list_append(e, list, state);
+        list_prepend(e, list, state);
     } else {
         let list = e.mem.u32(this.addr() + TEMP_WHO_DETECTS_ME_LIST);
-        list_append(e, list, state);
+        list_prepend(e, list, state);
     }
     e.mem.set_u32(state + 4, detection_level);
     e.mem.set_u32(state, actor.addr());
@@ -317,7 +317,7 @@ pub fn fn_008f63e0(e: &mut Engine, this: Ptr, owner: Ptr) {
         if target == 0 {
             target = new_detection_state(e);
             let list = e.mem.u32(this.addr() + DETECTED_ACTOR_LIST);
-            list_append(e, list, target);
+            list_prepend(e, list, target);
         }
         e.call(0x008d_6fc0, &args![target, source]);
         merged = true;
@@ -345,7 +345,7 @@ pub fn fn_008f63e0(e: &mut Engine, this: Ptr, owner: Ptr) {
         if target == 0 {
             target = new_detection_state(e);
             let list = e.mem.u32(this.addr() + WHO_DETECTS_ME_LIST);
-            list_append(e, list, target);
+            list_prepend(e, list, target);
         }
         e.call(0x008d_6fc0, &args![target, source]);
         e.call(OPERATOR_DELETE, &args![source]);
@@ -1751,7 +1751,7 @@ pub fn high_process_load_game(e: &mut Engine, this: Ptr, flags: u32, context: u3
         e.call(LOAD_BYTES_FROM_BUFFER, &args![tes, state + 8, 4u32]);
         e.mem.set_u32(state, actor_id);
         let list = e.mem.u32(this.addr() + DETECTED_ACTOR_LIST);
-        list_append(e, list, state);
+        list_prepend(e, list, state);
     }
     if actor.addr() == e.mem.u32(PLAYER) {
         let list = e.mem.u32(this.addr() + DETECTED_ACTOR_LIST);
@@ -3065,7 +3065,7 @@ fn buffer_load_form_id_run(e: &mut Engine, buffer: u32, list: u32, slot: u32) {
     for _ in 0..count {
         e.mem.set_u32(slot, 0);
         buffer_load_form_id_into(e, buffer, slot);
-        e.call(LIST_APPEND, &args![list, slot]);
+        e.call(LIST_PREPEND, &args![list, slot]);
     }
 }
 
@@ -3089,7 +3089,7 @@ fn buffer_load_item_run(
             e.call(constructor, &args![block]).u32()
         };
         e.call(loader, &args![item, buffer]);
-        list_append(e, list, item);
+        list_prepend(e, list, item);
     }
 }
 
@@ -3203,7 +3203,7 @@ pub fn high_process_load_game_ov2(e: &mut Engine, this: Ptr, buffer: u32) {
         };
         e.call(0x008d_7420, &args![area, buffer]);
         let list = e.mem.u32(this.addr() + 0x44c);
-        list_append(e, list, area);
+        list_prepend(e, list, area);
     }
     let detected = e.mem.u32(this.addr() + DETECTED_ACTOR_LIST);
     buffer_load_item_run(
@@ -3403,7 +3403,7 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
                     if stronger {
                         let list = base + 0x394;
                         let player_ref = e.mem.u32(PLAYER);
-                        list_append_at(e, list, player_ref, local(0x58));
+                        list_prepend_at(e, list, player_ref, local(0x58));
                     } else if alert_level > 0 {
                         // The game skips this when both the player and a second
                         // reference (a local it never sets) are in combatant factions;
@@ -3441,7 +3441,7 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
                                 };
                                 e.mem.set_u32(record, player);
                                 e.mem.set_u8(record + 9, send_alarm);
-                                list_append_at(e, base + 0x274, record, local(0xa4));
+                                list_prepend_at(e, base + 0x274, record, local(0xa4));
                                 let current_player = e.mem.u32(PLAYER);
                                 e.mem.set_u32(base + 0x2a4, current_player);
                             }
@@ -3449,7 +3449,7 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
                     } else if near && level > 0 && !e.call(0x008a_78f0, &args![actor, 6u32]).bool()
                     {
                         let player_ref = e.mem.u32(PLAYER);
-                        list_append_at(e, base + 0x38c, player_ref, local(0x4c));
+                        list_prepend_at(e, base + 0x38c, player_ref, local(0x4c));
                     }
                     let player_group = e.vcall(player, ACTOR_SLOT_GROUP, &args![]).u32();
                     let help_threshold = setting_float(e, 0x011c_df10);
@@ -3474,7 +3474,7 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
                                     .addr()
                             };
                             e.mem.set_u32(record + 4, player_group);
-                            list_append_at(e, base + 0x27c, record, local(0x9c));
+                            list_prepend_at(e, base + 0x27c, record, local(0x9c));
                         }
                     }
                 }
@@ -6130,7 +6130,7 @@ pub fn fn_008ff350(
                     if queue {
                         let node = new_start_combat_states(e);
                         e.mem.set_u32(node + 4, other_group);
-                        list_append(e, base + GROUPS_TO_HELP_LIST, node);
+                        list_prepend(e, base + GROUPS_TO_HELP_LIST, node);
                     }
                 }
             }
@@ -6167,7 +6167,7 @@ pub fn fn_008ff350(
                     let roll_input = truncate_float(trigger) as u32 & 0xff;
                     let roll = e.call(0x0047_eeb0, &args![roll_input]).f64();
                     if roll > scaled {
-                        list_append(e, base + AVOID_ACTOR_LIST, other);
+                        list_prepend(e, base + AVOID_ACTOR_LIST, other);
                         handled = true;
                     }
                 }
@@ -6219,7 +6219,7 @@ pub fn fn_008ff350(
         let node = new_start_combat_states(e);
         e.mem.set_u32(node, other);
         e.mem.set_u8(node + 9, u8::from(evil));
-        list_append(e, base + AGGRO_LIST, node);
+        list_prepend(e, base + AGGRO_LIST, node);
     } else if reaction > 0 {
         if scheduler == 0 && e.vcall(other, ACTOR_SLOT_0X428_WORD, &args![]).u32() != 0 {
             let owner = e.vcall(other, ACTOR_SLOT_0X428_WORD, &args![]).u32();
@@ -6235,7 +6235,7 @@ pub fn fn_008ff350(
             }
             let node = new_start_combat_states(e);
             e.mem.set_u32(node, other);
-            list_append(e, base + AGGRO_LIST, node);
+            list_prepend(e, base + AGGRO_LIST, node);
             e.mem.set_u32(base + 0x2a4, other);
         }
     } else if close
@@ -6246,7 +6246,7 @@ pub fn fn_008ff350(
             .call(ACTOR_SHOULD_SKIP_FALLOUT_BEHAVIOR, &args![actor, 6u32])
             .bool()
     {
-        list_append(e, base + AGGRO_RADIUS_LIST, other);
+        list_prepend(e, base + AGGRO_RADIUS_LIST, other);
     }
     e.call(0x008f_fe50, &args![this, actor, other]);
 }
@@ -6412,7 +6412,7 @@ pub fn high_process_react_to_combat_situation(e: &mut Engine, this: Ptr, a: u32,
     let group = e.vcall(b, ACTOR_SLOT_GROUP, &args![]).u32();
     e.mem.set_u32(node + 4, group);
     e.mem.set_u8(node + 0xd, 1);
-    list_append(e, this.addr() + SPECTATOR_LIST, node);
+    list_prepend(e, this.addr() + SPECTATOR_LIST, node);
     false
 }
 
@@ -6831,7 +6831,7 @@ pub fn high_process_update_followers(e: &mut Engine, _this: Ptr, actor: u32, hou
                 .call(ACTOR_COULD_BE_FOLLOWING, &args![follower, actor])
                 .bool()
             {
-                list_append(e, to_remove, follower);
+                list_prepend(e, to_remove, follower);
             } else {
                 let process_type = e.call(GET_CURRENT_PROCESS_TYPE, &args![follower]).i32();
                 if process_type != 0 {
@@ -6944,7 +6944,7 @@ pub fn high_process_get_leveled_spells(e: &mut Engine, this: Ptr, actor: u32, fl
                                 e.mem.set_u32(base + 0x3b4, list);
                             }
                             let list = e.mem.u32(base + 0x3b4);
-                            list_append(e, list, spell);
+                            list_prepend(e, list, spell);
                         }
                     }
                 }
@@ -9804,7 +9804,7 @@ mod tests {
         let frame = next_frame(&mut e, 0xb8);
         e.call(0x008f_ce90, &args![fresh, buffer]);
         // The 0xb8-byte frame: the form words at EBP-0x2c (+0x8c) and EBP-0x38 (+0x80).
-        let appends = calls_to(&e, LIST_APPEND);
+        let appends = calls_to(&e, LIST_PREPEND);
         assert!(appends
             .iter()
             .filter(|c| c[0] == fresh + 0x38c)
@@ -10176,7 +10176,7 @@ mod tests {
         let frame = next_frame(&mut e, 0x130);
         let detected = e.call(0x008f_5480, &args![process, actor]).bool();
         // The 0x130-byte frame: the aggressor record word at EBP-0x8c (+0xa4).
-        assert!(calls_to(&e, LIST_APPEND).contains(&vec![process + 0x274, frame + 0xa4]));
+        assert!(calls_to(&e, LIST_PREPEND).contains(&vec![process + 0x274, frame + 0xa4]));
         assert!(!detected);
         // The player was queued as an aggressor (+0x274) with the alarm byte.
         let aggressors = list_items(&e, process + 0x274);
