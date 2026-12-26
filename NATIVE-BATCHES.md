@@ -2,31 +2,19 @@
 
 <!-- Written by `cargo run -p nvinspect --bin native-batches -- write` (crates/nvinspect/src/native_batches.rs). A rerun keeps every batch's ID and files, the "Start here" list and the "Earlier claim" column, refreshes the counts and adds new batches at the end of a crate's table. Edit only the list and that column by hand (and a batch's files when `write` asks for it). -->
 
-Every function of `FalloutNV.exe` is translated into Rust, and each is being rewritten as native
-Rust ([Turning the game native](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#turning-the-game-native)). This file splits every
-function that has no native version yet into numbered batches. A batch is what you claim and what
-one pull request converts: 30 to 100 functions of one crate, as one file, a slice of a big file (its
-first and last address), or several small files of one folder (running on into the next folders
-when a folder ends with fewer than 30; a crate's last few can be fewer than 30).
+This is the historical nv-rs batch list. All listed batches are complete.
 
-- **Pick a batch.** [Start here](#start-here) lists the batches with the hottest functions still
-  without a native version; the tables below hold every batch, crate by crate.
 - **See its functions.** From the repository's top folder,
   `cargo run -p nvinspect --bin native-batches -- show <batch ID>` lists the functions of the batch
   still without a native version (address, file, function). The counts here are from the last
   refresh, so run it first: if it lists nothing, the batch was finished since. `summary` gives the
   counts per crate; `find <address>` names the batch that holds a function.
-- **Claim it.** Search the issues for its ID. If no open issue claims it, open one titled
-  `Native: <batch ID>` with `Claiming this` and your branch name. One open claim per person; the
-  rules are in [Batches for native code](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#batches-for-native-code).
 - **The columns.** *Files*: from the crate's `src` folder; a name alone is in the folder of the file
   before it, and a range is a slice's first and last address. *Left / at creation*: functions still
   without a native version, and how many the batch had when it was made (*done* when none is left).
   *Overridable*: functions left in it that a fix or a built-in extender may replace
   (`crates/engine-core/data/overridable.tsv`): call those with `e.call` and keep their extender
-  checks ([How to convert a file](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#how-to-convert-a-file), step 3). *Earlier claim*:
-  an open issue from before batches that claims one of its files; that claim still holds, so ask
-  there first.
+  checks ([How to convert a file](https://github.com/phase-1ne/nv-rs/blob/873bbf78be0ca809b4dc6e2b32ce72c8ae92e050/CONTRIBUTING.md#how-to-convert-a-file), step 3).
 - **Refreshing.** `cargo run -p nvinspect --bin native-batches -- write` refreshes the counts; do it
   in a pull request of its own, not in a batch's (they would conflict). Batch IDs and files never
   change, and functions that no batch covers go into new batches at the end of their crate's table.
