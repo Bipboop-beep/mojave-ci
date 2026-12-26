@@ -59,6 +59,41 @@ fn vdf_library(path: &Path) -> String {
 }
 
 #[test]
+fn enclosing_roots_are_named_in_order_before_the_home_refusal() {
+    let s = Scratch::new("shaped-mac-home");
+    let root = s.dir("steamapps/common/home");
+    let home = Home::new(root.clone(), None, None, System::MacOs).unwrap();
+    let library = root.join("Library");
+    let own = library.join("Application Support").join("mojave-ci");
+    let guards = [library.clone(), root.clone()].map(|root| Guarded {
+        root,
+        except: Some(own.clone()),
+        system: System::MacOs,
+    });
+    let note = |path: &Path| {
+        format!("MCI's own folder {} lies inside {}, one of your own folders: MCI writes only into its own folder there", own.display(), path.display())
+    };
+    let why = format!("MCI's own folder {} cannot be written, so saves will NOT be kept: its path lies inside what looks like a Steam library's or a Wine prefix's folders (steamapps/common, steamapps/compatdata or drive_c/users), which MCI never writes into. Set HOME to a folder outside those", own.display());
+    assert_eq!(
+        own_folder_warnings(&home, &guards),
+        [note(&library), note(&root), why.clone()]
+    );
+    assert_eq!(
+        own_saves_folder(&home),
+        own.join("game/Documents/My Games/FalloutNV/Saves")
+    );
+    assert_eq!(
+        report(&home),
+        format!(
+            "own\t{}\nrefused\t{}\nwarning\t{}\n",
+            escape(&path_bytes(&own)),
+            escape(why.as_bytes()),
+            escape(note(&library).as_bytes())
+        )
+    );
+}
+
+#[test]
 fn only_valid_nonempty_scalars_fold_until_the_first_blank_line() {
     let text = "exe: 'unclosed\nexe: \"\\U00110000\"\nexe: ''\nexe: good\n  next\n\n    ignored";
     assert_eq!(yaml_values(text, "exe"), ["good next"]);
