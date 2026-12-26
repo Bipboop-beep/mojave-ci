@@ -9,8 +9,8 @@
 //! Each run creates a script without an owner quest and reads its header,
 //! bytecode, references and variables from the plugin. The probe constructs
 //! referenced forms by type and registers their IDs. For directly referenced
-//! placed objects it reads the base form ID. For directly referenced
-//! quests it reads the objective indices, script link and variable declarations.
+//! placed objects it reads the base form ID and for quests the objective
+//! indices. Both use script links and variable declarations from the plugin.
 //! No other quest scripts run during setup.
 //! This measures interpreter coverage with generated forms and fresh locals.
 //!
@@ -261,6 +261,15 @@ impl Fixture<'_> {
         let base = self.form(e, base_id);
         if base != 0 {
             e.call(0x0057_5690, &[form, base]);
+            let entry = self.plugin.get(FormId(base_id)).expect("base form");
+            let record = self.plugin.record(entry).expect("base record");
+            if let Some((script, locals)) = linked_script(e, self, &record) {
+                // TESObjectREFR::GetScriptVariables reads the reference's ExtraScript.
+                let list = form + 0x44;
+                e.call(0x0041_9ed0, &[list, script]);
+                e.call(0x0041_9f80, &[list, locals]);
+                assert_eq!(e.call(0x0056_73e0, &[form]).u32(), locals);
+            }
         }
     }
 }
@@ -324,27 +333,31 @@ fn load_quest_fields(e: &mut Engine, fixture: &mut Fixture<'_>, id: u32, quest: 
         }
     }
     fill_list(e, quest + 0x4c, &objectives);
-    let Some(link) = subrecord(&record, b"SCRI") else {
-        return;
-    };
+    if let Some((script, locals)) = linked_script(e, fixture, &record) {
+        e.mem.set_u32(quest + 0x1c, script);
+        e.mem.set_u32(quest + 0x5c, locals);
+    }
+}
+
+/// References can share a script but each needs its own variable values.
+fn linked_script(e: &mut Engine, fixture: &mut Fixture<'_>, owner: &Record) -> Option<(u32, u32)> {
+    let link = subrecord(owner, b"SCRI")?;
     let script_id = u32::from_le_bytes(link.try_into().expect("SCRI form ID"));
-    let Some(entry) = plugin.get(FormId(script_id)) else {
-        return;
-    };
+    let plugin = fixture.plugin;
+    let entry = plugin.get(FormId(script_id))?;
     if entry.header.kind.0 != *b"SCPT" {
-        return;
+        return None;
     }
     let record = plugin.record(entry).expect("SCPT");
     let script = fixture.form(e, script_id);
     if script == 0 {
-        return;
+        return None;
     }
     if e.mem.u32(script + 0x4c) == 0 {
         load_variables(e, script, &record);
     }
-    e.mem.set_u32(quest + 0x1c, script);
     let locals = e.call(0x005a_bf60, &[script]).u32();
-    e.mem.set_u32(quest + 0x5c, locals);
+    Some((script, locals))
 }
 
 /// Builds the script, its locals and the referenced forms, then runs the
@@ -378,6 +391,11 @@ fn run_one(
     e.mem.set_u32(0x011c_3f2c, handler);
     // BGSSaveLoadGame::Create supplies the change map used by script commands.
     e.call(0x0084_7480, &[]);
+    // Script commands queue autosaves on a separate manager. Construct it as
+    // in 0084fc70, without running the frame update that processes requests.
+    let block = e.call(0x0040_1000, &[0x38]).u32();
+    let manager = e.call(0x0084_fda0, &[block]).u32();
+    e.mem.set_u32(0x011d_e134, manager);
     // bLoadingFiles keeps TESForm from assigning dynamic IDs to records with plugin IDs.
     e.mem.set_u8(handler + 0x620, 1);
     // ActorValue::RegisterActorValues installs the metadata used by stat queries.
