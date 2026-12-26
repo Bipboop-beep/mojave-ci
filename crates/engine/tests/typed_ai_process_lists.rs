@@ -3539,6 +3539,19 @@ fn effect_sweep_callees(e: &mut Engine) {
     e.register(0x0082_16c0, logged::<0xca>);
 }
 
+// Two matching shader effects compete for the minimum or for cleanup.
+fn shader_pair(e: &mut Engine, lists: u32, weapon: bool) {
+    for value in [3.0, 1.0] {
+        let effect = object(e, 0x100);
+        e.mem.set_u32(effect + 0x20, 1);
+        e.mem.set_u32(effect + 0xc, 0x1234);
+        e.mem.set_f32(effect + 0x10, value);
+        e.mem.set_u8(effect + 0x28, u8::from(weapon));
+        e.mem.set_u32(effect + 0x30, 0x5678);
+        append(e, lists + 0x60, effect);
+    }
+}
+
 #[test]
 fn process_lists_p3_shader_hit_effect_sweeps() {
     Diff::new(entry!(0x0097_49b0, process_lists::fn_009749b0(Ptr, u32)))
@@ -3616,18 +3629,6 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         })
         .run()
         .assert_same();
-    // Two matching shader effects compete for the minimum or for cleanup.
-    fn shader_pair(e: &mut Engine, lists: u32, weapon: bool) {
-        for value in [3.0, 1.0] {
-            let effect = object(e, 0x100);
-            e.mem.set_u32(effect + 0x20, 1);
-            e.mem.set_u32(effect + 0xc, 0x1234);
-            e.mem.set_f32(effect + 0x10, value);
-            e.mem.set_u8(effect + 0x28, u8::from(weapon));
-            e.mem.set_u32(effect + 0x30, 0x5678);
-            append(e, lists + 0x60, effect);
-        }
-    }
     Diff::new(entry!(0x0097_4cb0, process_lists::fn_00974cb0(Ptr, u32) -> u32))
         .common()
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2, 3])])

@@ -1629,51 +1629,51 @@ fn combat_procedure_attack_grenade_load_game_paths() {
     .assert_same();
 }
 
-fn melee_range_cases(diff: Diff) {
-    const DISTANCES: &[u32] = &[
-        0,
-        1.0f32.to_bits(),
-        2.0f32.to_bits(),
-        3.0f32.to_bits(),
-        0x7f80_1234,
-    ];
-    diff.control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(FLOAT_BITS), Input::Of(DISTANCES)])
-        .setup(|e, c| {
-            let mut args = world(
-                e,
-                &[
-                    Arguments(&[At(0), Sample(1), Sample(2), Sample(3)]),
-                    Region(0, 8),
-                    Answer(0x0099_6de0, &[Sample(4)]),
-                    Answer(0x0098_0070, &[Sample(6)]),
-                    Answer(0x0055_24b0, &[Sample(7)]),
-                ],
-                c.word(0),
-            );
-            // Keep the generated pair and add distances below, at and above reach, plus NaN.
-            if c.word(1) != 0 {
-                args[1] = c.word(1);
-                args[2] = 2.0f32.to_bits();
-            }
-            args
-        })
-        .run()
-        .assert_same();
+const MELEE_DISTANCES: &[u32] = &[
+    0,
+    1.0f32.to_bits(),
+    2.0f32.to_bits(),
+    3.0f32.to_bits(),
+    0x7f80_1234,
+];
+
+fn melee_range_case(e: &mut Engine, c: &engine_core::typed::diff::Case) -> Vec<u32> {
+    let mut args = world(
+        e,
+        &[
+            Arguments(&[At(0), Sample(1), Sample(2), Sample(3)]),
+            Region(0, 8),
+            Answer(0x0099_6de0, &[Sample(4)]),
+            Answer(0x0098_0070, &[Sample(6)]),
+            Answer(0x0055_24b0, &[Sample(7)]),
+        ],
+        c.word(0),
+    );
+    // Keep the generated pair and add distances below, at and above reach, plus NaN.
+    if c.word(1) != 0 {
+        args[1] = c.word(1);
+        args[2] = 2.0f32.to_bits();
+    }
+    args
 }
 
 #[test]
 fn combatprocedureattackmelee_test_get_attacker_paths() {
-    melee_range_cases(Diff::new(
+    Diff::new(
         entry!(0x009c_efd0, combat_procedures::combatprocedureattackmelee_test_get_attacker(Ptr, f32, f32, u32) -> bool),
-    ));
+    ).control_words(ROUNDING_BY_THREAD).inputs(&[Input::Of(FLOAT_BITS), Input::Of(MELEE_DISTANCES)]).setup(melee_range_case).run().assert_same();
 }
 
 #[test]
 fn outside_attack_range_paths() {
-    melee_range_cases(Diff::new(
+    Diff::new(
         entry!(0x009c_f030, combat_procedures::outside_attack_range(Ptr, f32, f32, u32) -> bool),
-    ));
+    )
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(FLOAT_BITS), Input::Of(MELEE_DISTANCES)])
+    .setup(melee_range_case)
+    .run()
+    .assert_same();
 }
 
 #[test]
