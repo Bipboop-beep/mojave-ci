@@ -9055,6 +9055,30 @@ fn hkpworld_c_filter_deleting_destructor_diff() {
 // ---- hkpworld_d: more of the world, the islands, the queue and the ray casters' destructors ----
 
 #[test]
+fn havok_solver_info_subnormal_ratios() {
+    // 00c90e60 rounds the quotient at FDIV, then again at the subnormal FSTP.
+    // The two inputs straddle the normal boundary (nv-pure cases 47, 49, 91, 93).
+    let mut e = Engine::new_untyped_for_test();
+    world(&mut e);
+    e.set_global(0x0101_1588, 0.5f64);
+    let base = block(&mut e, 0x60, &[0; 24]);
+    for (bits, main) in [(0x0080_0000, 0x0055_5556), (0x007f_ffff, 0x0055_5554)] {
+        let tiny = f32::from_bits(bits);
+        for (a, b, ratio, vector) in [(tiny, 1.5, 0x54, 0x30), (1.5, tiny, 0x50, 0x40)] {
+            for (word, expected) in [(MAIN_THREAD, main), (OTHER_THREADS, 0x0055_5555)] {
+                engine_core::x87::set_control_word(word);
+                hkpworld_d::solver_info(&mut e, Ptr::new(base), a, b);
+                engine_core::x87::set_control_word(OTHER_THREADS);
+                assert_eq!(e.mem.u32(base + ratio), expected);
+                for lane in 0..4 {
+                    assert_eq!(e.mem.u32(base + vector + lane * 4), expected);
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn havok_solver_info() {
     // The two floats; every pair of the value table.
     Diff::new(entry!(0x00c9_0e60, hkpworld_d::solver_info(Ptr, f32, f32)))
