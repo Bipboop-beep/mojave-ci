@@ -27,7 +27,7 @@ const BRIGHTNESS_OFFSET: u32 = 0x0101_ffa0;
 const ONE: u32 = 0x0101_2070;
 /// The globals `00b70820` fills: the ambient colour (`011fa0c0`, 4 words),
 /// the per-light colours (`011fa0d0`, 16 bytes each), the per-light
-/// directions (`011fa1f0`, 16 bytes each), the per-light kinds
+/// radius rows (`011fa1f0`, 16 bytes each), the per-light kinds
 /// (`011fa070`, a word each) and the last light's flag byte (`011f91a6`).
 const AMBIENT_COLOR: u32 = 0x011f_a0c0;
 const LIGHT_COLORS: u32 = 0x011f_a0d0;
@@ -305,9 +305,9 @@ fn scaled_color(e: &Engine, at: u32, strength: f64) -> [u32; 3] {
 }
 
 // Translated from 00b70de0 (decompiled, FalloutNV.exe 1.4.0.525)
-/// Sets point light `index` of the lighting shader (the engine map has no
+/// Sets non-point light `index` of the lighting shader (the engine map has no
 /// name; `cdecl (index, light, scale)`): without a light, `00bb95b0` with
-/// the zero colour. Otherwise the data's position (+0xF0, w the shader
+/// the zero colour. Otherwise the data's direction (+0xF0, w the shader
 /// object's vtable +0x10C or 1.0) and the light's colour go to
 /// `00bb95e0`: the colour is the data's +0xD4 times its strength (capped at
 /// 1.0 unless the lighting flag), times `scale`, times the light's +0xD0
@@ -462,8 +462,8 @@ mod tests {
     /// An engine with the lighting globals mapped (zero colour (0, 0, 0,
     /// 1), weights 0.34 and 0.33, offset 0.1, threshold `threshold`), the
     /// callees doubled (the minimum answers the smaller argument), and a
-    /// light whose data holds: strength 0.5 (+0xC4), colours (1, 2, 3)
-    /// (+0x8C), (2, 4, 6) (+0xC8), (1, 1, 1) (+0xD4), position (7, 8, 9)
+    /// light whose data holds: strength 0.5 (+0xC4), position (1, 2, 3)
+    /// (+0x8C), colours (2, 4, 6) (+0xC8), (1, 1, 1) (+0xD4), direction (7, 8, 9)
     /// (+0xF0) and +0xE0 = 5; the light's +0xD0 is 3 and +0xD4 is 0.75.
     fn shader_engine(threshold: f32) -> (Engine, u32) {
         let mut e = Engine::new();
