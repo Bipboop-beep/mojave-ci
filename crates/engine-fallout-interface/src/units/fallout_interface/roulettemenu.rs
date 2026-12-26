@@ -139,7 +139,7 @@ const SCENE_00450B80: u32 = 0x0045_0b80;
 const SCENE_00B5D180: u32 = 0x00b5_d180;
 const NODE_00572160: u32 = 0x0057_2160;
 /// List helpers: empty (`008256d0`), free the nodes (`00470470`), the list's deleting
-/// destructor (`004702f0`, `RET 4`), append the pointed-to word (`005ae3d0`, `RET 4`).
+/// destructor (`004702f0`, `RET 4`), prepend the pointed-to word (`005ae3d0`, `RET 4`).
 #[cfg(test)]
 const LIST_IS_EMPTY: u32 = 0x0082_56d0;
 const LIST_FREE_NODES: u32 = 0x0047_0470;
@@ -646,7 +646,7 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<RouletteMenu>
     e.call(0x007b_9c40, &engine_core::args![this]);
 }
 
-/// Appends a number to a bet tile record's list (`005ae3d0` given the address of a local
+/// Prepends a number to a bet tile record's list (`005ae3d0` given the address of a local
 /// holding it).
 fn add_number(e: &mut Engine, record: u32, number: u32) {
     e.with_stack(4, |e, slot| {
@@ -1404,7 +1404,7 @@ pub fn roulette_menu_set_bet_chip(e: &mut Engine, this: Ptr<RouletteMenu>) {
 /// data's +4; under 0x17 characters it is rewritten from `01012058` (name and setting),
 /// padded with spaces from one before the old length (each step writes a space and a 0,
 /// the step counter on the stack just below the buffer as the code has it), and the
-/// count appended (`01029ca8`). The text goes to tile +0x34 (`pTiles[2]`) with the trait
+/// count prepended (`01029ca8`). The text goes to tile +0x34 (`pTiles[2]`) with the trait
 /// at `011da870`.
 pub fn fn_007bf9e0(e: &mut Engine, this: Ptr<RouletteMenu>) {
     // The frame from `EBP - 0x118`: `this` (+0), the step counter (+4), the buffer (+8).
@@ -2956,7 +2956,7 @@ fn idle_betting(e: &mut Engine, this: Ptr<RouletteMenu>, x: u32, y: u32) {
 /// bets, an index outside 0 to 0x9e, no current bet or a bet already on that index.
 /// Otherwise (a point and the record's position copied into unused locals) a 0xc-byte bet
 /// (zeroed with `memset`) holds the current bet, the index and the next model index and is
-/// added to the bet list (`00726c60` when the list is missing or empty, else appended);
+/// added to the bet list (`00726c60` when the list is missing or empty, else prepended);
 /// the chip is set, the counts and total advance, the bet sound plays; the next model
 /// index wraps from 0xd to 3 and moves on past chips still on the table (`007bf530`) while
 /// fewer than ten bets are set. Under ten bets and the maximum total the next chip and
@@ -3574,7 +3574,7 @@ mod n058_tests {
 
     /// The bet tile doubles: the record names written by the name format, a new node for
     /// every name looked up (node `n` at (n, 2n, 0)), its world bound the node, the numbers
-    /// appended logged, the copy done, the distance 10.0.
+    /// prepended logged, the copy done, the distance 10.0.
     fn bet_tile_doubles(e: &mut Engine) -> Log {
         let nodes = e.mem.alloc(0xb0 * 0x10);
         for index in 0..0xb0u32 {
