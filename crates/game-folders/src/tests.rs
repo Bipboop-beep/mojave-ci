@@ -428,6 +428,21 @@ fn the_xdg_documents_folder_is_read_from_user_dirs() {
 }
 
 #[test]
+fn refusal_checks_the_root_before_parents_and_parents_before_shape() {
+    let s = Scratch::new("refusal-order");
+    let relative = Path::new("steamapps/common/../game");
+    assert_eq!(refused(relative, &[]), Some("not a full path"));
+    assert_eq!(
+        refused(&s.0.join(relative), &[]),
+        Some("a `..` in the path")
+    );
+    assert_eq!(
+        refused(&s.0.join("steamapps/common/game"), &[]),
+        Some("inside a Steam library's or a Wine prefix's folders")
+    );
+}
+
+#[test]
 fn the_players_folders_are_refused_and_the_own_folder_taken_on_linux() {
     let s = Scratch::new("guard-linux");
     let home = s.home(System::Linux);
