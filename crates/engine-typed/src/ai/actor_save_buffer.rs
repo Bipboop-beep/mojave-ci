@@ -4,7 +4,7 @@
 //! list at +0xfc, the two modifier lists and the actor mover's save), the load that reads it back
 //! (`008ab3a0`, with the equipment's check against the inventory afterwards), the finish of the
 //! initial load (`008abc40`: the references resolved again, the combat state, the default worn
-//! items and the animation) with the player's list append it calls (`008abfa0`), the last load step
+//! items and the animation) with the player list insertion (`008abfa0`), the last load step
 //! (`008abfe0`: the ragdoll, the face animation, the critical stage) and the revert (`008ac1e0`:
 //! the state fields back to their defaults); and two tests: whether the actor's package offers
 //! services (`008ac680`) and `Actor::IsInCombatantFaction` (`008ac6f0`).
@@ -343,7 +343,7 @@ pub fn save_game(e: &mut Engine, this: Ptr, buffer: u32) {
 /// a byte, asked before each); after the version 9 fields the flag word's two clears (`008c1ac0`,
 /// `008c1b50`). The references: +0xc0 by `LoadFormID_ov2`,
 /// +0x148 the next form id cast to `TESActorBase`, +0x70 by `LoadFormID_ov2`. With the save kind's
-/// bit 0x400 the state byte, with 0x80000 the counted list (an 8-byte block each, appended to +0xfc
+/// bit 0x400 the state byte, with 0x80000 the counted list (an 8-byte block each, prepended to +0xfc
 /// through a local), with 0x800000 and 0x400000 the modifier lists (`00937c60`), then the mover's
 /// slot 0x2c. With 3D (`0043fcd0`) and a process: the equipment's 19 slots (the actor's slot 0x1e8)
 /// against the inventory's worn items: the first slot whose item (none for a form of type 0xc or
@@ -631,7 +631,7 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
 /// `MobileObject`; 0 stays 0) and, with the save kind's bit 0x80000, each item's id at +4 of the
 /// list at +0xfc (cast to `Actor`). A process whose package (its slot 0x22c) is of type 0x12 sets
 /// the byte +0x104; otherwise `Actor::ClearInCombat`. The mover's slot 0x30; with the byte +0x18d
-/// the player's list append ([`add_to_player_list`]). When the buffer's flag `0042ce90` holds, the
+/// the player list insertion ([`add_to_player_list`]). When the buffer's flag `0042ce90` holds, the
 /// save kind lacks 0x8000020 and there is 3D (slot 0x1d0), the default worn items: `005f9e00` for
 /// an actor its slot 0x21c accepts, else `006047c0`. With 3D, an actor that is not the player and
 /// whose state is neither 2 nor 1 has its animation (`008b70d0`) set up again (`00887d00`) when its
@@ -753,8 +753,8 @@ pub fn finish_init_load(e: &mut Engine, this: Ptr, buffer: u32) {
 }
 
 // Typed from 008abfa0
-/// The player's count at +0xd68 raised by one, and the address of the argument (`value` in its
-/// stack word) appended to the player's list at +0x5fc (`005ae3d0`).
+/// Raises the player's count at +0xd68 by one and prepends `value` to the list at +0x5fc.
+/// `005ae3d0` reads the value through the address of its stack word.
 pub fn add_to_player_list(e: &mut Engine, this: Ptr, value: u32) {
     let at = field(this, 0xd68);
     let count = e.mem.u32(at);
