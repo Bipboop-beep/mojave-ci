@@ -34,7 +34,7 @@ const LIGHT_COLORS: u32 = 0x011f_a0d0;
 const LIGHT_DIRECTIONS: u32 = 0x011f_a1f0;
 const LIGHT_KINDS: u32 = 0x011f_a070;
 const LAST_LIGHT_FLAG: u32 = 0x011f_91a6;
-/// The colour a directional light gets below full strength (3 words,
+/// The colour a point light gets below full strength (3 words,
 /// `011f4998`).
 const DIMMED_COLOR: u32 = 0x011f_4998;
 /// The callees: the point's unitize (`004a0c10`, `thiscall`), the
@@ -126,21 +126,21 @@ fn capped_strength(e: &Engine, data: u32) -> f64 {
 /// Sets lighting-shader light `index` (below 8; the engine map has no
 /// name; `cdecl (index, light, scale)`). Without a light the light's
 /// colour slot gets the zero colour. With one (its data at +0xF8, its
-/// flags at +0xF4 and +0xF5): a directional light (flag +0xF4) with data
-/// sets constant `index + 0xB` to its colour (+0x8C, w 1.0); otherwise
+/// flags at +0xF4 and +0xF5): a point light (flag +0xF4) with data
+/// sets constant `index + 0xB` to its position (+0x8C, w 1.0); otherwise
 /// data sets constant `index + 0x13` to its unitized direction (+0xF0, w
 /// the shader object's vtable +0x10C or 1.0) and, unless the byte at
 /// `011f91de` is set while the flag +0xF5 is clear, the ambient colour
 /// `011fa0c0` to the data's +0xC8 colour times its strength (`0040ebd0`
 /// against 1.0 unless the lighting flag), brightened (see `brighten`) and
 /// times `scale` (w 1.0). Then the light's colour (+0xD4 times the capped
-/// strength, times `scale`, times the light's +0xD0; a directional light
+/// strength, times `scale`, times the light's +0xD0; a point light
 /// below full `scale` takes `011f4998`, else with the lighting flag and
 /// not `011f9427` it is scaled by `011f9190`; in passes 0x154 to 0x177 the
 /// shader object's vtable +0x10C scales it too) goes to its slot at
-/// `011fa0d0` with the light's +0xD4 as w; a directional light's slot at
-/// `011fa1f0` gets (+0xE0, 0, 0, 1). The flag byte `011f91a6` and the
-/// kind word at `011fa070` (2 directional, else 1) are set.
+/// `011fa0d0` with the light's +0xD4 as w; a point light's slot at
+/// `011fa1f0` gets (radius at +0xE0, 0, 0, 1). The flag byte `011f91a6` and the
+/// kind word at `011fa070` (2 for point lights, else 1) are set.
 pub fn fn_00b70820(e: &mut Engine, index: u32, light: Ptr, scale: f32) {
     if index >= 8 {
         return;
