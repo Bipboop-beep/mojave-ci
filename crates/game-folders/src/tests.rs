@@ -59,6 +59,76 @@ fn vdf_library(path: &Path) -> String {
 }
 
 #[test]
+fn overlapping_stores_keep_steam_and_game_prefixes_come_first() {
+    let s = Scratch::new("store-overlap");
+    let home = s.home(System::Linux);
+    let apps = "home/.local/share/Steam/steamapps";
+    let game = s.game(
+        &format!("{apps}/common/Fallout New Vegas"),
+        "Data",
+        "FalloutNV.esm",
+    );
+    let compat = format!("{apps}/compatdata");
+    let prefix = s.dir(&format!("{compat}/22380/pfx"));
+    let saves = s.dir(&format!(
+        "{compat}/22380/pfx/drive_c/users/player/Documents/My Games/FalloutNV"
+    ));
+    s.file(
+        "home/.config/heroic/gog_store/installed.json",
+        &format!(r#"{{"install_path":"{}"}}"#, json_text(&game)),
+    );
+    s.file(
+        "home/.local/share/lutris/games/fnv.yml",
+        &format!(
+            "game_path: {}\nprefix: {}\n",
+            game.display(),
+            prefix.display()
+        ),
+    );
+    for id in [22490, 22380, 1000] {
+        s.file(
+            &format!("{compat}/{id}/pfx/drive_c/users/player/AppData/Local/FalloutNV/plugins.txt"),
+            "FalloutNV.esm\n",
+        );
+    }
+    let before = tree(&s.0);
+    let found = scan(&home);
+    assert_eq!(
+        found.games,
+        [Found {
+            store: "Steam",
+            folder: game
+        }]
+    );
+    assert_eq!(
+        found.saves,
+        [Saves {
+            from: "Steam (Proton)",
+            folder: saves
+        }]
+    );
+    let expected = [22380, 22490, 1000].map(|id| {
+        s.0.join(format!(
+            "{compat}/{id}/pfx/drive_c/users/player/AppData/Local"
+        ))
+    });
+    assert_eq!(found.appdata, expected);
+    let field = |p: &Path| escape(&path_bytes(p));
+    let rows = report(&home);
+    assert_eq!(
+        rows.lines().skip(1).collect::<Vec<_>>(),
+        [
+            format!("game\tSteam\t{}", field(&found.games[0].folder)),
+            format!("saves\tSteam (Proton)\t{}", field(&found.saves[0].folder)),
+            format!("appdata\t{}", field(&found.appdata[0])),
+            format!("appdata\t{}", field(&found.appdata[1])),
+            format!("appdata\t{}", field(&found.appdata[2])),
+        ]
+    );
+    assert_eq!(tree(&s.0), before);
+}
+
+#[test]
 fn enclosing_roots_are_named_in_order_before_the_home_refusal() {
     let s = Scratch::new("shaped-mac-home");
     let root = s.dir("steamapps/common/home");
