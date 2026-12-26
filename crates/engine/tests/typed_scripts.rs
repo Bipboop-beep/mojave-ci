@@ -5506,7 +5506,7 @@ fn scripts_quest_stage_item_setters() {
 }
 
 /// Four stages, numbers 10, 20, 30, 40, done bytes from `words`' bits.
-fn staged(e: &mut Engine, words: u32) -> Vec<u32> {
+fn staged(e: &mut Engine, quest: u32, words: u32) -> Vec<u32> {
     let mut stages = Vec::new();
     for i in 0..4 {
         let stage = e.mem.alloc(0x0c);
@@ -5514,7 +5514,30 @@ fn staged(e: &mut Engine, words: u32) -> Vec<u32> {
         e.mem.set_u8(stage + 1, ((words >> i) & 1) as u8);
         stages.push(stage);
     }
+    // 005d43c0 returns quest + 0x44, the first node itself.
+    let tail = nodes(e, &stages[1..]);
+    e.mem.set_u32(quest + 0x44, stages[0]);
+    e.mem.set_u32(quest + 0x48, tail);
     stages
+}
+
+#[test]
+fn quest_stage_queries_reach_later_stages_and_never_lower_the_current_stage() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS, &leaf::LEAVES], "scripts,leaves");
+        }
+        let quest = quest_world(&mut e, 0x7400_0048);
+        let items = staged(&mut e, quest, 0b0101);
+        assert_eq!(e.call(0x0060_d600, &[quest, 30]).u32() as u8, 1);
+        assert_eq!(e.call(0x0060_d600, &[quest, 40]).u32() as u8, 0);
+        e.call(0x0060_d670, &[quest]);
+        assert_eq!(e.mem.u8(quest + 0x60), 30);
+        assert!(e.call(0x0060_d510, &[quest, 20]).bool());
+        assert_eq!(e.mem.u8(items[1] + 1), 1);
+        assert_eq!(e.mem.u8(quest + 0x60), 30);
+    }
 }
 
 #[test]
@@ -5554,9 +5577,7 @@ fn scripts_quest_stage_queries() {
     .inputs(&[Input::Of(&[10, 20, 30, 40, 50]), Input::Word])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
-        let items = staged(e, case.word(1));
-        let list = condition_nodes(e, &items);
-        e.mem.set_u32(quest + 0x44, list);
+        staged(e, quest, case.word(1));
         vec![quest, case.word(0) & 0xff]
     })
     .run()
@@ -5570,9 +5591,7 @@ fn scripts_quest_stage_queries() {
     .inputs(&[Input::Of(&[0, 5, 25])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
-        let items = staged(e, 0b1010);
-        let list = condition_nodes(e, &items);
-        e.mem.set_u32(quest + 0x44, list);
+        staged(e, quest, 0b1010);
         e.mem.set_u8(quest + 0x60, case.word(0) as u8);
         vec![quest]
     })
@@ -5591,16 +5610,7 @@ fn scripts_quest_set_stage_done_marks_the_stage() {
     .inputs(&[Input::Of(&[10, 20, 99]), Input::Of(&[0, 2, 0x0a])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
-        let stages: Vec<u32> = [10u8, 20]
-            .iter()
-            .map(|&number| {
-                let stage = e.mem.alloc(0xc);
-                e.mem.set_u8(stage, number);
-                stage
-            })
-            .collect();
-        let list = condition_nodes(e, &stages);
-        e.mem.set_u32(quest + 0x44, list);
+        staged(e, quest, 0);
         e.mem.set_u8(quest + 0x3c, case.word(1) as u8);
         e.mem.set_u8(quest + 0x60, 5);
         // The stage's items: none, so the mark-done walk ends at once.
