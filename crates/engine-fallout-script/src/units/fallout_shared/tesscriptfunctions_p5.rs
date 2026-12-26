@@ -464,7 +464,7 @@ const EXTRA_LIST_CONSTRUCT: u32 = 0x0041_0360;
 /// Constructor of the two-word list head (`thiscall`, 8 bytes).
 const LIST_HEAD_CONSTRUCT: u32 = 0x0096_a2d0;
 /// `thiscall` on a list head (`item cell address`): prepends the item.
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// `TESFullName::GetFullName` (Xbox PDB), `cdecl` (`form`): the name text.
 const GET_FULL_NAME: u32 = 0x0048_2720;
 /// `PlayerCharacter::UpdatePlayer3d` (Xbox PDB), `thiscall`.
@@ -1426,11 +1426,11 @@ fn new_can_not_wear_list(e: &mut Engine, worn_flag: u32) -> u32 {
 
 /// Prepends `list` (through a stack cell holding it) to the list head the
 /// inventory entry's first member leads to (`POINTER_GET(entry)`).
-fn append_to_entry(e: &mut Engine, entry: u32, list: u32) {
+fn prepend_to_entry(e: &mut Engine, entry: u32, list: u32) {
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), list);
         let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-        e.call(LIST_APPEND, &args![head, cell]);
+        e.call(LIST_PREPEND, &args![head, cell]);
     });
 }
 
@@ -2292,7 +2292,7 @@ pub fn fn_005d0300(e: &mut Engine, a: ScriptArgs) -> bool {
             e.call(EXTRA_LIST_SET_CAN_NOT_WEAR, &args![existing, worn_flag]);
         } else {
             let list = new_can_not_wear_list(e, worn_flag);
-            append_to_entry(e, entry, list);
+            prepend_to_entry(e, entry, list);
         }
     } else {
         let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
@@ -2303,7 +2303,7 @@ pub fn fn_005d0300(e: &mut Engine, a: ScriptArgs) -> bool {
         };
         e.mem.set_u32(entry, head);
         let list = new_can_not_wear_list(e, worn_flag);
-        append_to_entry(e, entry, list);
+        prepend_to_entry(e, entry, list);
     }
     e.call(INVENTORY_ENTRY_DELETE, &args![entry, 1u32]);
     true
@@ -6185,7 +6185,7 @@ mod tests {
         e.register(OPERATOR_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(EXTRA_LIST_CONSTRUCT, |_, a| a[0].into_ret());
         e.register(LIST_HEAD_CONSTRUCT, |_, a| a[0].into_ret());
-        e.register(LIST_APPEND, |_, _| Ret::default());
+        e.register(LIST_PREPEND, |_, _| Ret::default());
         let reference = object(&mut e);
         let a = command(&mut e, reference);
         parse_gives(&mut e, true, &[0, 1, 0]);
@@ -6214,10 +6214,10 @@ mod tests {
         let marked = calls(&e, EXTRA_LIST_SET_CAN_NOT_WEAR);
         assert_eq!(marked.len(), 1);
         assert_eq!(marked[0][1], 1);
-        let appended = calls(&e, LIST_APPEND);
-        assert_eq!(appended.len(), 1);
-        assert_eq!(appended[0][0], e.mem.u32(empty_entry));
-        assert_eq!(e.mem.u32(appended[0][1]), marked[0][0]);
+        let prepended = calls(&e, LIST_PREPEND);
+        assert_eq!(prepended.len(), 1);
+        assert_eq!(prepended[0][0], e.mem.u32(empty_entry));
+        assert_eq!(e.mem.u32(prepended[0][1]), marked[0][0]);
         // An entry with no list at all: a list head is made first.
         let bare = e.mem.alloc(8);
         e.mem.set_u32(bare, 0);
@@ -6227,7 +6227,7 @@ mod tests {
         assert_eq!(calls(&e, OPERATOR_NEW), vec![vec![8], vec![0x20]]);
         let head = e.mem.u32(bare);
         assert_ne!(head, 0);
-        assert_eq!(calls(&e, LIST_APPEND)[0][0], head);
+        assert_eq!(calls(&e, LIST_PREPEND)[0][0], head);
         assert_eq!(calls(&e, INVENTORY_ENTRY_DELETE), vec![vec![bare, 1]]);
         // A failed allocation gives a null list that is marked all the same.
         e.register(OPERATOR_NEW, |_, _| Ret::default());
