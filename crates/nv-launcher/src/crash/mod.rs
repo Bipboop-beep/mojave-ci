@@ -947,6 +947,34 @@ fn sample_text(report: &Report) -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_preview_shows_only_the_last_twenty_lines_of_the_lexically_last_log() {
+        let dir = std::env::temp_dir().join(format!("mci-preview-order-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for file in ["game-9.log", "game-10.log", "game-99.log.bak"] {
+            std::fs::write(dir.join(file), "").unwrap();
+        }
+        assert_eq!(newest_log(&dir), Some(dir.join("game-9.log")));
+        std::fs::remove_dir_all(dir).unwrap();
+        let lines: Vec<_> = (1..=21).map(|i| format!("{i:02}")).collect();
+        let report = Report {
+            ending: Ending::Exit(3),
+            status: Some(3),
+            when: SystemTime::UNIX_EPOCH,
+            fingerprint: vec![],
+            build: vec![],
+            system: vec![],
+            profile: "game",
+            settings: vec![],
+            mods: vec![],
+            f12: None,
+            log: lines.clone(),
+        };
+        let text = sample_text(&report);
+        assert!(text.ends_with("The game's log: a report keeps its last 21 lines; the last 20 of your newest log, as a report holds them:\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n"));
+        assert_eq!(report.log, lines);
+    }
+
     /// The example is made from this PC and says it is an example; it writes nothing, shows the
     /// newest log's end scrubbed (and how much of it a report keeps), says so when there is no
     /// log yet, and shows mods, the machine table's card and an F12 report's note when there are
