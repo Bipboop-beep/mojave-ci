@@ -877,10 +877,6 @@ impl World {
     /// counted (the host's own thread never is).
     fn leave_guest(&self) -> bool {
         release_direct(self);
-        // No reference into a shared extension slot is live here: give them back.
-        if crate::extend::holds_shared() {
-            crate::extend::release_held();
-        }
         if !COUNTED.with(|c| c.replace(false)) {
             return false;
         }
@@ -896,9 +892,6 @@ impl World {
     /// operations, waits and sleeps. One load when no barrier is on.
     #[inline]
     fn safe_point(&self) {
-        if crate::extend::holds_shared() {
-            crate::extend::release_held();
-        }
         if self.stop.load(Ordering::Relaxed) && self.leave_guest() {
             self.enter_guest();
         }
@@ -1315,23 +1308,6 @@ impl Ctx {
             }
         }
         guard(&w.stopped).clone()
-    }
-}
-
-/// Runs `f`, a wait outside the platform layer (a shared extension slot another thread holds,
-/// `extend::hold`), as a thread that runs no game code meanwhile, so a barrier does not wait for
-/// it; with stepped threads (`real` none) it just runs `f`.
-pub(crate) fn blocking<R>(real: Option<&Ctx>, f: impl FnOnce() -> R) -> R {
-    match real {
-        Some(c) => {
-            let was = c.world.leave_guest();
-            let r = f();
-            if was {
-                c.world.enter_guest();
-            }
-            r
-        }
-        None => f(),
     }
 }
 
@@ -3577,7 +3553,7 @@ fn run_helper(
 /// The drawing helper's slot of [`crate::mem::HELPER_AREA`]: the one past the pool's.
 const DRAW_SLOT: u32 = MOST_HELPERS as u32;
 // The area's last slot, and no pool slot: the drawing helper's TLS block and stack are nobody
-// else's, and nothing past the area (the extenders' code begins there).
+// else's, and nothing past the area.
 const _: () = assert!(
     crate::mem::HELPER_AREA.start + (DRAW_SLOT + 1) * crate::mem::HELPER_SLOT
         == crate::mem::HELPER_AREA.end

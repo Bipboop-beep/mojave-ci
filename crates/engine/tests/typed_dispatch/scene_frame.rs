@@ -549,13 +549,9 @@ const BATCH11_BODIES: &[(u32, u32)] = &[
     (0x007d_6bb0, 0x11),
 ];
 
-/// None of batch 11's bodies holds an extender's wrap or site or is overridable (`all_wraps`,
-/// `all_sites`, `overridable.tsv`), and each is a member of the scene family.
+/// Direct calls and in-place answers must respect `overridable.tsv`.
 #[test]
-fn frame_bodies_are_not_wrapped() {
-    use engine_core::extend::{all_sites, all_wraps};
-    let wrapped: Vec<u32> = all_wraps().map(|w| w.addr).collect();
-    let sites: Vec<u32> = all_sites().map(|s| s.addr).collect();
+fn frame_bodies_are_not_overridable() {
     let overridable: Vec<u32> = include_str!("../../../engine-core/data/overridable.tsv")
         .lines()
         .filter(|l| !l.starts_with('#') && !l.is_empty())
@@ -567,8 +563,6 @@ fn frame_bodies_are_not_wrapped() {
         .collect();
     for &(body, size) in BATCH11_BODIES {
         let inside = |x: u32| (body..body + size).contains(&x);
-        assert!(!wrapped.iter().any(|&w| inside(w)), "{body:08x} is wrapped");
-        assert!(!sites.iter().any(|&s| inside(s)), "{body:08x} holds a site");
         assert!(
             !overridable.iter().any(|&o| inside(o)),
             "{body:08x} is overridable"

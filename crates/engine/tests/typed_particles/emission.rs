@@ -2723,14 +2723,9 @@ const MEMBER_BODIES: [(u32, u32); 854] = [
     (0x00ee8990, 0x3),
 ];
 
-/// None of those bodies, nor any function this family has, is one an extender wraps or patches
-/// (`all_wraps`, `all_sites`) or one a fix or plugin registers over (`overridable.tsv`): a direct
-/// call would skip what the game expects to run.
+/// Direct calls and in-place answers must respect `overridable.tsv`.
 #[test]
-fn particles_direct_bodies_are_not_wrapped() {
-    use engine_core::extend::{all_sites, all_wraps};
-    let wrapped: Vec<u32> = all_wraps().map(|w| w.addr).collect();
-    let sites: Vec<u32> = all_sites().map(|s| s.addr).collect();
+fn particles_direct_bodies_are_not_overridable() {
     let overridable: Vec<u32> = include_str!("../../../engine-core/data/overridable.tsv")
         .lines()
         .filter(|l| !l.starts_with('#') && !l.is_empty())
@@ -2744,8 +2739,6 @@ fn particles_direct_bodies_are_not_wrapped() {
     }
     for (body, size) in DIRECT_BODIES.into_iter().chain(MEMBER_BODIES) {
         let inside = |x: u32| (body..body + size).contains(&x);
-        assert!(!wrapped.iter().any(|&w| inside(w)), "{body:08x} is wrapped");
-        assert!(!sites.iter().any(|&s| inside(s)), "{body:08x} holds a site");
         assert!(
             !overridable.iter().any(|&o| inside(o)),
             "{body:08x} is overridable"

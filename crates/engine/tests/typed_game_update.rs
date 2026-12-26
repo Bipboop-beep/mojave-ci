@@ -4820,11 +4820,9 @@ fn game_update_readers() {
 
 /// The bodies this family's typed code answers in place or calls directly (its typed calls into
 /// this family and the others, the readers it does in place, `PlayerCharacter::Update` through the
-/// player's slot 0x2f8, `Controls::GetInstance`): none is wrapped by an extender (`extend.rs`'s
-/// wraps: a wrap has to run, so its body goes by address) or in `overridable.tsv` (a fix or a
-/// plugin may replace it).
+/// player's slot 0x2f8, `Controls::GetInstance`): none is in `overridable.tsv`.
 #[test]
-fn game_update_direct_bodies_are_not_wrapped() {
+fn game_update_direct_bodies_are_not_overridable() {
     let mut direct: Vec<u32> = (game_update::GAME_UPDATE.funcs)()
         .iter()
         .map(|(a, _)| *a)
@@ -4846,16 +4844,6 @@ fn game_update_direct_bodies_are_not_wrapped() {
     ] {
         direct.extend_from_slice(list);
     }
-    let wrapped: Vec<u32> = engine_core::extend::all_wraps().map(|w| w.addr).collect();
-    let held: Vec<u32> = direct
-        .iter()
-        .copied()
-        .filter(|a| wrapped.contains(a))
-        .collect();
-    assert!(
-        held.is_empty(),
-        "bodies answered in place or called directly that an extender wraps: {held:08x?}"
-    );
     let overridable: Vec<u32> = include_str!("../../engine-core/data/overridable.tsv")
         .lines()
         .filter(|l| !l.starts_with('#') && !l.is_empty())
@@ -4870,21 +4858,6 @@ fn game_update_direct_bodies_are_not_wrapped() {
         replaced.is_empty(),
         "bodies answered in place or called directly that a fix or plugin may replace: \
          {replaced:08x?}"
-    );
-    // No seam (`extend.rs`'s SITES) inside any of these bodies. The body holding a seam is the
-    // translated function that starts nearest below it.
-    let e = Engine::new_untyped_for_test();
-    let inside: Vec<(u32, u32)> = engine_core::extend::all_sites()
-        .filter_map(|site| {
-            let holder = (0..0x8000u32)
-                .map(|back| site.addr.wrapping_sub(back))
-                .find(|&start| e.is_translated(start))?;
-            direct.contains(&holder).then_some((site.addr, holder))
-        })
-        .collect();
-    assert!(
-        inside.is_empty(),
-        "seams inside bodies answered in place or called directly (seam, body): {inside:08x?}"
     );
 }
 
@@ -5646,8 +5619,8 @@ const SB_PTRS: u32 = SB + 0x780;
 const SB_HEAP: u32 = SB + 0x800;
 /// The vtable slots' stand-ins.
 const SB_FN: u32 = 0x00ff_a000;
-/// An extender's block routine in the extenders' code range: not one of the exe's handlers.
-const SB_ROUTINE: u32 = engine_core::extend::ROUTINE_BASE + 0x1100;
+/// A stand-in outside the game's own block handlers.
+const SB_ROUTINE: u32 = 0x7eff_1100;
 /// The exe's block table (`g_eventBlockCommandInfos`, `0118e2f0`): the handler word (+0x18) of
 /// each of its 38 records, read from the exe. Types 13 and 14 have none; 28 and 29
 /// (`OnActorEquip`, `OnActorUnequip`) share 4's and 5's. 34 handlers in all.

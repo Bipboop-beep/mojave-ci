@@ -931,12 +931,9 @@ const ANSWERED_IN_PLACE: [(u32, u32); 8] = [
     (0x00cb_9930, 0x00cb_999c),
 ];
 
-/// None of those bodies is one an extender wraps (`all_wraps`), holds an extender's patch site
-/// (`all_sites`), or is one a fix or plugin registers over (`overridable.tsv`).
+/// Direct calls and in-place answers must respect `overridable.tsv`.
 #[test]
-fn lights_slot_answers_are_not_wrapped() {
-    use engine_core::extend::{all_sites, all_wraps};
-    let wrapped: Vec<u32> = all_wraps().map(|w| w.addr).collect();
+fn lights_slot_answers_are_not_overridable() {
     let overridable: Vec<u32> = include_str!("../../../engine-core/data/overridable.tsv")
         .lines()
         .filter(|l| !l.starts_with('#') && !l.is_empty())
@@ -945,14 +942,8 @@ fn lights_slot_answers_are_not_wrapped() {
     for (start, last) in ANSWERED_IN_PLACE {
         let inside = |a: u32| (start..=last).contains(&a);
         assert!(
-            !wrapped.iter().any(|&a| inside(a)),
-            "{start:08x} is wrapped"
-        );
-        assert!(
             !overridable.iter().any(|&a| inside(a)),
             "{start:08x} is overridable"
         );
-        let site = all_sites().find(|s| inside(s.addr));
-        assert!(site.is_none(), "{start:08x} holds a site: {site:x?}");
     }
 }

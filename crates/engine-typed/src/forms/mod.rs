@@ -1726,20 +1726,3 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(run_00511b20::funcs());
     all
 }
-
-#[cfg(test)]
-mod tests {
-    /// No member of the family is an address an extender or a fix row wraps: a wrap there would
-    /// turn the family's direct calls off for the whole run.
-    #[test]
-    fn no_member_is_wrapped() {
-        let members: Vec<u32> = super::funcs().iter().map(|(addr, _)| *addr).collect();
-        for row in engine_core::extend::all_wraps() {
-            assert!(
-                !members.contains(&row.addr),
-                "{:08x} is wrapped: keep it out of the family",
-                row.addr
-            );
-        }
-    }
-}

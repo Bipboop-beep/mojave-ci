@@ -380,9 +380,7 @@ pub struct Engine {
     /// own context (the main thread's or another's), sharing memory and kernel objects with the
     /// others. `None` with stepped threads.
     pub real: Option<Box<crate::real_threads::Ctx>>,
-    /// The built-in extenders' state: extension slots, wrap chains and seam handlers
-    /// ([`crate::extend`]); empty unless an extender installs.
-    pub(crate) extend: crate::extend::ExtendState,
+    pub(crate) fix_slots: crate::extend::FixSlots,
     /// The drawing thread's copied state while a half of the world draw runs on this engine
     /// ([`crate::own_view`]; `engine_typed::draw::capture` puts it here and takes it back). `None` otherwise.
     pub own_view: Option<Box<crate::own_view::OwnView>>,
@@ -509,11 +507,6 @@ impl Engine {
         if !self.doubles.is_empty() {
             self.doubles.retain(|addr, _| !members.contains_key(addr));
         }
-        if !self.extend.chains.is_empty() {
-            self.extend
-                .chains
-                .retain(|addr, _| !members.contains_key(addr));
-        }
         for addr in members.keys() {
             self.uncache(*addr);
         }
@@ -631,7 +624,7 @@ impl Engine {
             placed_owner: None,
             typed: Default::default(),
             real: None,
-            extend: Default::default(),
+            fix_slots: Default::default(),
             own_view: None,
         };
         engine.sync_diag();
@@ -927,15 +920,8 @@ impl Engine {
     }
 
     /// Registers (or replaces) the function at `addr`. Tests use this for
-    /// doubles of callees that are not under test. A wrap chain at `addr`
-    /// ([`Engine::wrap`]) goes with what it wrapped.
+    /// doubles of callees that are not under test.
     pub fn register(&mut self, addr: u32, f: AbiFn) {
-        self.extend.chains.remove(&addr);
-        self.put(addr, f);
-    }
-
-    /// Puts `f` at `addr` and empties its slot of the call cache.
-    pub(crate) fn put(&mut self, addr: u32, f: AbiFn) {
         self.funcs.insert(addr, Callable::Abi(f));
         self.doubles.remove(&addr);
         self.uncache(addr);
@@ -1067,7 +1053,7 @@ impl Engine {
             placed_stack: None,
             placed_owner: None,
             typed: self.typed.for_thread(),
-            extend: self.extend.for_thread(),
+            fix_slots: self.fix_slots.clone(),
             own_view: None,
             real,
         };
@@ -1077,6 +1063,7 @@ impl Engine {
 
     /// What is registered at `addr`: a plain function, `Err` for a test double, `None` for
     /// nothing.
+    #[cfg(test)]
     pub(crate) fn callable_at(&self, addr: u32) -> Option<Result<AbiFn, ()>> {
         self.funcs.get(&addr).map(|c| match c {
             Callable::Abi(f) => Ok(*f),
@@ -1092,7 +1079,6 @@ impl Engine {
         addr: u32,
         f: impl FnMut(&mut Engine, &[u32]) -> Ret + 'static,
     ) {
-        self.extend.chains.remove(&addr);
         self.funcs.insert(addr, Callable::Double);
         self.doubles.insert(addr, Rc::new(RefCell::new(f)));
         self.uncache(addr);

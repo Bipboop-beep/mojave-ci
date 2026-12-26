@@ -1,6 +1,5 @@
-The engine crates (crates/engine-*) name places where xNVSE, the New Vegas Script Extender,
-patches the game, and keep room for it: rows of crates/engine-core/data/overridable.tsv, names and
-comments in crates/engine-core/src/extend.rs, and comments at the functions concerned. The places
+The engine crates name places where xNVSE, the New Vegas Script Extender, patches the game
+in crates/engine-core/data/overridable.tsv and comments at the functions concerned. The places
 were read from xNVSE 6.4.9, https://github.com/xNVSE/NVSE, commit 0ccd23a. None of xNVSE's code is
 included, in C++ or in Rust, and none of its state or its fixes.
 

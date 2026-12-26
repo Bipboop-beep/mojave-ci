@@ -5750,7 +5750,7 @@ fn the_engine_starts_with_calendar_and_cell_priority_registered() {
 /// functions and the parameter read, rows of `overridable.tsv`). Every call into them goes by
 /// address, so a function registered over one of them is reached; the registration sends the whole
 /// family by address for the rest of the run.
-const BUILT_AROUND_WRAPS: &[&str] = &["script_lines"];
+const BY_ADDRESS_FAMILIES: &[&str] = &["script_lines"];
 
 /// Members that something built in wraps or registers over, so their family goes by address while
 /// that runs, as the family's or the built-in's doc says. Each is known and left to its family's
@@ -5885,31 +5885,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("havok", 0x00c9_0670),
     ("havok", 0x00c9_0740),
 ];
-
-/// A wrap an extender registers over a member of a family (its WRAPS rows) clears the whole
-/// family's direct bit for the run, so every `typed_call!` of the family goes by address from then
-/// on. So no family on by default, in any crate, holds a wrapped address, except the families of
-/// `BUILT_AROUND_WRAPS` and the known ones above.
-#[test]
-fn no_family_past_its_gate_holds_a_wrapped_address() {
-    let wrapped: Vec<u32> = engine_core::extend::WRAPS.iter().map(|w| w.addr).collect();
-    let mut held = Vec::new();
-    for family in every_family() {
-        if !family.past_gate || BUILT_AROUND_WRAPS.contains(&family.name) {
-            continue;
-        }
-        for (addr, _) in (family.funcs)() {
-            if wrapped.contains(&addr) && !KNOWN_TO_GO_BY_ADDRESS.contains(&(family.name, addr)) {
-                held.push((family.name, addr));
-            }
-        }
-    }
-    assert!(
-        held.is_empty(),
-        "families on by default hold addresses an extender wraps (family, address): {held:x?}; \
-         a wrap turns the family's direct calls off for the run"
-    );
-}
 
 /// The code of `text` as the guards below read it: each line up to its `//`, with every string
 /// literal's contents blanked (a format string's braces and brackets would upset the bracket
@@ -6991,36 +6966,17 @@ fn scan_test_list(
 /// No body a family answers in place or calls directly instead of through a slot, and no callee a
 /// test leaves out of the calls (`ignore_calls`) or lists as done in place ([`bodies_answered_in_place`]:
 /// every crate's typed sources and every `typed_*.rs`, failing on what it can't read), is an
-/// address an extender wraps (`all_wraps()`), one `overridable.tsv` lists, or a function holding a
-/// patched site (`all_sites()`: the translated function starting nearest below it): the wrap, the
-/// override or the seam runs only through the call.
+/// address in `overridable.tsv`. An in-place answer would skip the replacement.
 #[test]
-fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
+fn no_slot_answer_or_in_place_callee_is_overridable() {
     // Compared, not answered: `process/bones.rs` sorts the interpolators by it for the off-by-default
     // `NV_PAR_BONES` and still calls it through the slot; kNVSE, which overrides it, is not built in.
     const COMPARED_ONLY: &[u32] = &[0x00a3_fdb0];
-    let e = Engine::new_untyped_for_test();
-    let mut why = std::collections::HashMap::new();
-    for w in engine_core::extend::all_wraps() {
-        why.insert(w.addr, "wrapped");
-    }
-    for line in include_str!("../../engine-core/data/overridable.tsv").lines() {
-        if let Some(addr) = line
-            .split('\t')
-            .next()
-            .and_then(|a| u32::from_str_radix(a, 16).ok())
-        {
-            why.entry(addr).or_insert("overridable");
-        }
-    }
-    for site in engine_core::extend::all_sites() {
-        let holder = (0..0x8000u32)
-            .map(|back| site.addr.wrapping_sub(back))
-            .find(|&start| e.is_translated(start));
-        if let Some(start) = holder {
-            why.entry(start).or_insert("holds a patched site");
-        }
-    }
+    let overridable: std::collections::HashSet<_> =
+        include_str!("../../engine-core/data/overridable.tsv")
+            .lines()
+            .filter_map(|line| u32::from_str_radix(line.split_once('\t')?.0, 16).ok())
+            .collect();
     let bodies = bodies_answered_in_place();
     let distinct: std::collections::HashSet<u32> = bodies.iter().map(|(a, _)| *a).collect();
     assert!(
@@ -7031,14 +6987,14 @@ fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
     let mut hits: Vec<_> = bodies
         .iter()
         .filter(|(addr, _)| !COMPARED_ONLY.contains(addr))
-        .filter_map(|(addr, file)| why.get(addr).map(|w| (*addr, *w, file.clone())))
+        .filter(|(addr, _)| overridable.contains(addr))
         .collect();
     hits.sort();
     hits.dedup();
     assert!(
         hits.is_empty(),
-        "bodies answered in place that an extender wraps, a fix overrides or a patch holds \
-         (address, why, where): {hits:x?}; call them through the slot or by address"
+        "overridable bodies answered in place \
+         (address, where): {hits:x?}; call them through the slot or by address"
     );
 }
 
@@ -7046,7 +7002,7 @@ fn no_slot_answer_or_in_place_callee_is_wrapped_or_patched() {
 /// addresses of `overridable.tsv`) clears the family's direct bit too, for the run, once it is
 /// registered. So no family on by default, in any crate, holds one, except the rows below, each
 /// overridden only by a plugin that is not built in (kNVSE, ITR) or by a script or frame function,
-/// so the family goes by address only while that one runs; the families of `BUILT_AROUND_WRAPS`;
+/// so the family goes by address only while that one runs; the families of `BY_ADDRESS_FAMILIES`;
 /// and the known ones above.
 #[test]
 fn no_family_past_its_gate_holds_an_overridable_address() {
@@ -7096,7 +7052,7 @@ fn no_family_past_its_gate_holds_an_overridable_address() {
     let mut allowed_seen = Vec::new();
     let mut held = Vec::new();
     for family in every_family() {
-        if !family.past_gate || BUILT_AROUND_WRAPS.contains(&family.name) {
+        if !family.past_gate || BY_ADDRESS_FAMILIES.contains(&family.name) {
             continue;
         }
         for (addr, _) in (family.funcs)() {
@@ -7131,255 +7087,6 @@ fn no_family_past_its_gate_holds_an_overridable_address() {
             "{row:x?} is in no family any more: drop it from the list"
         );
     }
-}
-
-/// The Rust files under `dir`, at every depth.
-fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for path in entries.flatten().map(|entry| entry.path()) {
-        if path.is_dir() {
-            rust_files(&path, out);
-        } else if path.extension().is_some_and(|x| x == "rs") {
-            out.push(path);
-        }
-    }
-}
-
-/// The text of a family's sources: `engine-typed`'s module of that name, or a crate's
-/// `<family>.rs` (the forms crate's families, the core's leaves).
-fn family_sources(name: &str) -> Vec<String> {
-    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let mut files = Vec::new();
-    for root in [
-        "engine-typed/src",
-        "engine-fallout-forms/src",
-        "engine-core/src/typed",
-    ] {
-        rust_files(&crates.join(root).join(name), &mut files);
-        let file = crates.join(root).join(format!("{name}.rs"));
-        if file.is_file() {
-            files.push(file);
-        }
-    }
-    files
-        .iter()
-        .map(|f| std::fs::read_to_string(f).unwrap_or_else(|why| panic!("{f:?}: {why}")))
-        .collect()
-}
-
-/// Text with no comments and no whitespace: each line's code up to its `//`.
-fn bare_code(s: &str) -> String {
-    s.lines()
-        .map(|line| line.find("//").map_or(line, |at| &line[..at]))
-        .flat_map(str::chars)
-        .filter(|c| !c.is_whitespace())
-        .collect()
-}
-
-/// A family's sources as [`body_calls_site`] reads them, scanned once for all its seams: the
-/// texts, their `u32` constants (name and value as [`bare_code`] reads them) and their functions
-/// (name and [`bare_code`] text).
-struct SiteScan {
-    sources: Vec<String>,
-    consts: Vec<(String, String)>,
-    helpers: Vec<(String, String)>,
-    /// Where each name's functions are in `helpers`.
-    by_name: std::collections::HashMap<String, Vec<usize>>,
-}
-
-impl SiteScan {
-    fn new(sources: Vec<String>) -> SiteScan {
-        let mut consts = Vec::new();
-        for line in sources.iter().flat_map(|text| text.lines()).map(bare_code) {
-            if let (Some(at), Some(eq)) = (line.find("const"), line.find(":u32=")) {
-                if at + 5 <= eq {
-                    consts.push((line[at + 5..eq].to_string(), line[eq + 5..].to_string()));
-                }
-            }
-        }
-        let mut helpers = Vec::new();
-        for text in &sources {
-            let lines: Vec<&str> = text.lines().collect();
-            for (i, line) in lines.iter().enumerate() {
-                let code = line.find("//").map_or(*line, |at| &line[..at]);
-                let Some(at) = code.find("fn ") else {
-                    continue;
-                };
-                let Some(open) = code[at..].find('(') else {
-                    continue;
-                };
-                let name = &code[at + 3..at + open];
-                if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                    continue;
-                }
-                let close = format!("{}}}", &line[..line.len() - line.trim_start().len()]);
-                let end = lines[i..]
-                    .iter()
-                    .position(|l| *l == close)
-                    .map_or(lines.len(), |n| i + n);
-                let helper = bare_code(&lines[i..end].join("\n"));
-                helpers.push((name.to_string(), helper));
-            }
-        }
-        let mut by_name = std::collections::HashMap::<String, Vec<usize>>::new();
-        for (index, (name, _)) in helpers.iter().enumerate() {
-            by_name.entry(name.clone()).or_default().push(index);
-        }
-        SiteScan {
-            sources,
-            consts,
-            helpers,
-            by_name,
-        }
-    }
-}
-
-/// Whether `body` (without its spaces) calls `helper` with `word` as one of its arguments.
-fn passes_word(body: &str, helper: &str, word: &str) -> bool {
-    body.split(&format!("{helper}(")).skip(1).any(|rest| {
-        let call = rest.split([';', '{', '}']).next().unwrap_or(rest);
-        call.split([',', '(', ')']).any(|argument| argument == word)
-    })
-}
-
-/// The names `body` (without its spaces) has before a `(`, also without the keywords the missing
-/// spaces join to them (`ifskips(`).
-fn called_names(body: &str) -> std::collections::HashSet<&str> {
-    const KEYWORDS: [&str; 7] = ["if", "while", "match", "return", "in", "else", "move"];
-    let mut names = std::collections::HashSet::new();
-    for (at, _) in body.match_indices('(') {
-        let before = &body[..at];
-        let name = before.trim_end_matches(|c: char| c.is_alphanumeric() || c == '_');
-        let mut pending = vec![&before[name.len()..]];
-        while let Some(name) = pending.pop() {
-            pending.extend(KEYWORDS.iter().filter_map(|word| name.strip_prefix(word)));
-            names.insert(name);
-        }
-    }
-    names
-}
-
-/// Whether the typed body of `start` (its text from its `Typed from` mark to the next mark) calls
-/// `e.site` at `seam`: with the address or a constant holding it, or through a function of the
-/// family's sources that calls `e.site`, or a function that does, and is given the address or
-/// holds it. Comments don't count: the text read is each line's code up to its `//`.
-fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
-    let mut names = vec![
-        format!("0x{:04x}_{:04x}", seam >> 16, seam & 0xffff),
-        format!("0x{seam:08x}"),
-    ];
-    for (name, value) in &scan.consts {
-        if names[..2].iter().any(|n| *value == format!("{n};")) {
-            names.push(name.clone());
-        }
-    }
-    let calls_site = |text: &str| {
-        names
-            .iter()
-            .any(|n| text.contains(&format!(".site({n},")) || text.contains(&format!(".site({n})")))
-    };
-    let mark = format!("Typed from {start:08x}");
-    let Some(body) = scan.sources.iter().find_map(|text| {
-        let rest = &text[text.find(&mark)? + mark.len()..];
-        Some(bare_code(
-            &rest[..rest.find("Typed from ").unwrap_or(rest.len())],
-        ))
-    }) else {
-        return false;
-    };
-    let mut pending = vec![body.as_str()];
-    let mut visited = std::collections::HashSet::new();
-    while let Some(body) = pending.pop() {
-        if calls_site(body) {
-            return true;
-        }
-        let called = called_names(body);
-        let indices = called.iter().filter_map(|name| scan.by_name.get(*name));
-        for &index in indices.flatten() {
-            let (name, helper) = &scan.helpers[index];
-            let hands_on = || {
-                called_names(helper)
-                    .iter()
-                    .filter_map(|name| scan.by_name.get(*name))
-                    .flatten()
-                    .any(|&index| scan.helpers[index].1.contains(".site("))
-            };
-            if names.iter().any(|n| passes_word(body, name, n))
-                && (helper.contains(".site(") || hands_on())
-            {
-                return true;
-            }
-            if visited.insert(index) {
-                pending.push(helper);
-            }
-        }
-    }
-    false
-}
-
-/// A seam (`extend.rs`'s SITES: an instruction inside a translated function where a built-in takes
-/// part through `e.site`) inside a member of a family on by default is skipped unless the typed
-/// body keeps its `e.site` call there. So no such member, in any crate's family, holds a seam,
-/// except the ones listed, whose typed bodies still call `e.site` at it (read in their sources: the
-/// address or its constant in an `e.site` call of the body, or of a function of the family the
-/// body calls). The function holding a seam is the translated function that starts nearest below
-/// it.
-#[test]
-fn no_member_of_a_family_on_by_default_holds_a_seam() {
-    // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, under the
-    // translation's condition.
-    const KEPT: &[(u32, &str)] = &[];
-    let e = Engine::new_untyped_for_test();
-    let mut members = std::collections::HashMap::new();
-    for family in engine_core::typed::all_families() {
-        if family.past_gate {
-            for (addr, _) in (family.funcs)() {
-                members.insert(addr, family.name);
-            }
-        }
-    }
-    let mut found = Vec::new();
-    for site in engine_core::extend::all_sites() {
-        // Back as far as a member holding a seam may reach.
-        let holder = (0..0x8000u32)
-            .map(|back| site.addr.wrapping_sub(back))
-            .find(|&start| e.is_translated(start));
-        if let Some(start) = holder.filter(|start| members.contains_key(start)) {
-            found.push((site.addr, members[&start], start));
-        }
-    }
-    let unkept: Vec<_> = found
-        .iter()
-        .filter(|(seam, family, _)| !KEPT.contains(&(*seam, *family)))
-        .collect();
-    assert!(
-        unkept.is_empty(),
-        "seams inside members of families on by default (seam, family, member): {unkept:x?}"
-    );
-    let mut scans: std::collections::HashMap<&str, SiteScan> = std::collections::HashMap::new();
-    let mut silent = Vec::new();
-    for &(seam, family) in KEPT {
-        let Some(&(_, _, start)) = found.iter().find(|f| (f.0, f.1) == (seam, family)) else {
-            panic!("{seam:08x} in `{family}` is no member's seam any more");
-        };
-        let scan = scans
-            .entry(family)
-            .or_insert_with(|| SiteScan::new(family_sources(family)));
-        assert!(
-            !scan.sources.is_empty(),
-            "no sources found for the family `{family}`"
-        );
-        if !body_calls_site(scan, start, seam) {
-            silent.push((family, start, seam));
-        }
-    }
-    assert!(
-        silent.is_empty(),
-        "natives holding a seam whose bodies no longer call `e.site` there (family, native, seam): \
-         {silent:08x?}"
-    );
 }
 
 // ---- The item list box (`ListBox<ItemChange *>`), the item lists' helpers, the small units ------

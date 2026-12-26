@@ -1319,27 +1319,19 @@ const TREE_BODIES: [(u32, u32); 57] = [
     (0x0068_15c0, 0xe),
 ];
 
-/// None of those bodies, nor any member of the scene family, is one an extender wraps or patches
-/// (`all_wraps`, `all_sites`) or one a fix or plugin registers over (`overridable.tsv`): a direct
-/// call or an answer in place would skip what the game expects to run.
+/// Direct calls and in-place answers must respect `overridable.tsv`.
 #[test]
-fn trees_direct_bodies_are_not_wrapped() {
-    use engine_core::extend::{all_sites, all_wraps};
-    let wrapped: Vec<u32> = all_wraps().map(|w| w.addr).collect();
-    let sites: Vec<u32> = all_sites().map(|s| s.addr).collect();
+fn trees_direct_bodies_are_not_overridable() {
     let overridable: Vec<u32> = include_str!("../../../engine-core/data/overridable.tsv")
         .lines()
         .filter(|l| !l.starts_with('#') && !l.is_empty())
         .filter_map(|l| u32::from_str_radix(l.split('\t').next().unwrap_or_default(), 16).ok())
         .collect();
     for (a, _) in (engine_typed::scene::SCENE.funcs)() {
-        assert!(!wrapped.contains(&a), "{a:08x} is wrapped");
         assert!(!overridable.contains(&a), "{a:08x} is overridable");
     }
     for (body, size) in TREE_BODIES {
         let inside = |x: u32| (body..body + size).contains(&x);
-        assert!(!wrapped.iter().any(|&w| inside(w)), "{body:08x} is wrapped");
-        assert!(!sites.iter().any(|&s| inside(s)), "{body:08x} holds a site");
         assert!(
             !overridable.iter().any(|&o| inside(o)),
             "{body:08x} is overridable"

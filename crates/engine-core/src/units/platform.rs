@@ -4756,11 +4756,10 @@ mod tests {
         // next 16 MiB step).
         assert_eq!(reserve(&mut e, 0x0100_0000), 0);
         assert_eq!(reserve(&mut e, 0x2000_0000), 0);
-        // The platform's addresses between the heap's ranges (the extenders' code addresses and
-        // the built-ins' data among them), and the upper range.
+        // The entire platform area remains reserved, including the space after helper stacks.
         assert_eq!(reserve(&mut e, 0x7e00_0000), 0);
-        assert_eq!(reserve(&mut e, crate::mem::EXTENDER_CODE.start), 0);
-        assert_eq!(reserve(&mut e, crate::mem::BUILTIN_DATA.start), 0);
+        assert_eq!(reserve(&mut e, crate::mem::HELPER_AREA.end), 0);
+        assert_eq!(reserve(&mut e, 0x7f00_0000), 0);
         assert_eq!(reserve(&mut e, 0x8000_0000), 0);
         assert_eq!(reserve(&mut e, 0xeff0_0000), 0);
         // The moved area below the heap (stage 2's slab handles and stubs).
