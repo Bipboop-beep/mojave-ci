@@ -306,7 +306,8 @@ on stack contents. The calendar example's low-word check does not apply.
   sNaN. Fix: carry the raw `f32` bits in `Ret`. (`f64` results are not
   affected.)
 - **Pointer reads and writes must be at tracked offsets in argument buffers.**
-  Dereferenced pointer fields need nested buffers. Functions that touch globals need state.
+  Dereferenced pointer fields need nested buffers. Functions that touch
+  globals need state.
 - **Runtime-initialised globals are zero.** Neither nv-call nor the engine runs
   the CRT's static initialisers, so a function reading a table the game fills at
   start-up (the 512-entry sine tables) returns 0 on both sides; such matches are
