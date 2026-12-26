@@ -700,12 +700,17 @@ pub fn extra_words(e: &crate::Engine, callee: u32, given: usize, taken: usize) {
     static SINK: std::sync::OnceLock<Sink> = std::sync::OnceLock::new();
     let sink = SINK.get_or_init(|| {
         let path = std::env::var_os("NV_WORD_CHECK")?;
-        let file = std::fs::OpenOptions::new()
+        let file = match std::fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(&path)
-            .inspect_err(|e| eprintln!("NV_WORD_CHECK: could not open {path:?}: {e}"))
-            .ok()?;
+        {
+            Ok(file) => file,
+            Err(e) => {
+                eprintln!("NV_WORD_CHECK: could not open {path:?}: {e}");
+                return None;
+            }
+        };
         Some(std::sync::Mutex::new((file, Seen::new())))
     });
     let Some(sink) = sink else { return };
