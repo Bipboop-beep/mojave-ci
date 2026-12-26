@@ -8666,6 +8666,7 @@ mod tests {
             zeros.len(),
             failed.len()
         );
+        assert!(total > 0, "no captures");
         assert!(failed.is_empty(), "{} captures differ", failed.len());
     }
 

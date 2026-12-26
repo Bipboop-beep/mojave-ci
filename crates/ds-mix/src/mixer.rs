@@ -1676,6 +1676,7 @@ mod tests {
             checked += 1;
         }
         eprintln!("{checked} captures match");
+        assert!(checked > 0, "no captures");
     }
 
     /// Every `DSMIX_SETPOS` capture (`scripts/dsmix-measure` with `DSMIX_HOOK`, the folder in
