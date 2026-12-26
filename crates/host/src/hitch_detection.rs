@@ -195,7 +195,7 @@ pub struct Shown {
 }
 
 /// The hitch test of a run's frames, play and menus apart: the pure part of
-/// [`HitchLog::record`].
+/// `hitch_log::HitchLog::record`.
 #[derive(Clone, Default)]
 pub struct Judge {
     play: Detector,
