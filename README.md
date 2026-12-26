@@ -152,14 +152,13 @@ results bit for bit. With the code translated from the original by
 machine alone, 108 inputs of 4 functions differ. With the hand-written
 parts that are on by default, 565 inputs of 49 functions differ, 459
 of them only with those parts on. At the lower floating-point precision
-the game itself runs at, 112
-inputs of 5 functions and 488 inputs of 41 functions differ. Of the
-488, 378 differ only with those parts on. About 900 inputs give no
-comparison because the original calls Windows or doesn't finish in
-time, both fail, or MCI stops at memory outside the game's program that
-the original may have read. For 1,508 of the functions, the
-original gave the same result for every input or only failed, so they
-show little. We list the differences in
+the game itself runs at, 112 inputs of 5 functions and 488 inputs of 41
+functions differ. Of the 488, 378 differ only with those parts on. About
+900 inputs give no comparison because the original calls Windows or
+doesn't finish in time, both fail, or MCI stops at memory outside the
+game's program that the original may have read. For 1,508 of the
+functions, the original gave the same result for every input or only
+failed, so they show little. We list the differences in
 [pure-default.tsv](research/original-check/pure-default.tsv), and a
 change to the engine
 [mustn't add to them](CONTRIBUTING.md#changes-to-the-games-behavior).
