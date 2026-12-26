@@ -148,12 +148,12 @@ the run is committed.
 47,770 functions on their own. These functions only compute a result
 from their inputs. Each runs in the original program and in MCI with the
 same 241,792 inputs, and we compare the results bit for bit. With the
-code translated from the original by machine alone, 108 inputs of 4
+code translated from the original by machine alone, 33 inputs of 2
 functions differ. With the hand-written parts that are on by default,
-564 inputs of 49 functions differ, 458 of them only with those parts
-on. At the lower floating-point precision the game itself runs at, 112
-inputs of 5 functions and 487 inputs of 41 functions differ. Of the
-487, 377 differ only with those parts on. About 900 inputs give no
+489 inputs of 47 functions differ, 458 of them only with those parts
+on. At the lower floating-point precision the game itself runs at, 37
+inputs of 3 functions and 412 inputs of 39 functions differ. Of the
+412, 377 differ only with those parts on. About 900 inputs give no
 comparison because the original calls Windows or doesn't finish in
 time, both fail, or MCI stops at memory outside the game's program that
 the original may have read. For 1,508 of the functions, the
