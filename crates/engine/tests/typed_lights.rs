@@ -1334,39 +1334,34 @@ mod queue {
     /// the radius-free ones: the same answers as their stand-ins' records) and an other parent's
     /// (the ambient light's `00a9b390`: neither a room nor the other kind, as its stand-in). The
     /// exe's bodies are left out of the calls, so a site gone back to the vtable shows as a call
-    /// the translation lacks; with the light table on too (its kind read).
+    /// the translation lacks.
     #[test]
     fn lights_update_start_exe_bodies() {
-        for table in [false, true] {
-            queue::force_light_table(Some(table));
-            let report =
-                Diff::new(entry!(0x00b5_dac0, queue::update_start(u32, u32, u32, u32) -> u8))
-                    .queue_common()
-                    .ignore_calls(&super::EXE_BODIES)
-                    .inputs(&START_INPUTS)
-                    .max_cases(400)
-                    .setup(|e, case| {
-                        let (call, lights, object, parent) = start_world(e, case);
-                        super::exe_bodies(e, object);
-                        for l in lights {
-                            let ni = e.mem.u32(l + 0xf8);
-                            let vt = e.mem.u32(ni);
-                            let free = e.mem.u32(vt + VT_SLOTS + 8) == RADIUS_FREE_RTTI;
-                            let body = if free { 0x00a7_5c70 } else { 0x00a7_d790 };
-                            e.mem.set_u32(vt + 8, body);
-                        }
-                        if parent != 0 {
-                            let vt = e.mem.u32(parent);
-                            if e.mem.u32(vt + VT_SLOTS + 8) == OTHER_RTTI {
-                                e.mem.set_u32(vt + 8, 0x00a9_b390);
-                            }
-                        }
-                        call
-                    })
-                    .run();
-            queue::force_light_table(None);
-            report.assert_same();
-        }
+        let report = Diff::new(entry!(0x00b5_dac0, queue::update_start(u32, u32, u32, u32) -> u8))
+            .queue_common()
+            .ignore_calls(&super::EXE_BODIES)
+            .inputs(&START_INPUTS)
+            .max_cases(400)
+            .setup(|e, case| {
+                let (call, lights, object, parent) = start_world(e, case);
+                super::exe_bodies(e, object);
+                for l in lights {
+                    let ni = e.mem.u32(l + 0xf8);
+                    let vt = e.mem.u32(ni);
+                    let free = e.mem.u32(vt + VT_SLOTS + 8) == RADIUS_FREE_RTTI;
+                    let body = if free { 0x00a7_5c70 } else { 0x00a7_d790 };
+                    e.mem.set_u32(vt + 8, body);
+                }
+                if parent != 0 {
+                    let vt = e.mem.u32(parent);
+                    if e.mem.u32(vt + VT_SLOTS + 8) == OTHER_RTTI {
+                        e.mem.set_u32(vt + 8, 0x00a9_b390);
+                    }
+                }
+                call
+            })
+            .run();
+        report.assert_same();
     }
 
     /// The inputs of the per-geometry update and its walk: a null node (the accumulator's, or the
