@@ -6,15 +6,13 @@
 //! `CExpression::Eval`), so its `GameMode` block (and any
 //! other block whose BEGIN handler accepts the frame) executes.
 //!
-//! The forms are generated, not loaded: the `Script` (type 0x11) comes
-//! from the game's `CreateFormOfType` (`00465110`), with no owner quest
-//! (the `TESQuest` constructor is not translated yet), and so does each
-//! referenced form, with the type the exe's form-type table gives its record's signature; the player (0x14) is
-//! built as `InitTES` builds it (`00938180`). Only the script's own record
-//! data is copied in (SCHR, SCDA, SCRO/SCRV, SLSD/SCVR); referenced forms
-//! keep their constructors' defaults with their form id written, and their
-//! records are not loaded. This is a probe of the interpreter's coverage,
-//! not of game behaviour.
+//! Each run creates a script without an owner quest and reads its header,
+//! bytecode, references and variables from the plugin. The probe constructs
+//! referenced forms by type and registers their IDs. For directly referenced
+//! placed objects it reads the base form ID and for quests the objective
+//! indices. Both use script links and variable declarations from the plugin.
+//! No other quest scripts run during setup.
+//! This measures interpreter coverage with generated forms and fresh locals.
 //!
 //! Needs the player's installation (nothing from it is stored or
 //! committed; the report goes to the terminal):
@@ -26,6 +24,9 @@
 //!
 //! `NV_SCRIPT=<editor id>` runs one script; with `NV_SCRIPT_TRACE=<n>` it
 //! also prints the last n calls of the run.
+
+#[path = "support/exe_startup.rs"]
+mod exe_startup;
 
 use engine::Engine;
 use esm::{FormId, FourCC, Plugin, Record};
@@ -46,9 +47,11 @@ const PLAYER: u32 = 0x011d_ea3c;
 
 /// How one script's run ended.
 enum Outcome {
-    /// Ran to the end without an error report.
+    /// No line reached EvaluateLine (e.g. Script::Run skips data sizes <= 4).
+    NoLines,
+    /// Evaluated at least one line without a failure or diagnostic.
     Completed,
-    /// The interpreter reported an error (log format address).
+    /// The interpreter logged a message (log format address).
     Logged(u32),
     /// Stopped in an untranslated function.
     Open(u32),
@@ -126,6 +129,25 @@ struct Fixture<'a> {
     gaps: &'a RefCell<BTreeMap<String, usize>>,
 }
 
+/// The player constructor initializes a Havok controller, removes the actor from
+/// water and sets camera FOV. Give it a scene graph and a minimal TES with
+/// that root and the game's water system. No cells or NIFs are loaded.
+fn start_player_scene(e: &mut Engine) {
+    // As in havok_bodies, skip NIF loader registration without a stream map.
+    if e.mem.u32(0x011f_4784) == 0 {
+        e.register(0x00a6_4900, |_, _| engine::Ret::default());
+    }
+    e.call(0x00c6_8230, &[]);
+    // InitTES allocates 0xc4 bytes. Only the root and water fields are populated here.
+    let tes = e.mem.alloc(0xc4);
+    let node = e.call(0x00aa_13e0, &[0xc0]).u32();
+    let root = e.call(0x0087_8610, &[node, 0x0108_2c9c, 0, 0]).u32();
+    e.call(0x0066_b0d0, &[0x011d_eb7c, root]);
+    e.call(0x0066_b0d0, &[tes + 0xc, root]);
+    e.mem.set_u32(0x011d_ea10, tes);
+    e.call(0x0045_0c50, &[tes]);
+}
+
 impl Fixture<'_> {
     /// The generated form for a referenced form id (0 when its record is
     /// not in the plugin or the exe has no type for its signature).
@@ -133,10 +155,16 @@ impl Fixture<'_> {
         if let Some(form) = self.forms.get(&id) {
             return *form;
         }
+        // During loading, constructors must not record changes in the save game.
+        // 004623f0 returns the previous recording state and ignores its receiver.
+        let recording = e.call(0x0046_23f0, &[0, 0]).u32();
         let form = if id == 0x14 {
             let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                start_player_scene(e);
                 let block = e.call(0x0040_1000, &[0xe50]).u32();
-                e.call(0x0093_8180, &[block]).u32()
+                let player = e.call(0x0093_8180, &[block]).u32();
+                assert_ne!(player, 0, "player constructor returned null");
+                player
             }));
             match made {
                 Ok(player) => {
@@ -158,9 +186,30 @@ impl Fixture<'_> {
             match self.types.get(&signature).copied() {
                 Some(kind) => {
                     let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        e.call(CREATE_FORM_OF_TYPE, &[kind]).u32()
+                        // TESDataHandler loads placed references and dialogue topics
+                        // through separate constructors outside CreateFormOfType.
+                        match &signature {
+                            b"REFR" | b"ACHR" | b"ACRE" => e.call(0x0056_4480, &[kind, 1]).u32(),
+                            b"DIAL" => {
+                                let block = e.call(0x0040_1000, &[0x48]).u32();
+                                if block == 0 {
+                                    0
+                                } else {
+                                    e.call(0x0061_8580, &[block, 0]).u32()
+                                }
+                            }
+                            _ => e.call(CREATE_FORM_OF_TYPE, &[kind]).u32(),
+                        }
                     }));
                     match made {
+                        Ok(0) => {
+                            let key = format!(
+                                "{}: factory returned null",
+                                String::from_utf8_lossy(&signature)
+                            );
+                            *self.gaps.borrow_mut().entry(key).or_default() += 1;
+                            0
+                        }
                         Ok(form) => form,
                         Err(payload) => {
                             let text = panic_text(payload.as_ref());
@@ -181,12 +230,49 @@ impl Fixture<'_> {
                 }
             }
         };
+        e.call(0x0046_23f0, &[0, recording]);
         if form != 0 {
-            // TESForm::iFormID (Xbox PDB) +0xC.
-            e.mem.set_u32(form + 0xc, id);
+            // SetFormID also registers the form for lookup by script commands.
+            e.call(0x0048_5c10, &[form, id, 0]);
+            assert_eq!(e.call(0x0048_39c0, &[id]).u32(), form, "form lookup");
         }
         self.forms.insert(id, form);
+        if form != 0 && id != 0x14 {
+            if e.mem.u8(form + 4) == 0x47 {
+                load_quest_fields(e, self, id, form);
+            } else {
+                self.attach_base(e, id, form);
+            }
+        }
         form
+    }
+
+    // GetLocked checks the base type even when there is no lock.
+    fn attach_base(&mut self, e: &mut Engine, id: u32, form: u32) {
+        let Some(entry) = self.plugin.get(FormId(id)) else {
+            return;
+        };
+        if !matches!(&entry.header.kind.0, b"REFR" | b"ACHR" | b"ACRE") {
+            return;
+        }
+        let reference = self.plugin.record(entry).expect("placed reference");
+        let Some(name) = subrecord(&reference, b"NAME") else {
+            return;
+        };
+        let base_id = u32::from_le_bytes(name.try_into().expect("NAME form ID"));
+        let base = self.form(e, base_id);
+        if base != 0 {
+            e.call(0x0057_5690, &[form, base]);
+            let entry = self.plugin.get(FormId(base_id)).expect("base form");
+            let record = self.plugin.record(entry).expect("base record");
+            if let Some((script, locals)) = linked_script(e, self, &record) {
+                // TESObjectREFR::GetScriptVariables reads the reference's ExtraScript.
+                let list = form + 0x44;
+                e.call(0x0041_9ed0, &[list, script]);
+                e.call(0x0041_9f80, &[list, locals]);
+                assert_eq!(e.call(0x0056_73e0, &[form]).u32(), locals);
+            }
+        }
     }
 }
 
@@ -194,56 +280,12 @@ fn subrecord<'r>(record: &'r Record, kind: &[u8; 4]) -> Option<&'r [u8]> {
     record.get(FourCC(*kind)).map(|s| s.data.as_slice())
 }
 
-/// Builds the script, its locals and the referenced forms, then runs the
-/// script once.
-fn run_one(
-    exe: &Path,
-    plugin: &Plugin,
-    record: &Record,
-    gaps: &RefCell<BTreeMap<String, usize>>,
-    lines: &Rc<Cell<u32>>,
-    last_command: &Rc<Cell<i32>>,
-    logged: &Rc<RefCell<Vec<u32>>>,
-) -> Outcome {
-    let mut e = Engine::with_exe(exe).expect("checked installation");
-    start_allocator(&mut e);
-    let types = form_types(&e);
-    let mut fixture = Fixture {
-        plugin,
-        types,
-        forms: HashMap::new(),
-        gaps,
-    };
-    let (Some(header), Some(code)) = (subrecord(record, b"SCHR"), subrecord(record, b"SCDA"))
-    else {
-        return Outcome::Other("record without SCHR/SCDA".into());
-    };
-    let script = e.call(CREATE_FORM_OF_TYPE, &[0x11]).u32();
-    e.mem.set_u32(script + 0xc, record.header.form_id.0);
-    // Script (Xbox PDB): m_header +0x18, m_data +0x30, pOwnerQuest +0x40,
-    // listRefObjects +0x44, listVariables +0x4c.
-    e.mem
-        .write(script + 0x18, &header[..header.len().min(0x14)]);
-    let data = e.mem.alloc(code.len() as u32);
-    e.mem.write(data, code);
-    e.mem.set_u32(script + 0x30, data);
-    let mut objects = Vec::new();
+/// Populate Script::listVariables from the plugin before creating locals.
+fn load_variables(e: &mut Engine, script: u32, record: &Record) {
     let mut variables = Vec::new();
     let mut pending_local: Option<u32> = None;
     for sub in &record.subrecords {
         match &sub.kind.0 {
-            b"SCRO" | b"SCRV" => {
-                let word = u32::from_le_bytes(sub.data[..4].try_into().unwrap());
-                // SCRIPT_REFERENCED_OBJECT (Xbox PDB): form +8, variable +0xc.
-                let object = e.mem.alloc(0x10);
-                if &sub.kind.0 == b"SCRO" {
-                    let form = fixture.form(&mut e, word);
-                    e.mem.set_u32(object + 8, form);
-                } else {
-                    e.mem.set_u32(object + 0xc, word);
-                }
-                objects.push(object);
-            }
             b"SLSD" => {
                 // ScriptVariable: SCRIPT_LOCAL (0x18) then the name string.
                 let variable = e.mem.alloc(0x20);
@@ -268,11 +310,152 @@ fn run_one(
             _ => {}
         }
     }
+    fill_list(e, script + 0x4c, &variables);
+}
+
+/// A condition can read another quest's locals (0059e300) even though
+/// the probe only executes the current script. Build objective indices and
+/// locals once per referenced quest without following further references.
+fn load_quest_fields(e: &mut Engine, fixture: &mut Fixture<'_>, id: u32, quest: u32) {
+    let plugin = fixture.plugin;
+    let Some(entry) = plugin.get(FormId(id)) else {
+        return;
+    };
+    let record = plugin.record(entry).expect("QUST");
+    // SetObjectiveDisplayed looks up QOBJ by index on the owning quest.
+    let mut objectives = Vec::new();
+    for sub in &record.subrecords {
+        if &sub.kind.0 == b"QOBJ" {
+            let index = u32::from_le_bytes(sub.data[..4].try_into().unwrap());
+            let block = e.call(0x0040_1000, &[0x24]).u32();
+            let objective = e.call(0x005e_c090, &[block]).u32();
+            e.mem.set_u32(objective + 4, index);
+            e.mem.set_u32(objective + 0x10, quest);
+            objectives.push(objective);
+        }
+    }
+    fill_list(e, quest + 0x4c, &objectives);
+    if let Some((script, locals)) = linked_script(e, fixture, &record) {
+        e.mem.set_u32(quest + 0x1c, script);
+        e.mem.set_u32(quest + 0x5c, locals);
+    }
+}
+
+/// References can share a script but each needs its own variable values.
+fn linked_script(e: &mut Engine, fixture: &mut Fixture<'_>, owner: &Record) -> Option<(u32, u32)> {
+    let link = subrecord(owner, b"SCRI")?;
+    let script_id = u32::from_le_bytes(link.try_into().expect("SCRI form ID"));
+    let plugin = fixture.plugin;
+    let entry = plugin.get(FormId(script_id))?;
+    if entry.header.kind.0 != *b"SCPT" {
+        return None;
+    }
+    let record = plugin.record(entry).expect("SCPT");
+    let script = fixture.form(e, script_id);
+    if script == 0 {
+        return None;
+    }
+    if e.mem.u32(script + 0x4c) == 0 {
+        load_variables(e, script, &record);
+    }
+    let locals = e.call(0x005a_bf60, &[script]).u32();
+    Some((script, locals))
+}
+
+/// Builds the script, its locals and the referenced forms, then runs the
+/// script once.
+fn run_one(
+    exe: &Path,
+    plugin: &Plugin,
+    record: &Record,
+    gaps: &RefCell<BTreeMap<String, usize>>,
+    lines: &Rc<Cell<u32>>,
+    last_command: &Rc<Cell<i32>>,
+    logged: &Rc<RefCell<Vec<u32>>>,
+) -> Outcome {
+    let mut e = Engine::with_exe(exe).expect("checked installation");
+    exe_startup::start(&mut e, start_allocator);
+    // Construct the audio singleton queried by script commands. This probe
+    // leaves playback disabled and starts no audio thread.
+    e.call(0x00ae_a020, &[]);
+    // PlayMovie pauses the I/O manager before calling the movie player.
+    let block = e.call(0x0040_1000, &[0xa0]).u32();
+    let io = e.call(0x00c3_da50, &[block]).u32();
+    e.mem.set_u32(0x0120_2d98, io);
+    let block = e.call(0x0040_1000, &[0x54]).u32();
+    let movie = e.call(0x0086_70e0, &[block]).u32();
+    e.mem.set_u32(0x0126_fac4, movie);
+    // FaceGen interns texture names while constructing NPCs.
+    e.call(0x00a5_b630, &[]);
+    // TES creates the data handler before loading forms.
+    let block = e.call(0x0040_1000, &[0x63c]).u32();
+    let handler = e.call(0x0045_d270, &[block]).u32();
+    e.mem.set_u32(0x011c_3f2c, handler);
+    // BGSSaveLoadGame::Create supplies the change map used by script commands.
+    e.call(0x0084_7480, &[]);
+    // Script commands queue autosaves on a separate manager. Construct it as
+    // in 0084fc70, without running the frame update that processes requests.
+    let block = e.call(0x0040_1000, &[0x38]).u32();
+    let manager = e.call(0x0084_fda0, &[block]).u32();
+    e.mem.set_u32(0x011d_e134, manager);
+    // bLoadingFiles keeps TESForm from assigning dynamic IDs to records with plugin IDs.
+    e.mem.set_u8(handler + 0x620, 1);
+    // ActorValue::RegisterActorValues installs the metadata used by stat queries.
+    e.call(0x0066_f260, &[]);
+    let types = form_types(&e);
+    let mut fixture = Fixture {
+        plugin,
+        types,
+        forms: HashMap::new(),
+        gaps,
+    };
+    let (Some(header), Some(code)) = (subrecord(record, b"SCHR"), subrecord(record, b"SCDA"))
+    else {
+        return Outcome::Other("record without SCHR/SCDA".into());
+    };
+    // Commands can query the global player without an explicit SCRO reference.
+    let player = fixture.form(&mut e, 0x14);
+    let base = fixture.form(&mut e, 7);
+    let script = e.call(CREATE_FORM_OF_TYPE, &[0x11]).u32();
+    e.call(0x0048_5c10, &[script, record.header.form_id.0, 0]);
+    fixture.forms.insert(record.header.form_id.0, script);
+    // Script (Xbox PDB): m_header +0x18, m_data +0x30, pOwnerQuest +0x40,
+    // listRefObjects +0x44, listVariables +0x4c.
+    e.mem
+        .write(script + 0x18, &header[..header.len().min(0x14)]);
+    let data = e.mem.alloc(code.len() as u32);
+    e.mem.write(data, code);
+    e.mem.set_u32(script + 0x30, data);
+    load_variables(&mut e, script, record);
+    let mut objects = Vec::new();
+    for sub in &record.subrecords {
+        if matches!(&sub.kind.0, b"SCRO" | b"SCRV") {
+            let word = u32::from_le_bytes(sub.data[..4].try_into().unwrap());
+            // SCRIPT_REFERENCED_OBJECT (Xbox PDB): form +8, variable +0xc.
+            let object = e.mem.alloc(0x10);
+            if &sub.kind.0 == b"SCRO" {
+                let form = fixture.form(&mut e, word);
+                e.mem.set_u32(object + 8, form);
+            } else {
+                e.mem.set_u32(object + 0xc, word);
+            }
+            objects.push(object);
+        }
+    }
     fill_list(&mut e, script + 0x44, &objects);
-    fill_list(&mut e, script + 0x4c, &variables);
+    e.mem.set_u8(handler + 0x620, 0);
+    // InitTES attaches the base NPC (form 7) after form loading. The probe
+    // uses the constructor defaults, without the player's saved stats.
+    if player != 0 && base != 0 {
+        e.call(0x0057_5690, &[player, base]);
+    }
     // The quest's locals, as the quest keeps them (TESQuest +0x5c).
     let locals = e.call(0x005a_bf60, &[script]).u32();
 
+    // Script::Run returns the references-changed flag, not a success flag.
+    // Count BEGIN here too so an inactive block differs from no evaluation.
+    let evaluated = Rc::new(Cell::new(None));
+    let last_result = evaluated.clone();
     let (lines, last_command, logged) = (lines.clone(), last_command.clone(), logged.clone());
     e.register_double(EVALUATE_LINE, move |e, a| {
         if a[2] != 0x10 {
@@ -292,6 +475,7 @@ fn run_one(
             a[8] as u8 != 0,
             a[9] as u8 != 0,
         );
+        last_result.set(Some(ok));
         engine::Ret {
             eax: u32::from(ok),
             ..engine::Ret::default()
@@ -311,7 +495,10 @@ fn run_one(
     if trace {
         e.call_log = Some(Vec::new());
     }
-    e.call(SCRIPT_RUN, &[script, 0, locals, 0, 0]);
+    // Print the last calls even when the interpreter stops, then let the outer probe classify it.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        e.call(SCRIPT_RUN, &[script, 0, locals, 0, 0])
+    }));
     if trace {
         for (address, words) in e
             .call_log
@@ -325,10 +512,17 @@ fn run_one(
             eprintln!("  {address:08x} {words:08x?}");
         }
     }
+    if let Err(payload) = result {
+        std::panic::resume_unwind(payload);
+    }
     if e.mem.u32(script + 0x20) != size {
         return Outcome::Logged(0);
     }
-    Outcome::Completed
+    match evaluated.get() {
+        None => Outcome::NoLines,
+        Some(true) => Outcome::Completed,
+        Some(false) => Outcome::Other("EvaluateLine returned false".into()),
+    }
 }
 
 #[test]
@@ -374,15 +568,15 @@ fn quest_scripts_run_through_the_game_interpreter() {
                 &logged,
             )
         }));
-        let mut outcome = match result {
-            Ok(outcome) => outcome,
+        let outcome = match result {
+            Ok(outcome) => logged
+                .borrow()
+                .first()
+                .copied()
+                .map_or(outcome, Outcome::Logged),
             Err(payload) => classify(&panic_text(payload.as_ref())),
         };
-        if let (Outcome::Completed | Outcome::Logged(0), Some(format)) =
-            (&outcome, logged.borrow().first())
-        {
-            outcome = Outcome::Logged(*format);
-        }
+
         runs.push(Run {
             name: format!("{name} ({id:08X})"),
             outcome,
@@ -396,11 +590,13 @@ fn quest_scripts_run_through_the_game_interpreter() {
         .iter()
         .filter(|r| matches!(r.outcome, Outcome::Completed))
         .count();
+    let mut no_lines = 0;
     let mut open: BTreeMap<u32, Vec<&Run>> = BTreeMap::new();
     let mut logged: BTreeMap<u32, Vec<&Run>> = BTreeMap::new();
     let mut other: BTreeMap<String, Vec<&Run>> = BTreeMap::new();
     for run in &runs {
         match &run.outcome {
+            Outcome::NoLines => no_lines += 1,
             Outcome::Completed => {}
             Outcome::Open(address) => open.entry(*address).or_default().push(run),
             Outcome::Logged(format) => logged.entry(*format).or_default().push(run),
@@ -412,7 +608,7 @@ fn quest_scripts_run_through_the_game_interpreter() {
         .filter(|r| matches!(r.outcome, Outcome::Completed) && r.lines > 0)
         .count();
     println!(
-        "quest scripts: {}, ran to completion: {completed} ({executed} executed block lines), block lines evaluated: {}",
+        "quest scripts: {}, no lines evaluated: {no_lines}, clean runs: {completed} ({executed} reached block lines), block lines evaluated: {}",
         runs.len(),
         runs.iter().map(|r| r.lines).sum::<u32>()
     );
@@ -436,9 +632,7 @@ fn quest_scripts_run_through_the_game_interpreter() {
             list[0].name
         );
     }
-    println!(
-        "reported an error (log format address; 00000000: data size cleared, nothing logged):"
-    );
+    println!("first diagnostic (log format address; 00000000: data size cleared, nothing logged):");
     for (format, list) in &logged {
         println!(
             "  {format:08x}: {} scripts, e.g. {}",
@@ -455,4 +649,11 @@ fn quest_scripts_run_through_the_game_interpreter() {
         println!("  {key}: {count}");
     }
     assert!(!runs.is_empty(), "no quest scripts found");
+    // A selected script may have no active block. A full run should reach the interpreter.
+    if std::env::var("NV_SCRIPT").is_err() {
+        assert!(
+            runs.iter().any(|r| r.lines > 0),
+            "no quest block lines evaluated"
+        );
+    }
 }
