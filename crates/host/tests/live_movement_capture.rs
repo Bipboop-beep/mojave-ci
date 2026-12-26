@@ -13,8 +13,8 @@
 //! ```
 //!
 //! `NV_FEET=x,y,z` puts the player elsewhere (the default is a point of Doc's
-//! floor the viewer stood on). Frames with a jump go to `crates/physics` (the
-//! jump control isn't wired), so the jump scenarios only compare once it is.
+//! floor the viewer stood on). Frames with a jump have no movement result.
+//! The jump scenarios can only be compared once the jump control is wired.
 
 use esm::{ActivePlugins, LoadOrder};
 use host::player_move::MoveInput;

@@ -1171,8 +1171,8 @@ impl PlayerMovement {
     /// loaded reference's root node where it is now, or `None` when the
     /// threads or the cell aren't made or the frame stopped (the misses are
     /// recorded under `world`, those of the game threads with their own
-    /// callers; a stopped frame isn't tried again in the cell) and the viewer
-    /// steps its own bodies.
+    /// callers; a stopped frame isn't tried again in the cell). In these
+    /// cases there is no world result.
     ///
     /// Stand-in for the frame timer (`Main::OnIdle_UpdateTimer`, `0086f260`):
     /// the viewer's seconds instead of the game's timer, given to
@@ -1663,7 +1663,7 @@ impl crate::Host {
     }
 
     /// The frame's move of the player through the game's code
-    /// ([`PlayerMovement::step`]); `None`: the caller moves the player itself.
+    /// ([`PlayerMovement::step`]). `None` means no movement result.
     pub fn move_player(
         &mut self,
         order: &LoadOrder,
@@ -1779,7 +1779,7 @@ impl crate::Host {
 
     /// The frame's AI linear task threads, with the Havok world step on
     /// thread 2, through the game's code ([`PlayerMovement::run_ai_threads`]);
-    /// `None`: the caller steps its own bodies.
+    /// `None` means no world result.
     pub fn run_ai_threads(&mut self, seconds: f32) -> Option<Vec<BodyPose>> {
         if self.movement.stages_touch_engine() {
             self.join();
@@ -2033,7 +2033,7 @@ mod tests {
     }
 
     /// Without the threads and cell stages the AI threads don't run and the
-    /// frame is counted as the viewer's.
+    /// frame has no world result.
     #[test]
     fn the_ai_threads_wait_for_their_stages() {
         let mut e = Engine::new();
