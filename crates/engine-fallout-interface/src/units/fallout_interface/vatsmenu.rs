@@ -797,7 +797,7 @@ const CHECK_440D80: u32 = 0x0044_0d80;
 /// (`00874480`).
 const OWNER_874480: u32 = 0x0087_4480;
 /// thiscall on a list: (address of the pointer to add) (`005ae3d0`).
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// thiscall: constructs the query object of the casts (`004a3c20`).
 const QUERY_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
 /// the one-word store translated in `fallout_misc/bgschangeflags.rs`.
@@ -6471,8 +6471,8 @@ fn new_target(e: &mut Engine, slot: u32) -> u32 {
 
 /// `005ae3d0` on the list at `list` with the frame slot `slot`, which holds
 /// the pointer the code adds to the list.
-fn append(e: &mut Engine, list: u32, slot: u32) {
-    e.call(LIST_APPEND, &args![list, slot]);
+fn prepend(e: &mut Engine, list: u32, slot: u32) {
+    e.call(LIST_PREPEND, &args![list, slot]);
 }
 
 /// The frame slots of a cast in `007f52c0`: the query object of
@@ -6772,7 +6772,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                     reset_part(e, part);
                     e.mem.set_f32(part + 0x28, 0.0);
                     e.mem.set_u32(part + 0x20, index);
-                    append(e, target + 8, slot);
+                    prepend(e, target + 8, slot);
                 }
                 let reference = e.mem.u32(target);
                 let extra = if e.vcall(reference, 0x100, &[]).bool() {
@@ -6805,7 +6805,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                     let part = new_part(e, slot);
                     reset_part(e, part);
                     e.mem.set_u32(part + 0x20, 0xe);
-                    append(e, target + 8, slot);
+                    prepend(e, target + 8, slot);
                 }
                 if typed_call!(
                     leaf::FAMILY,
@@ -6817,9 +6817,9 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                     let part = new_part(e, slot);
                     e.mem.set_u32(part + 0x20, 0xffff_ffff);
                     reset_part(e, part);
-                    append(e, target + 8, slot);
+                    prepend(e, target + 8, slot);
                 }
-                append(e, LIST_011DB150, target_slot);
+                prepend(e, LIST_011DB150, target_slot);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -6932,7 +6932,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                 let part = new_part(e, slot);
                 e.mem.set_u32(part + 0x20, 0xffff_ffff);
                 reset_part(e, part);
-                append(e, target + 8, slot);
+                prepend(e, target + 8, slot);
                 if !seen {
                     let reference = node_part(e, node);
                     let scene = e.vcall(reference, 0x1d0, &[]).u32();
@@ -7000,7 +7000,7 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                         e.call(RAY_COLLECTOR_DESTRUCT, &args![ray.collector]);
                     }
                 }
-                append(e, LIST_011DB150, target_slot);
+                prepend(e, LIST_011DB150, target_slot);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -7129,7 +7129,7 @@ pub fn fn_007f4f30(e: &mut Engine, reference: u32) -> u8 {
     if e.call(OWNER_874480, &args![reference]).u32() != e.global::<u32>(PLAYER) {
         e.with_stack(4, |e, argument| {
             e.mem.set_u32(argument.addr(), reference);
-            e.call(LIST_APPEND, &args![LIST_011DB124, argument.addr()]);
+            e.call(LIST_PREPEND, &args![LIST_011DB124, argument.addr()]);
         });
     }
     0
@@ -8768,7 +8768,7 @@ mod tests {
         IS_TOP_MENU_ID,
         LINE_OF_SIGHT,
         LIST_0063F7B0,
-        LIST_APPEND,
+        LIST_PREPEND,
         LIST_BOX_007F7280,
         LIST_BOX_ADD_ITEM,
         LIST_BOX_GET_LAST_ITEM,
@@ -9926,11 +9926,11 @@ mod tests {
         player(&mut e);
         e.register(REFERENCE_CHECK_452370, |_, _| word(1));
         let reference = object(&mut e, &[(0x224, TRUE_SLOT)]);
-        e.register_double(LIST_APPEND, |e, a| word(e.mem.u32(a[1])));
+        e.register_double(LIST_PREPEND, |e, a| word(e.mem.u32(a[1])));
         assert_eq!(fn_007f4f30(&mut e, reference), 0);
-        let appended = calls(&e, LIST_APPEND);
-        assert_eq!(appended.len(), 1);
-        assert_eq!(appended[0][0], LIST_011DB124);
+        let prepended = calls(&e, LIST_PREPEND);
+        assert_eq!(prepended.len(), 1);
+        assert_eq!(prepended[0][0], LIST_011DB124);
     }
 
     #[test]
