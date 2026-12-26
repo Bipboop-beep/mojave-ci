@@ -285,13 +285,13 @@ mod tests_n042 {
     }
 
     #[test]
-    fn clears_three_parts() {
+    fn calls_the_swap_at_three_offsets() {
         let mut e = Engine::new();
         e.register(0x0040_1080, |_, _| Ret::default());
         e.call_log = Some(vec![]);
         e.call(0x0067_ff10, &args![0x5000u32]);
         let log = e.call_log.take().unwrap();
-        let cleared: Vec<u32> = log[1..].iter().map(|c| c.1[0]).collect();
-        assert_eq!(cleared, vec![0x5004, 0x5008, 0x500c]);
+        let offsets: Vec<u32> = log[1..].iter().map(|c| c.1[0]).collect();
+        assert_eq!(offsets, vec![0x5004, 0x5008, 0x500c]);
     }
 }
