@@ -306,7 +306,7 @@ pub(crate) const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 pub(crate) const LIST_COUNT: u32 = 0x005a_e380;
 /// Initialises an empty list head (a two-word object).
 pub(crate) const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
-/// `thiscall` on the list head: appends the item whose *cell address* is
+/// `thiscall` on the list head: prepends the item whose *cell address* is
 /// passed.
 pub(crate) const LIST_APPEND: u32 = 0x005a_e3d0;
 /// Destructor of the list head.
@@ -1168,7 +1168,7 @@ pub(crate) fn player(e: &Engine) -> u32 {
     e.global::<u32>(PLAYER)
 }
 
-/// Appends `element` to the list head `list`: `005ae3d0` takes the address of
+/// Prepends `element` to the list head `list`: `005ae3d0` takes the address of
 /// a cell holding the element (the game's stack local).
 pub(crate) fn list_append(e: &mut Engine, list: Ptr, element: u32) {
     e.with_stack(4, |e, cell| {
