@@ -189,6 +189,19 @@ pub fn typed_chars(lines: &[Line], frame: f64, t: f64) -> usize {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_oldest_fresh_beat_sets_the_clock_for_fractional_delays() {
+        let beats = [
+            (100.0, Beat::Scroll),
+            (100.25, Beat::Enter),
+            (102.75, Beat::Scroll),
+        ];
+        assert_eq!(
+            scheduled(&beats, 200.0),
+            [(0, Beat::Enter), (2, Beat::Scroll)]
+        );
+    }
+
     fn line(chars: usize, ms: u64) -> Line {
         Line {
             chars,
