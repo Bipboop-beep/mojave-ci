@@ -9812,7 +9812,7 @@ mod tests {
             .iter()
             .filter(|c| c[0] == fresh + 0x394)
             .all(|c| c[1] == frame + 0x80));
-        assert!(appends.iter().any(|c| c[0] == fresh + 0x38c));
+        assert!(prepends.iter().any(|c| c[0] == fresh + 0x38c));
         // The character controller block (a 4-byte size and its 4 bytes) is read
         // by the base class load, which is a double here.
         assert_eq!(e.mem.u32(buffer + 0xc) - stream, written - 8);
