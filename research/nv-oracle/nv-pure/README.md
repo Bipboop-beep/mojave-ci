@@ -205,7 +205,8 @@ folder.
   The first two were missed until the constant boundaries, the cross-parameter
   combinations and the rounding ties were added, which is why those exist.
 - **Determinism.** Two runs of the validation set gave the same counts
-  and failures. Other inputs can read stack contents that vary between
+  and failures. Which out-of-range reads fault can vary with nv-call's
+  process layout, and those are never failures. Other inputs can read stack contents that vary between
   runs (see [Known limits](#known-limits)).
 - **Non-vacuity.** 108 of 324 functions vary with their inputs and match bit for
   bit, which cannot happen with arguments in the wrong places; the `Convention`
@@ -262,10 +263,11 @@ folder.
 
 ## Known limits
 
-### When a calendar mismatch disappears on a rerun
+### When all of 004b1190 mismatches
 
-`check --only 004b1190` can match every input even when the full run
-reports a `Mismatch` for each one. The signature is `u64`, so the check
+On some set-ups the check reports a `Mismatch` for every input of
+`004b1190`, on others for none, in a full run and with `--only 004b1190`
+alike. The signature is `u64`, so the check
 compares all of EDX:EAX. The game returns the month in EAX and the day
 in DX. At `004b1214` it writes the day to two bytes at `[ebp-8]`, then
 at `004b121b` loads four bytes from there into EDX. The upper half of
@@ -289,7 +291,7 @@ The load at `00ba50be` reads `[esp + index * 4 - 4]`, so indices 1 through
 11 select the entries. Check those separately from out-of-range inputs.
 
 For example, vectors `00ba5060_0` and `00ba5060_7` pass 0 and `0x80000000`.
-The multiplication wraps to zero in both cases. Both calls read the word
+Both offsets come out as zero in 32-bit arithmetic. Both calls read the word
 just before the table. In a local probe, setting that word to `0x11223344`
 before the call changed both results from zero to `0x11223344` and left all
 eleven in-range results unchanged. Here the **whole** return value depends
