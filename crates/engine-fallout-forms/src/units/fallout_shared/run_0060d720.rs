@@ -369,7 +369,7 @@ const OBJECTIVE_QUEST: u32 = 0x005e_3fa0;
 /// objective, the quest; `RET 4`).
 const OBJECTIVE_LOG_ENTRY: u32 = 0x0060_fdb0;
 /// `005ae3d0` (`ECX` = list, the address of the item; `RET 4`): adds the
-/// item at the end; `00905820` adds it at the front.
+/// item at the front; `00905820` adds it at the end.
 const LIST_ADD_TAIL: u32 = 0x005a_e3d0;
 const LIST_ADD_HEAD: u32 = 0x0090_5820;
 /// `0096a2d0` (`ECX` = list): constructs an empty list; `0046ffb0`
@@ -667,7 +667,7 @@ pub fn fn_0060d8d0(e: &mut Engine, this: Ptr) -> bool {
 /// list (`005f65d0`), and is then added to it (`005ae3d0`). A matching
 /// objective that has an object (`008d8520`) and a log entry
 /// (`TESQuestStageItem::GetLogEntry` with its quest) goes into `list`,
-/// at the front (`00905820`) with `front` set, else at the end
+/// at the end (`00905820`) with `at_tail` set, else at the head
 /// (`005ae3d0`). Then `00470470` and the destructor (`0046ffb0`) run on
 /// the stack list.
 pub fn fn_0060d8f0(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front: u8, any: u8) {
@@ -1924,7 +1924,7 @@ mod tests_n042 {
         assert_eq!(e.mem.u32(out), first);
         assert_eq!(calls(&log, ARGUMENT_CALL_00470470).len(), 2);
         assert_eq!(calls(&log, LIST_DESTROY).len(), 1);
-        // With `any` and the front flag, quest B's objective is taken too.
+        // With `any` and the tail flag, quest B's objective is taken too.
         let out = e.mem.alloc(8);
         let (_, log) = run(&mut e, 0x0060_d8f0, &[out, 0, 1, 1, 1]);
         assert_eq!(calls(&log, LIST_ADD_HEAD).len(), 2);
