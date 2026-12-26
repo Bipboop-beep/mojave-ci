@@ -4517,23 +4517,41 @@ fn havok_closest_segments_nan_destinations() {
     let x = NAN + 9;
     let y = NAN + 10;
     let z = NAN + 11;
-    for (u, c, v, expected) in [
+    for (a, u, c, v, expected) in [
         (
+            [0; 4],
             [0, 0, x, 0],
             [z, 0, 0, 0],
             [ONE, 0, 0, 0],
             [0, 0, x, 0, z, z, x, z, x],
         ),
         (
+            [0; 4],
             [ONE, 0, 0, 0],
             [0; 4],
             [x, y, z, 0],
             [ONE, 0, 0, 0, z, z, z, z, z],
         ),
+        // The first point keeps s * u over a, and c - a keeps c.
+        (
+            [z, 0, 0, 0],
+            [x, 0, 0, 0],
+            [y, 0, 0, 0],
+            [ONE, 0, 0, 0],
+            [x, 0, 0, 0, x, y, y, y, y],
+        ),
+        // v * u keeps v.
+        (
+            [0; 4],
+            [z, 0, 0, 0],
+            [0; 4],
+            [x, 0, 0, 0],
+            [z, 0, 0, 0, z, x, x, x, x],
+        ),
     ] {
         for word in [MAIN_THREAD, OTHER_THREADS] {
             let mut e = Engine::new_untyped_for_test();
-            let [a, u, c, v] = [[0; 4], u, c, v].map(|row| Ptr::new(block(&mut e, 16, &row)));
+            let [a, u, c, v] = [a, u, c, v].map(|row| Ptr::new(block(&mut e, 16, &row)));
             let out = e.mem.alloc(0x30);
             engine_core::units::crt::set_x87_control_word(&mut e, word);
             let status = gsk::closest_segments(&mut e, a, u, c, v, Ptr::new(out));

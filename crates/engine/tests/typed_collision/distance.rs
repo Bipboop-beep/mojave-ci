@@ -123,6 +123,26 @@ fn distance_segment_segment_nan_operands() {
         ),
         (quiet, signalling, 0xffc0_0022, 0x7ff8_0004_4000_0000),
         (signalling, quiet, 0xffc0_0123, 0x7ff8_0024_6000_0000),
+        // The product of the two directions loads the second and has the first in memory
+        // (eaf351 to eaf362): the quiet 0x22 wins there, on each axis.
+        (
+            [0x7fc0_0123, 0, 0, 0xff80_0123, 0, 0],
+            [0, 0, 0, 0x7fc0_0022, 0, 0],
+            0xffc0_0123,
+            0x7ff8_0024_6000_0000,
+        ),
+        (
+            [0, 0x7fc0_0123, 0, 0, 0xff80_0123, 0],
+            [0, 0, 0, 0, 0x7fc0_0022, 0],
+            0xffc0_0123,
+            0x7ff8_0024_6000_0000,
+        ),
+        (
+            [0, 0, 0x7fc0_0123, 0, 0, 0xff80_0123],
+            [0, 0, 0, 0, 0, 0x7fc0_0022],
+            0xffc0_0123,
+            0x7ff8_0024_6000_0000,
+        ),
     ] {
         for word in [MAIN_THREAD, OTHER_THREADS] {
             let mut e = Engine::new_untyped_for_test();
