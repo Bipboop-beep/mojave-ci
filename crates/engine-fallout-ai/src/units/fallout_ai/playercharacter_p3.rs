@@ -127,7 +127,7 @@ const ACTOR_CAST_ALCHEMY: u32 = 0x008c_2090;
 /// `VATS::GetCount` (Xbox PDB) `(item)` on the item's +0x10 member.
 const ITEM_GET_STACK_LIMIT: u32 = 0x005a_e380;
 /// Prepends an item to a list `(list, &item)`.
-const LIST_APPEND: u32 = 0x005a_e3d0;
+const LIST_PREPEND: u32 = 0x005a_e3d0;
 /// `(list, &item)`: true when the list contains the item.
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// The float the eat/drink code passes to `UpdateTarget`.
@@ -287,7 +287,7 @@ pub fn player_character_add_eat_drink_item(
             let list = e.get(this, PlayerCharacter::EatDrinkItems);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), item.addr());
-                e.call(LIST_APPEND, &args![list, slot]);
+                e.call(LIST_PREPEND, &args![list, slot]);
             });
             e.call(ACTOR_CAST_ALCHEMY, &args![this, item, 1u32]);
         }
@@ -3682,7 +3682,7 @@ pub fn fn_00963790(e: &mut Engine, this: Ptr<PlayerCharacter>, perk: u32, rank: 
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), data);
         if !e.call(LIST_CONTAINS, &args![list, cell]).bool() {
-            e.call(LIST_APPEND, &args![list, cell]);
+            e.call(LIST_PREPEND, &args![list, cell]);
         }
     });
     e.call(
@@ -3962,7 +3962,7 @@ pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer:
     e.mem.set_u32(existing + 8, object);
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), existing);
-        e.call(LIST_APPEND, &args![list, cell]);
+        e.call(LIST_PREPEND, &args![list, cell]);
     });
 }
 
@@ -5579,7 +5579,7 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), note);
             if !e.call(LIST_CONTAINS, &args![list, cell]).bool() {
-                e.call(LIST_APPEND, &args![list, cell]);
+                e.call(LIST_PREPEND, &args![list, cell]);
                 let name = e.call(GET_LOCATION_NAME, &args![note + 0x48]).u32();
                 let format = e.call(SETTING_STRING, &args![NOTE_FORMAT_SETTING]).u32();
                 e.call(STRING_FORMAT, &args![string, format, name]);
@@ -5831,7 +5831,7 @@ pub fn fn_00966f20(
     let list = e.get(this, PlayerCharacter::pListofPercievedActors).addr();
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), entry);
-        e.call(LIST_APPEND, &args![list, cell]);
+        e.call(LIST_PREPEND, &args![list, cell]);
     });
 }
 
@@ -8229,9 +8229,9 @@ mod tests {
         let log = logged(&mut e, |e| {
             assert!(e.call(0x0095_d0b0, &args![player, consumable]).bool());
         });
-        let appended = calls_to(&log, LIST_APPEND);
-        assert_eq!(appended.len(), 1);
-        assert_eq!(appended[0][0], queue);
+        let prepended = calls_to(&log, LIST_PREPEND);
+        assert_eq!(prepended.len(), 1);
+        assert_eq!(prepended[0][0], queue);
         assert_eq!(
             calls_to(&log, ACTOR_CAST_ALCHEMY),
             vec![vec![player.addr(), consumable, 1]]
@@ -8251,7 +8251,7 @@ mod tests {
         let log = logged(&mut e, |e| {
             assert!(e.call(0x0095_d0b0, &args![player, other]).bool());
         });
-        assert!(calls_to(&log, LIST_APPEND).is_empty());
+        assert!(calls_to(&log, LIST_PREPEND).is_empty());
         assert_eq!(
             calls_to(&log, ACTOR_CAST_ALCHEMY),
             vec![vec![player.addr(), other, 1]]
@@ -8392,7 +8392,7 @@ mod tests {
     const CALLEES_0095D0B0: &[u32] = &[
         ACTOR_CAST_ALCHEMY,
         ITEM_GET_STACK_LIMIT,
-        LIST_APPEND,
+        LIST_PREPEND,
         LIST_CONTAINS,
         LIST_NODE_IS_EMPTY,
         LIST_NODE_NEXT,
@@ -12684,7 +12684,7 @@ mod tests {
         FUNCTION_007DD710,
         FUNCTION_008C17C0,
         LIST_CONTAINS,
-        LIST_APPEND,
+        LIST_PREPEND,
         OPERATOR_NEW,
     ];
 
@@ -12731,7 +12731,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_perk_is_appended_once() {
+    fn a_new_perk_is_prepended_once() {
         let mut e = engine(CALLEES_PERKS);
         let (player, _) = perk_world(&mut e, 0x9000_0001);
         let block = e.mem.alloc(8);
@@ -12744,7 +12744,7 @@ mod tests {
         assert_eq!(calls_to(&log, OPERATOR_NEW), [[8]]);
         let list = player.addr() + 0x87c;
         assert_eq!(calls_to(&log, LIST_CONTAINS)[0][0], list);
-        assert_eq!(calls_to(&log, LIST_APPEND)[0][0], list);
+        assert_eq!(calls_to(&log, LIST_PREPEND)[0][0], list);
         assert_eq!(
             calls_to(&log, FUNCTION_005EB6A0),
             [[0x9000_0002, player.addr(), 0, 2, 0]]
@@ -12757,7 +12757,7 @@ mod tests {
         let log = logged(&mut e, |e| {
             e.call(0x0096_3790, &args![player, 0x9000_0002u32, 2u8, 0u8]);
         });
-        assert!(calls_to(&log, LIST_APPEND).is_empty());
+        assert!(calls_to(&log, LIST_PREPEND).is_empty());
     }
 
     #[test]
@@ -12769,7 +12769,7 @@ mod tests {
         let log = logged(&mut e, |e| {
             e.call(0x0096_3790, &args![player, 0x9000_0001u32, 2u8, 1u8]);
         });
-        assert_eq!(calls_to(&log, LIST_APPEND)[0][0], player.addr() + 0xad4);
+        assert_eq!(calls_to(&log, LIST_PREPEND)[0][0], player.addr() + 0xad4);
         assert_eq!(
             calls_to(&log, FUNCTION_005EB6A0),
             [[0x9000_0001, player.addr(), 0, 2, 1]]
@@ -13014,11 +13014,11 @@ mod tests {
         FUNCTION_0096A2D0,
         FUNCTION_0078D900,
         TES_OBJECT_REFR_SET_TARGETED,
-        LIST_APPEND,
+        LIST_PREPEND,
     ];
 
     #[test]
-    fn a_new_action_is_made_and_appended() {
+    fn a_new_action_is_made_and_prepended() {
         let mut e = engine(CALLEES_00963EB0);
         let player = action_world(&mut e, &[]);
         e.set(player, PlayerCharacter::pListofActions, Ptr::new(0));
@@ -13043,7 +13043,7 @@ mod tests {
             calls_to(&log, TES_OBJECT_REFR_SET_TARGETED),
             [[0x9200_0000, 1]]
         );
-        assert_eq!(calls_to(&log, LIST_APPEND)[0][0], list_block);
+        assert_eq!(calls_to(&log, LIST_PREPEND)[0][0], list_block);
         assert_eq!(calls_to(&log, FUNCTION_0078D900), [[action_block]]);
     }
 
@@ -13061,7 +13061,7 @@ mod tests {
         assert_eq!(e.mem.f32(old + 4), 3.0);
         // No object: no targeting.
         assert!(calls_to(&log, TES_OBJECT_REFR_SET_TARGETED).is_empty());
-        assert_eq!(calls_to(&log, LIST_APPEND).len(), 1);
+        assert_eq!(calls_to(&log, LIST_PREPEND).len(), 1);
     }
 
     #[test]
@@ -13254,7 +13254,7 @@ mod tests {
         STRING_DELETE,
         LOG_WARNING,
         LIST_CONTAINS,
-        LIST_APPEND,
+        LIST_PREPEND,
         GET_LOCATION_NAME,
         SETTING_STRING,
         STRING_FORMAT,
@@ -13283,9 +13283,9 @@ mod tests {
             e.call(0x0096_6a70, &args![player, note, 1u8]);
         });
         assert_eq!(seen.get(), note);
-        let appended = calls_to(&log, LIST_APPEND);
-        assert_eq!(appended.len(), 1);
-        assert_eq!(appended[0][0], list);
+        let prepended = calls_to(&log, LIST_PREPEND);
+        assert_eq!(prepended.len(), 1);
+        assert_eq!(prepended[0][0], list);
         let created = calls_to(&log, STRING_NEW);
         assert_eq!(calls_to(&log, STRING_DELETE), created);
         let string = created[0][0];
@@ -13316,7 +13316,7 @@ mod tests {
         let log = logged(&mut e, |e| {
             e.call(0x0096_6a70, &args![player, 0x7000_0000u32, 1u8]);
         });
-        assert!(calls_to(&log, LIST_APPEND).is_empty());
+        assert!(calls_to(&log, LIST_PREPEND).is_empty());
         assert!(calls_to(&log, STRING_FORMAT).is_empty());
         assert!(calls_to(&log, SHOW_HUD_MESSAGE).is_empty());
         assert_eq!(calls_to(&log, FUNCTION_007052F0).len(), 1);
@@ -13621,7 +13621,7 @@ mod tests {
         OPERATOR_NEW,
         NEAR_PLAYER_DATA_NEW,
         LIST_NEW,
-        LIST_APPEND,
+        LIST_PREPEND,
     ];
 
     /// An actor whose virtual `+0x22c` answers `second` and whose base form
@@ -13651,7 +13651,7 @@ mod tests {
         let player = e.new_object::<PlayerCharacter>();
         let seen = Rc::new(Cell::new(0u32));
         let remember = seen.clone();
-        e.register_double(LIST_APPEND, move |e, a| {
+        e.register_double(LIST_PREPEND, move |e, a| {
             remember.set(e.mem.u32(a[1]));
             Ret::default()
         });
@@ -13666,7 +13666,7 @@ mod tests {
         assert_eq!(e.mem.u32(entry_block), actor);
         assert_eq!(e.mem.u8(entry_block + 4), 1);
         assert_eq!(e.mem.u8(entry_block + 5), 0);
-        assert_eq!(calls_to(&log, LIST_APPEND)[0][0], list_block);
+        assert_eq!(calls_to(&log, LIST_PREPEND)[0][0], list_block);
         assert_eq!(seen.get(), entry_block);
         assert_eq!(calls_to(&log, LIST_NEW), [[list_block]]);
     }
