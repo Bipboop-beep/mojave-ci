@@ -184,6 +184,51 @@ pub fn dds_rgba(dds: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn dxt1_selectors_edges_and_header_checks() {
+        let mut dds = vec![0; 128];
+        dds[..4].copy_from_slice(b"DDS ");
+        dds[12] = 1;
+        dds[16] = 4;
+        dds[84..88].copy_from_slice(b"DXT1");
+        dds.extend([0, 248, 31, 0, 0xe4, 0, 0, 0]);
+        assert_eq!(
+            dds_rgba(&dds),
+            Some((
+                4,
+                1,
+                vec![255, 0, 0, 255, 0, 0, 255, 255, 170, 0, 85, 255, 85, 0, 170, 255]
+            ))
+        );
+        dds[128..132].copy_from_slice(&[31, 0, 0, 248]);
+        assert_eq!(
+            dds_rgba(&dds),
+            Some((
+                4,
+                1,
+                vec![0, 0, 255, 255, 255, 0, 0, 255, 127, 0, 127, 255, 0, 0, 0, 0]
+            ))
+        );
+        dds[130..132].copy_from_slice(&[31, 0]);
+        assert_eq!(&dds_rgba(&dds).unwrap().2[12..], &[0, 0, 0, 0]);
+        dds[16] = 5;
+        dds.extend([224, 7, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(
+            dds_rgba(&dds),
+            Some((
+                5,
+                1,
+                vec![0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 0, 0, 0, 255, 0, 255]
+            ))
+        );
+        assert_eq!(dds_rgba(&dds[..143]), None);
+        dds[0] = 0;
+        assert_eq!(dds_rgba(&dds), None);
+        dds[0] = b'D';
+        dds[87] = b'5';
+        assert_eq!(dds_rgba(&dds), None);
+    }
+
     /// A picture placed on a larger one keeps every pixel, moved by `at`, with black (opaque)
     /// around it; one placed on its own size is itself.
     #[test]
