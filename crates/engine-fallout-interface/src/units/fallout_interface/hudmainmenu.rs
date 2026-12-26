@@ -8693,4 +8693,5 @@ fn prompt_hides_health_bar(e: &mut Engine) -> bool {
 }
 
 #[cfg(test)]
+#[path = "../../../unit_tests/hudmainmenu/mod.rs"]
 mod tests;
