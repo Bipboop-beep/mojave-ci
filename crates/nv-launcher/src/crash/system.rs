@@ -203,6 +203,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn incomplete_system_fields_keep_their_precedence() {
+        assert_eq!(
+            linux_os("PRETTY_NAME=\"\"\nNAME=Example", " \t "),
+            "Example"
+        );
+        assert_eq!(
+            mac_os("<key>ProductVersion</key><string>13</string>"),
+            "macOS 13"
+        );
+        assert_eq!(meminfo_total("MemTotal: bad\nMemTotal: 7 kB"), None);
+        assert_eq!(
+            cpuinfo_model("Model: board\nmodel name: chip").as_deref(),
+            Some("chip")
+        );
+    }
+
+    #[test]
     fn linux_names_itself_from_os_release() {
         let text = "NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\n";
         assert_eq!(
