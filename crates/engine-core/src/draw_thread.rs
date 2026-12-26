@@ -214,8 +214,8 @@ fn with_run<R>(id: usize, f: impl FnOnce(&mut Run) -> R) -> Option<R> {
     runs().iter_mut().find(|r| r.id == id).map(f)
 }
 
-/// Turns the drawing thread on for `e`'s run, with `hooks` (the host's fixes row, before the first frame). A second
-/// call replaces the hooks.
+/// Turns the drawing thread on for `e`'s run, with `hooks`, before the first frame. A second call
+/// replaces the hooks.
 pub fn turn_on(e: &Engine, hooks: Hooks) {
     let id = e.kernel.id();
     let mut runs = runs();

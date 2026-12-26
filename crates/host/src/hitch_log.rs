@@ -2549,7 +2549,7 @@ mod tests {
     }
 
     /// Main's reference changes that took Havok's global lock are named with their wait, and its wait for the
-    /// lock taken whole (the world's lock); with none of them (the lock-free row on) neither part is there.
+    /// lock taken whole (the world's lock); with none of them neither part is there.
     #[test]
     fn main_s_havok_lock_waits_are_named() {
         let mut f = frame();

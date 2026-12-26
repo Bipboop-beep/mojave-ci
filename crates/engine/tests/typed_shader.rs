@@ -11560,8 +11560,7 @@ fn the_hand_off_draws_as_the_cut_on_one_thread() {
         assert!(cut::cut_for_thread(&mut e, w[0], Ptr::new(w[1]), true).is_none());
         assert!(!capture::is_open(&e));
         assert!(cut::hand_back(&mut e).is_none());
-        // A frame drawn on main with the packet off (the host's mode for a run with the row on and no POISON check,
-        // as for every default run) makes no cut.
+        // A frame drawn on main with the packet off makes no cut.
         let _ = first(&mut e, &w);
         assert!(
             !capture::is_open(&e),

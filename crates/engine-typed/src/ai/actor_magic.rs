@@ -6,8 +6,7 @@
 //! alpha and its multipliers, the hit shaders, the cast powers' list and the refraction.
 //!
 //! - `Actor::Eat` (`008c1de0`) and `Actor::CastAlchemy` (`008c2090`); `Actor::DrinkPotion`
-//!   (`008c1f80`) stays a call by address: it is overridable (`overridable.tsv`), and the
-//!   translation answers at its address.
+//!   (`008c1f80`) stays a call by address: it is overridable (`overridable.tsv`).
 //! - The casts a hit makes (`008c2190`: the spell, the weapon's enchantment, the poison), a
 //!   weapon's or armour's enchantment (`008c2630`) and a worn item's (`008c1cd0`).
 //! - `Actor::CastPermanentMagic` (`008c26e0`) and the permanent magic's dispel (`008c2b60`),

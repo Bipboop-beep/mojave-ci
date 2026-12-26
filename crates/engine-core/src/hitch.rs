@@ -147,11 +147,11 @@ pub enum Count {
     /// `addReference` `00c90510`, `removeReference` `00c905b0`, `addReferences` `00c90670`, `removeReferences`
     /// `00c90740` on a thread that does not hold it, with the lock mode 1 the game always has), and main's time
     /// waiting for it there (ns): a physics step holds it for the whole step (`hkpWorld::stepDeltaTime` takes the
-    /// world's lock, `00c91180`). With the "Havok reference counts without the global lock" row both stay 0.
+    /// world's lock, `00c91180`).
     HavokRefLocks,
     HavokRefWaitNs,
     /// Main's time waiting for the same lock taken whole (`lockAll`, `00c90490`: the world's lock for a change or
-    /// a step on main) (ns): the waits the row leaves.
+    /// a step on main) (ns).
     HavokLockAllWaitNs,
     /// Main's time running scripts (`ScriptRunner::Run`, `005e0d20`, outermost only: a script a script runs is in
     /// its caller's time) (ns), and the scripts run (every run, nested ones included).

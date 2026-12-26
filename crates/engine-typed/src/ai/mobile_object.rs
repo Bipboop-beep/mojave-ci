@@ -10,10 +10,11 @@
 //! `FinishInitLoadGame` and the form buffer's save and last steps), the sounds, `Load3D`,
 //! `IsinDialogue` and the dialogue change.
 //!
-//! The wrapped family holds the three a fix of the `fixes` preset registers over
-//! (`crates/engine-core/data/overridable.tsv`: `LoadGame` for a form buffer `00932a00`, its
-//! `InitLoadGame` `00932b70`, `GetDesiredProcessLevel` `009334b0`), which no other family on by
-//! default may hold and which the typed code calls by address.
+//! The wrapped family holds three overridable functions
+//! (`crates/engine-core/data/overridable.tsv`): `LoadGame` for a form buffer `00932a00` and its
+//! `InitLoadGame` `00932b70`, which a fix of the `fixes` preset registers over, and
+//! `GetDesiredProcessLevel` `009334b0`. No other family on by default may hold them, and the
+//! typed code calls them by address.
 //!
 //! **Native.** The callees other families type are typed calls (the points' sum, difference and
 //! length, the matrix rotation and the Havok vector; the parent cell; the interface's dialogue
