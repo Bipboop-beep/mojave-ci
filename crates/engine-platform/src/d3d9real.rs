@@ -305,6 +305,8 @@ fn tag() -> &'static str {
 /// handle, the stream to the backend, and what was asked of it.
 #[derive(Default)]
 pub struct Real {
+    // Belongs to the engine, across device creation and resets.
+    query_filter: Option<QueryFilter>,
     windows: HashMap<u32, RealWindow>,
     /// The stream to the backend, made with the first `IDirect3D9`.
     stream: Option<Stream>,
@@ -2685,6 +2687,14 @@ pub(super) fn query_issue_taken(r: &mut Real, query: u32, flags: u32) -> bool {
     true
 }
 
+/// A repeatable clock can use another source of answers in place of waiting for the GPU.
+/// The filter receives the modelled handle, flags and result of the normal single read.
+pub type QueryFilter = fn(u32, u32, Option<(u32, u32)>) -> Option<(u32, u32)>;
+
+pub fn set_query_filter(e: &mut Engine, filter: Option<QueryFilter>) {
+    real(e).query_filter = filter;
+}
+
 /// `GetData` of the real query after the game's `END`: its answer and its 4-byte result; `None`
 /// without a real query.
 ///
@@ -2705,6 +2715,9 @@ pub fn query_get_data(e: &mut Engine, query: u32, flags: u32) -> Option<(u32, u3
     // never comes in (never issued, a hidden or lost device) gives up after
     // [`REPEATABLE_QUERY_WAIT`] with the last answer and a line.
     if e.repeatable {
+        if let Some(filter) = real(e).query_filter {
+            return filter(query, flags, read_query(e, query, flags));
+        }
         let started = std::time::Instant::now();
         loop {
             match call(
@@ -2729,6 +2742,10 @@ pub fn query_get_data(e: &mut Engine, query: u32, flags: u32) -> Option<(u32, u3
             }
         }
     }
+    read_query(e, query, flags)
+}
+
+fn read_query(e: &mut Engine, query: u32, flags: u32) -> Option<(u32, u32)> {
     if let Some(answer) = wgpu_answer(real(e), query) {
         return answer;
     }
@@ -4883,6 +4900,29 @@ mod tests {
             face_check_constant_list(&map, 32),
             "c1=(0.000,2.000,0.000,0.000) c3=(1.000,0.000,0.000,0.000)"
         );
+    }
+
+    #[test]
+    fn only_a_repeatable_clock_with_a_filter_uses_its_answer() {
+        let mut e = Engine::new();
+        set_query_filter(
+            &mut e,
+            Some(|q, flags, actual| {
+                assert_eq!(actual, None);
+                Some((q, flags))
+            }),
+        );
+        let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        record_into_for_test(&mut e, 7, Box::new(Recorder(log.clone())));
+        device_reset(&mut e, 7, &[0; 56], &[], 0);
+        test_forwarded(&mut e, 10);
+        assert_eq!(query_get_data(&mut e, 10, 1), None);
+        let before = log.lock().unwrap().len();
+        e.start_repeatable_clock();
+        assert_eq!(query_get_data(&mut e, 10, 1), Some((10, 1)));
+        assert_eq!(log.lock().unwrap().len(), before + 1);
+        set_query_filter(&mut e, None);
+        assert_eq!(query_get_data(&mut e, 10, 1), None);
     }
 
     /// With the render thread, a query read without `D3DGETDATA_FLUSH` before the real device has
