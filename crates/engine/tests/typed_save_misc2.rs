@@ -1093,6 +1093,68 @@ fn header_0084d8c0_loads_the_header() {
     }
 }
 
+/// Exercise the reader and its separators together. The size after the magic
+/// covers the entire metadata buffer, even the fields LoadHeader never inspects.
+#[test]
+fn header_skips_the_screenshot_from_the_end_of_the_metadata() {
+    for (version, language, width, height) in [
+        (0x30u32, true, 432u32, 324u32),
+        (0x30, false, 512, 288),
+        (0x2f, true, 3, 2),
+    ] {
+        let mut metadata = version.to_le_bytes().to_vec();
+        metadata.push(b'|');
+        if language {
+            let mut block = [0; 64];
+            block[..7].copy_from_slice(b"ENGLISH");
+            metadata.extend(block);
+            metadata.push(b'|');
+        }
+        for value in [width, height] {
+            metadata.extend(value.to_le_bytes());
+            metadata.push(b'|');
+        }
+        metadata.extend([0x55; 32]);
+        let mut bytes = b"FO3SAVEGAME".to_vec();
+        bytes.extend((metadata.len() as u32).to_le_bytes());
+        bytes.extend(metadata);
+        let pixels = width * height * 3;
+        let after = bytes.len() as u32 + pixels;
+
+        for mode in ["off", "save"] {
+            let mut e = Engine::new_untyped_for_test();
+            e.typed_apply_for_test(&[&engine_typed::save::SAVE], mode);
+            e.map(0x011a_2224, 4);
+            let magic = e.mem.alloc(12);
+            e.mem.set_cstr(magic, b"FO3SAVEGAME");
+            e.set_global(0x011a_2224, magic);
+            let file = e.mem.alloc(4);
+            let data = bytes.clone();
+            e.register_double(0x0084_6300, move |e, a| {
+                assert_eq!(a[0], file);
+                let start = e.mem.u32(file);
+                let end = start + a[2];
+                e.mem.write(a[1], &data[start as usize..end as usize]);
+                e.mem.set_u32(file, end);
+                ret(a[2])
+            });
+            e.register_double(0x0084_6490, move |e, a| {
+                assert_eq!(a, &[file, pixels]);
+                e.mem.set_u32(file, e.mem.u32(file) + pixels);
+                Ret::default()
+            });
+            e.register_double(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+            e.register_double(0x0040_1030, |e, a| {
+                e.mem.free(a[0]);
+                Ret::default()
+            });
+            let result = e.call(0x0084_d8c0, &[file]).u32();
+            assert_eq!(result, version);
+            assert_eq!(e.mem.u32(file), after);
+        }
+    }
+}
+
 #[test]
 fn header_0084d8c0_answers_zero_or_minus_one() {
     Diff::new(entry!(
