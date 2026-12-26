@@ -18082,6 +18082,8 @@ mod inventory_stacks;
 mod inventory_updates;
 #[path = "typed_forms/plugin_loading.rs"]
 mod plugin_loading;
+#[path = "typed_forms/quest_objectives.rs"]
+mod quest_objectives;
 #[path = "typed_forms/record_streams.rs"]
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
