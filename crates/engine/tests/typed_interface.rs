@@ -14094,6 +14094,54 @@ fn barter_menu_complete_transaction_diff() {
 }
 
 #[test]
+fn barter_fractional_caps_diff() {
+    // 0072ffbc floors the signed total before converting it to whole caps.
+    // 0073005c limits a sale to the vendor's funds, 00730104 charges a purchase.
+    const CASES: &[(f32, i32, u32)] = &[
+        (19.5, 19, 19),
+        (-19.5, -20, 20),
+        (105.5, 105, 105),
+        (106.0, 106, 105),
+    ];
+    Diff::new(engine_core::entry!(
+        0x0072_fd10,
+        interface::barter_menu::barter_menu_complete_transaction(
+            Ptr<interface::barter_menu::BarterMenu>,
+        )
+    ))
+    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0, 1, 2, 3], |e, case| {
+        let (amount, whole, transfer) = CASES[case as usize];
+        put_barter(e, 0);
+        let menu = arena::object(3);
+        // Use the x87 floor path with its round-down control word.
+        e.mem.set_u32(0x0127_0a64, 0);
+        e.mem.set_u32(0x011c_2408, 0x047f);
+        e.mem.set_u64(0x0101_2060, 0);
+        e.mem.set_f32(menu + 0x84, amount);
+        e.mem.set_u32(menu + 0x90, 105);
+        // No items left to move, only the caps transfer.
+        for offset in [0x10c, 0x110, 0x114, 0x118] {
+            e.mem.set_u32(menu + offset, 0);
+        }
+        e.register_double(0x0040_6d90, move |e, args| {
+            let value = f32::from_bits(args[0]);
+            assert_eq!(value, whole as f32);
+            engine_typed::crt::game_wrappers::round_to_int(e, value).into_ret()
+        });
+        e.register_double(0x004b_f220, |_, _| arena::object(8).into_ret());
+        for address in [0x0046_f640, 0x004c_b4b0] {
+            e.register_double(address, move |_, args| {
+                assert_eq!(address == 0x0046_f640, amount > 0.0);
+                assert_eq!(args[2], transfer);
+                Ret::default()
+            });
+        }
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn barter_menu_set_filter_mode_title_diff() {
     Diff::new(engine_core::entry!(
         0x0073_01f0,
