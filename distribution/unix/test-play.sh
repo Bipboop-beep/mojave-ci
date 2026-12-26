@@ -339,7 +339,7 @@ check "18 a linked script looks beside itself" 'printf "%s" "$out" | grep -qF "$
 check "19 steam folder still unchanged" '[ "$(snapshot)" = "$before" ]'
 
 # 20. The program's expected stop on a processor MCI is not built for (the game does not run
-# there yet, status 69; x86-64 on both systems and aarch64 on macOS go on to start it):
+# there yet, status 69; x86-64 on Linux and macOS, and aarch64 on macOS, go on to start it):
 # said as expected, with no request for a report; its status comes back.
 printf 'own%s%s\ngame%sSteam%s%s\n' "$tab" "$own" "$tab" "$tab" "$game" >"$T/find.txt"
 rm -f "$own/game-folder.txt"
