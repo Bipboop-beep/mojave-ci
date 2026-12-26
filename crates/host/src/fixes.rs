@@ -881,12 +881,11 @@ const TEST_VARIABLES: &[&str] = &[
     "NV_NATIVE_DRAW_STATS",
 ];
 
-/// Whether a launcher started this run for play: `NV_SETTINGS` set by Play.exe or play.sh.
-/// No scripted, gated or measured run sets it (`NV_SAVE_OUT` is not a sign: scripts that
-/// make saves set it too). Only such a run reads `Fallout.ini`'s `[mojave-ci ...]` keys and
-/// takes play's borderless window ([`PLAY_BORDERLESS`]),
-/// and then only when it is no test ([`TEST_VARIABLES`], a fix's own variable, a test's command
-/// line).
+/// Whether a launcher started this run for play: `NV_SETTINGS` set by Play.exe or play.sh. No
+/// scripted, gated or measured run sets it (`NV_SAVE_OUT` is not a sign: scripts that make
+/// saves set it too). Only such a run reads `Fallout.ini`'s `[mojave-ci ...]` keys and takes
+/// play's borderless window ([`PLAY_BORDERLESS`]), and then only when it is no test
+/// ([`TEST_VARIABLES`], a fix's own variable, a test's command line).
 pub fn is_play_run(env: impl Fn(&str) -> Option<String>) -> bool {
     env("NV_SETTINGS").is_some()
 }
