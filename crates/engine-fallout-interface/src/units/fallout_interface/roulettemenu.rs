@@ -1404,7 +1404,7 @@ pub fn roulette_menu_set_bet_chip(e: &mut Engine, this: Ptr<RouletteMenu>) {
 /// data's +4; under 0x17 characters it is rewritten from `01012058` (name and setting),
 /// padded with spaces from one before the old length (each step writes a space and a 0,
 /// the step counter on the stack just below the buffer as the code has it), and the
-/// count prepended (`01029ca8`). The text goes to tile +0x34 (`pTiles[2]`) with the trait
+/// count appended (`01029ca8`). The text goes to tile +0x34 (`pTiles[2]`) with the trait
 /// at `011da870`.
 pub fn fn_007bf9e0(e: &mut Engine, this: Ptr<RouletteMenu>) {
     // The frame from `EBP - 0x118`: `this` (+0), the step counter (+4), the buffer (+8).
