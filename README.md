@@ -185,8 +185,8 @@ Goodsprings and the same key presses in both games.
   guarantee equal positions. We compare arguments, and we compare
   pointers only as null or not null. Eight more functions make the same
   calls in other frames. The other 18 differ in how often they run or
-  with which values. MCI creates 508 sound buffers where the original
-  creates 330, and the clock of each particle effect is off by its own
+  with which values. MCI calls the sound preparation function 508 times and the original
+  calls it 330 times, and the clock of each particle effect is off by its own
   constant. Some of that we can't explain yet.
 - **The start of a fight.** In three runs, the first attack came within
   two frames of a run of the original. Two runs of the original can be

@@ -167,7 +167,7 @@
 009f7d70 thiscall ppb             void Actor::StopMoving
 00adeff0 thiscall pb              void BSAudioManager::SetListenerUnderwater
 00ae9de0 thiscall p               u8   BSGameSound::Prepare
-00aec530 thiscall p               u8   IDirectSound8::CreateSoundBuffer
+00aec530 thiscall p               u8   BSGameSound Prepare (slot 0x28)
 00af7400 cdecl    www             u8   pick_file_in_directory
 00ba6cf0 thiscall pf              void ResetAlphaTimer
 0061b440 cdecl    pppp            u32  TESTopic::CreateConversation
