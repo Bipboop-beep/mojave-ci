@@ -39,7 +39,7 @@ const DEALLOCATE: u32 = 0x0040_1030;
 /// getter `006815c0` (the node's own address), the next node `00726070`,
 /// the head removal `0063f7b0`, the value removal `00905330`
 /// (thiscall(&value)), the membership test `005f65d0` (thiscall(&value),
-/// bool), the append `005ae3d0` (thiscall(&value)), the item set
+/// bool), the prepend `005ae3d0` (thiscall(&value)), the item set
 /// `00726c60` (thiscall(&value)) and the count `005ae380`.
 #[cfg(test)]
 const LIST_IS_EMPTY: u32 = 0x0082_56d0;
@@ -343,7 +343,7 @@ pub fn flee_package_get_closest_avoided_ref(e: &mut Engine, this: Ptr, reference
 
 // Translated from 009f1310 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `FleePackage::AddAvoidedRef` (Xbox PDB; thiscall(`reference`), `RET 4`):
-/// appends the reference to the avoid list (`005ae3d0`) unless it is there
+/// prepends the reference to the avoid list (`005ae3d0`) unless it is there
 /// (`005f65d0`); both get the address of the stack argument.
 pub fn flee_package_add_avoided_ref(e: &mut Engine, this: Ptr, reference: u32) {
     e.with_stack(4, |e, slot| {
@@ -836,7 +836,7 @@ fn check_load_block(e: &mut Engine, start: u32, length: u16) {
 /// `FleePackage::LoadGame` (Xbox PDB; the old format; thiscall): the
 /// `TESPackage` part (`00679340`); with save-game blocks the header (a
 /// wrong one printed) and the block length; the avoided references' ids
-/// (a 16-bit count, each appended as read), the `pRefFleeTo` and
+/// (a 16-bit count, each prepended as read), the `pRefFleeTo` and
 /// `pTeleportDoor` ids, the fields [`fn_009f1b70`] writes (`busehorse`
 /// from version 0x71); with blocks the buffer position is checked.
 pub fn flee_package_load_game(e: &mut Engine, this: Ptr) {
@@ -1015,7 +1015,7 @@ pub fn flee_package_save_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
 /// what [`flee_package_save_game`] writes, in its order: the `TESPackage`
 /// part (`006798c0`), the fields (`00864980`), the door and flee-to ids
 /// (`008648e0`), and the avoided ids (`00864a60` of them, each read into a
-/// cleared stack word and appended).
+/// cleared stack word and prepended).
 pub fn flee_package_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
     e.call(0x0067_98c0, &args![this, buffer]);
     for (offset, size) in [
