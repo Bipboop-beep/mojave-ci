@@ -29,6 +29,7 @@ pub mod game_file;
 pub mod game_ini;
 pub mod half_loaded_move;
 mod hitch_detection;
+mod hitch_line;
 pub mod hitch_log;
 pub mod launcher;
 pub mod mod_files;
