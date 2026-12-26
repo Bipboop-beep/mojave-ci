@@ -4779,8 +4779,8 @@ pub fn extra_data_list_finish_load_game(e: &mut Engine, this: Ptr<ExtraDataList>
 /// mask has a bit of the buffer's word at +0x2C is removed from the list,
 /// except the types `0x0D`, `0x2C`, `0x2E`, `0x49`, `0x54`, `0x5F`, `0x90` and
 /// `0x91` (the arms of the compiler's switch) and those whose mask has bit
-/// `0x40000000` when the reference is a file form (`00469860` on its word at
-/// +0x0C; false without a reference).
+/// `0x40000000` when the reference is not a created form (`00469860` on its
+/// word at +0x0C). A missing reference also counts as not created.
 pub fn fn_0042dae0(e: &mut Engine, this: Ptr<ExtraDataList>, buffer: u32) {
     let reference = e.vcall(buffer, 8, &args![]).u32();
     if reference != 0 {
