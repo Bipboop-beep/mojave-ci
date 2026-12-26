@@ -187,3 +187,58 @@ fn main() {
     }
     std::process::exit(app::run(raw));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_options_only_apply_to_capture_and_the_last_file_wins() {
+        if std::env::var_os("MCI_CAPTURE_ARGUMENT_TEST").is_none() {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", std::thread::current().name().unwrap()])
+                .env("MCI_CAPTURE_ARGUMENT_TEST", "1")
+                .env("MOJAVE_CI_GAME", "from-env")
+                .status()
+                .unwrap();
+            assert!(status.success());
+            return;
+        }
+        let parse = |args: &[&str]| {
+            capture_options(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+        };
+        assert!(parse(&["--unknown"]).unwrap().is_none());
+        assert_eq!(
+            parse(&["--capture"]).err().as_deref(),
+            Some("--capture needs a file")
+        );
+        for (flag, value, why) in [
+            ("--size", "1X2", "--size needs WIDTHxHEIGHT"),
+            ("--size", "3xy", "--size: not a number"),
+            ("--scroll", "-1", "--scroll: not a number"),
+        ] {
+            assert_eq!(
+                parse(&["--capture", "a", flag, value]).err().as_deref(),
+                Some(why)
+            );
+        }
+        let default = parse(&["--capture", "a"]).unwrap().unwrap();
+        assert_eq!(default.size, (960, 720));
+        assert_eq!(default.game, Some(PathBuf::from("from-env")));
+        let last = parse(&[
+            "--capture",
+            "a",
+            "--capture",
+            "b",
+            "--size",
+            "0x0",
+            "--game",
+            "explicit",
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(last.file, PathBuf::from("b"));
+        assert_eq!(last.game, Some(PathBuf::from("explicit")));
+        assert_eq!(last.size, (0, 0));
+    }
+}
