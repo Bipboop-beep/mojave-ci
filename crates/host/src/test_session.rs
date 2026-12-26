@@ -2,15 +2,15 @@
 //! everything the player enters and every step of its clock, so that the same run can be played
 //! again without a person (`NV_TEST_REPLAY=FILE`), and says live what it does (`live.txt`).
 //!
-//! **What makes a run repeat.** With its threads stepped the game depends on three things from
-//! outside: its files, the player's input and the clock. A session therefore runs on the virtual
-//! clock of `NV_REPEATABLE` (fixed wall clock and process id, queries waited for), and this module
+//! **What makes a run repeat.** With its threads stepped the game depends on inputs from
+//! outside: files, controls, the clock and GPU query answers. A session runs on the virtual
+//! clock of `NV_REPEATABLE` (fixed wall clock and process id), and this module
 //! moves that clock by the real time that passed, at points that come back in the same order in
 //! every run: the game's own clock calls and sleeps ([`WRAPPED`]) and the end of each of main's
 //! frames. Each move is written down with its place. A replay makes the same moves at the same
 //! places. The game's random numbers need nothing more: their seeds come from the clock.
 //!
-//! **Files in DIR**: `input.tsv` ([`Event`]), `track.tsv` (each frame's clock, call counts and
+//! **Files in DIR**: `input.tsv` ([`Event`] and `q` GPU answers), `track.tsv` (clock, calls and
 //! the player's place: the same in every exact replay), `times.tsv` (each frame's real time),
 //! `live.txt` (the state now, for a display beside the game) and `recordings/NN/` (F10 to F10).
 //!
@@ -28,6 +28,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 mod live;
+mod queries;
 mod sound_watch;
 
 /// The recording key: `DIK_F10`. The game has no use for it and it is the session's alone, so it
@@ -38,7 +39,8 @@ const STEP_US: u64 = 2000;
 /// A frame after the recorded ones: a 60th of a second.
 const AFTER_US: u64 = 16_667;
 /// The first line of `input.tsv`.
-const HEADER: &str = "mci-input 1";
+const HEADER: &str = "mci-input 2";
+const LEGACY: &str = "mci-input 1";
 
 /// One line of `input.tsv`. Lines before an [`Event::Frame`] belong to that frame.
 #[derive(Clone, Debug, PartialEq)]
@@ -106,20 +108,33 @@ impl Event {
 
 /// `input.tsv`'s events. A last line cut short (the run was ended by force) is left out; any
 /// other line that can't be read refuses the file.
-fn read_events(text: &str) -> Result<VecDeque<Event>, String> {
+fn read_input(text: &str) -> Result<(VecDeque<Event>, Option<queries::Reads>), String> {
     let mut lines = text.split_inclusive('\n');
-    if lines.next().map(str::trim_end) != Some(HEADER) {
-        return Err(format!("its first line is not \"{HEADER}\""));
-    }
+    let mut reads = match lines.next().map(str::trim_end) {
+        Some(HEADER) => Some(queries::Reads::default()),
+        Some(LEGACY) => None,
+        _ => return Err(format!("expected {HEADER} or {LEGACY}")),
+    };
+    let mut frame = 0;
     let mut events = VecDeque::new();
     for (i, line) in lines.enumerate() {
         if !line.ends_with('\n') {
             break;
         }
+        if line.starts_with("q ") {
+            reads
+                .as_mut()
+                .and_then(|r| r.parse(line.trim_end(), frame))
+                .ok_or_else(|| format!("invalid query in frame {frame} at line {}", i + 2))?;
+            continue;
+        }
         let event = Event::parse(line.trim_end());
+        if matches!(event, Some(Event::Frame(_))) {
+            frame += 1;
+        }
         events.push_back(event.ok_or_else(|| format!("line {} can't be read", i + 2))?);
     }
-    Ok(events)
+    Ok((events, reads))
 }
 
 /// The mouse of one frame, as `Host::mouse` hands it to the game.
@@ -159,6 +174,13 @@ impl Recorder {
 
     fn add(&mut self, event: &Event) {
         let _ = writeln!(self.text, "{event}");
+    }
+
+    fn end_frame(&mut self, reads: Option<&mut queries::Reads>, us: u64) {
+        if let Some(reads) = reads {
+            reads.write(&mut self.text);
+        }
+        self.add(&Event::Frame(us));
     }
 
     fn keys(&mut self, now: &[bool; 256]) {
@@ -347,6 +369,7 @@ enum Side {
 
 struct State {
     side: Side,
+    reads: Option<queries::Reads>,
     /// When the clock started, and what it read then (us).
     origin: Instant,
     start_us: u64,
@@ -504,18 +527,22 @@ pub fn start(e: &mut Engine, exe: &Path) -> Result<bool, String> {
     let fail = |what: &Path, why: String| format!("NV_TEST_SESSION: {}: {why}", what.display());
     std::fs::create_dir_all(&dir).map_err(|w| fail(&dir, w.to_string()))?;
     let var = |name| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
-    let (side, date) = match var("NV_TEST_REPLAY").map(PathBuf::from) {
+    let (side, date, reads) = match var("NV_TEST_REPLAY").map(PathBuf::from) {
         None => {
             let date = date_now();
-            (Side::Record(Recorder::new(date)), date)
+            (
+                Side::Record(Recorder::new(date)),
+                date,
+                Some(queries::Reads::default()),
+            )
         }
         Some(file) => {
             let text = std::fs::read_to_string(&file).map_err(|w| fail(&file, w.to_string()))?;
-            let events = read_events(&text).map_err(|w| fail(&file, w))?;
+            let (events, reads) = read_input(&text).map_err(|w| fail(&file, w))?;
             let to = var("NV_TEST_REPLAY_TO").and_then(|v| v.parse().ok());
             let player = Player::new(events, to, var("NV_TEST_REPLAY_SAVE").as_deref());
             let date = player.date.unwrap_or_else(date_now);
-            (Side::Replay(player), date)
+            (Side::Replay(player), date, reads)
         }
     };
     let bytes = std::fs::read(exe).map_err(|w| fail(exe, w.to_string()))?;
@@ -541,8 +568,12 @@ pub fn start(e: &mut Engine, exe: &Path) -> Result<bool, String> {
     let live = Arc::new(Mutex::new(live::Now::new(recording)));
     let out = writer(&dir).map_err(|w| fail(&dir, w.to_string()))?;
     let now = Instant::now();
+    if let Some(filter) = queries::hook(&reads) {
+        engine_platform::d3d9real::set_query_filter(e, Some(filter));
+    }
     let _ = SESSION.set(Mutex::new(State {
         side,
+        reads,
         origin: now,
         start_us: e.clock_peek_us(),
         date,
@@ -669,10 +700,17 @@ pub fn frame_end(e: &mut Engine, frames: u64) -> bool {
     let us = match &mut s.side {
         Side::Record(r) => {
             let us = (s.origin.elapsed().as_micros() as u64).saturating_sub(now);
-            r.add(&Event::Frame(us));
+            r.end_frame(s.reads.as_mut(), us);
             us
         }
         Side::Replay(p) => {
+            if let Some(reads) = &mut s.reads {
+                // Waiting resumes next frame after a mismatch or the last recorded frame.
+                if reads.over(s.frame, frames, p.to) {
+                    engine_platform::d3d9real::set_query_filter(e, None);
+                    s.reads = None;
+                }
+            }
             let before = p.differs;
             let us = p.frame_end(s.frame);
             if before.is_none() && p.differs.is_some() {

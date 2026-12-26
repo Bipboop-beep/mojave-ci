@@ -1,5 +1,9 @@
 use super::*;
 
+fn read_events(text: &str) -> Result<VecDeque<Event>, String> {
+    read_input(text).map(|(events, _)| events)
+}
+
 fn all_events() -> Vec<Event> {
     vec![
         Event::Date(134_000_000_000_000_000),

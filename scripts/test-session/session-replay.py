@@ -153,6 +153,15 @@ def compare(folder):
     for run in runs:
         at = os.path.join(root, run)
         try:
+            with open(os.path.join(at, "start.log"), errors="replace") as log:
+                for line in log:
+                    if "test session: query mismatch" in line or "invalid query in frame" in line:
+                        out.append(f"{run}: {line.strip()}")
+                        failed = True
+                        break
+        except FileNotFoundError:
+            out.append(f"{run}: no start.log: the GPU's answers were not checked")
+        try:
             mine = track(os.path.join(at, "track.tsv"), end)
         except ValueError as error:
             out.append(f"{run}: {error}")

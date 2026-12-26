@@ -132,7 +132,29 @@ echo save > "$d/state/after/Saves/replayend.fos"
 sed -n '92p' "$s/track.tsv" >> "$d/track.tsv"
 python3 -I "$here/session-replay.py" compare "$r" > "$t/out"
 has "3: 91 frames"
+has "3: no start.log: the GPU's answers were not checked"
 has "equal in all 90 frames"
+# Version 2 groups polls between frame markers. The session tools count only the frames.
+sed '1s/mci-input 1/mci-input 2/; 3i\
+q 0 12 1 10000 1 0
+' "$s/input.tsv" > "$t/input"
+mv "$t/input" "$s/input.tsv"
+cp "$s/input.tsv" "$r/input.tsv"
+python3 -I "$here/session-summary.py" "$s" > "$t/out"
+has "typical frame 20 ms"
+python3 -I "$here/session-replay.py" pack "$s" > "$t/out"
+has "Recording 01: frames 10 to 90."
+python3 -I "$here/session-replay.py" plan "$r" > "$t/out"
+has "NV_TEST_REPLAY_TO=90"
+python3 -I "$here/session-replay.py" compare "$r" > "$t/out"
+has "equal in all 90 frames"
+echo "test session: query mismatch in frame 89: unused reads" > "$d/start.log"
+if python3 -I "$here/session-replay.py" compare "$r" > "$t/out"; then fail "query mismatch passed"; fi
+has "query mismatch in frame 89"
+echo "invalid query in frame 89 at line 99" > "$d/start.log"
+if python3 -I "$here/session-replay.py" compare "$r" > "$t/out"; then fail "invalid query passed"; fi
+has "invalid query in frame 89"
+rm "$d/start.log"
 echo sound > "$d/sound.flac"
 if python3 -I "$here/session-replay.py" compare "$r" > "$t/out"; then fail "different sound passed"; fi
 has "sound: 0 of 1 equal"
