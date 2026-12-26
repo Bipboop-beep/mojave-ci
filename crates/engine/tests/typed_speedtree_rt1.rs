@@ -748,10 +748,10 @@ fn set_tree_size() {
 }
 
 #[test]
-fn branch_wind_level() {
+fn tree_seed() {
     Diff::new(entry!(
         0x00b0_6440,
-        speedtreert::branch_wind_level(Ptr<Tree>) -> u32
+        speedtreert::tree_seed(Ptr<Tree>) -> u32
     ))
     .object_case(&[Input::Flag], |e, t, c| {
         let engine = e.get(t, Tree::m_pEngine).addr();

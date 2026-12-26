@@ -448,7 +448,7 @@ fn compute_speed_tree(
     let used_seed = typed_call!(
         speedtree::FAMILY,
         0x00b0_6440,
-        speedtreert::branch_wind_level(e, tree)
+        speedtreert::tree_seed(e, tree)
     );
     e.set(this, BSTreeModel::iSeed, used_seed);
     let height = typed_call!(

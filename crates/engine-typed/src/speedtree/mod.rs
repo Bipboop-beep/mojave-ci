@@ -444,7 +444,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b0_61e0, speedtreert::destruct_file_access(Ptr)),
         entry!(0x00b0_6260, speedtreert::get_tree_size(Ptr<speedtreert::CSpeedTreeRT>, u32, u32)),
         entry!(0x00b0_6280, speedtreert::set_tree_size(Ptr<speedtreert::CSpeedTreeRT>, f32, f32)),
-        entry!(0x00b0_6440, speedtreert::branch_wind_level(Ptr<speedtreert::CSpeedTreeRT>) -> u32),
+        entry!(0x00b0_6440, speedtreert::tree_seed(Ptr<speedtreert::CSpeedTreeRT>) -> u32),
         entry!(0x00b0_6660, speedtreert::set_branch_lighting_method(Ptr<speedtreert::CSpeedTreeRT>, u32)),
         entry!(0x00b0_6810, speedtreert::set_leaf_lighting_method(Ptr<speedtreert::CSpeedTreeRT>, u32)),
         entry!(0x00b0_69c0, speedtreert::set_frond_lighting_method(Ptr<speedtreert::CSpeedTreeRT>, u32)),

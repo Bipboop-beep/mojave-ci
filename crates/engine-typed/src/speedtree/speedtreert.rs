@@ -1426,7 +1426,7 @@ pub fn set_tree_size(e: &mut Engine, this: Ptr<CSpeedTreeRT>, size: f32, varianc
 /// The engine's `+0x48` word (the tree seed), when the engine's
 /// transient data is intact; otherwise `SetError` is told and 0 returned (unnamed in the engine
 /// map).
-pub fn branch_wind_level(e: &mut Engine, this: Ptr<CSpeedTreeRT>) -> u32 {
+pub fn tree_seed(e: &mut Engine, this: Ptr<CSpeedTreeRT>) -> u32 {
     let mut result = 0;
     speedtree_try(e, NAME_SET_TREE_SIZE, |e| {
         let engine = e.get(this, CSpeedTreeRT::m_pEngine);
