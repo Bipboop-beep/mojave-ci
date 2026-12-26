@@ -248,7 +248,7 @@ const NODE_DELETE: u32 = 0x0047_02f0;
 const OBJECT_RELEASE: u32 = 0x0044_59e0;
 /// The list's sort (`0083fd60`, compare function).
 const LIST_SORT: u32 = 0x0083_fd60;
-/// The terminal stack's pop of its first item (`0063f7b0`) and append of the value at an
+/// The terminal stack's pop of its first item (`0063f7b0`) and prepend of the value at an
 /// address (`005ae3d0`).
 const LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const LIST_APPEND_ADDRESS: u32 = 0x005a_e3d0;
