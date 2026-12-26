@@ -1110,9 +1110,7 @@ fn filtering_and_adding_threats() {
         base_world(e, c.word(0));
         install_custom_map(e, false);
         install_lock_hooks(e);
-        let flag = e.mem.alloc(4);
-        e.mem.set_u8(flag, c.word(1) as u8);
-        e.mem.set_u32(SETTING_BOOL_DEBUG, flag - 4);
+        e.mem.set_u8(SETTING_BOOL_DEBUG + 4, c.word(1) as u8);
         let mode = c.word(0);
         if mode == 8 {
             e.mem.set_u32(FLOAT_MAX, 0x7f80_0001);

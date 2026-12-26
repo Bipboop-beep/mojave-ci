@@ -255,7 +255,7 @@ fn stand_ins(e: &mut Engine) {
     }
     answering!(
         0x0055_e730 => MOBILE_SIZE, 0x0055_e940 => NONE, 0x0055_ec40 => NONE,
-        0x0055_f240 => NONE, 0x0055_f5f0 => NONE, 0x0055_f780 => NONE, 0x0055_f5b0 => NONE,
+        0x0055_f240 => NONE, 0x0055_f5f0 => NONE, 0x0055_f780 => NONE,
         0x0057_1b50 => NONE,
         0x0086_7da0 => NONE, 0x005b_9b00 => NONE, 0x0047_0470 => NONE,
         0x0093_34b0 => PROCESS_LEVEL, 0x0093_7b30 => NONE, 0x005a_e380 => LIST_COUNT,

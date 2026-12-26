@@ -3616,13 +3616,29 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         })
         .run()
         .assert_same();
+    // Two matching shader effects compete for the minimum or for cleanup.
+    fn shader_pair(e: &mut Engine, lists: u32, weapon: bool) {
+        for value in [3.0, 1.0] {
+            let effect = object(e, 0x100);
+            e.mem.set_u32(effect + 0x20, 1);
+            e.mem.set_u32(effect + 0xc, 0x1234);
+            e.mem.set_f32(effect + 0x10, value);
+            e.mem.set_u8(effect + 0x28, u8::from(weapon));
+            e.mem.set_u32(effect + 0x30, 0x5678);
+            append(e, lists + 0x60, effect);
+        }
+    }
     Diff::new(entry!(0x0097_4cb0, process_lists::fn_00974cb0(Ptr, u32) -> u32))
         .common()
-        .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
             effect_sweep_callees(e);
             seed_effects(e, lists);
+            if case.word(1) == 3 {
+                shader_pair(e, lists, false);
+                return vec![lists, 0x1234];
+            }
             let worldspace = effect_field(e, lists, case.word(1), 0xc);
             vec![lists, worldspace]
         })
@@ -3635,13 +3651,17 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
     .common()
     .inputs(&[
         Input::Of(&SEEDS[..8]),
-        Input::Of(&[0, 1, 2]),
+        Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
     ])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));
         effect_sweep_callees(e);
         seed_effects(e, lists);
+        if case.word(1) == 3 {
+            shader_pair(e, lists, true);
+            return vec![lists, 0x1234, 0x5678];
+        }
         let worldspace = effect_field(e, lists, case.word(1), 0xc);
         let shader = effect_field(e, lists, case.word(2), 0x30);
         vec![lists, worldspace, shader]
@@ -4433,7 +4453,10 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
                 const DIALOGUE: u8 = 0x1c;
                 const KIND: u32 = 0x20;
                 let process = e.mem.u32(a + CURRENT_PROCESS);
-                if process != 0 && i & 1 == 0 {
+                if i == 1 {
+                    answer(e, a, 0x100, 1);
+                }
+                if process != 0 && i < 4 {
                     let dialogue = e.mem.alloc(KIND + 4);
                     e.mem.set_u8(dialogue + KIND, DIALOGUE);
                     answer(e, process, CURRENT_PACKAGE, dialogue);

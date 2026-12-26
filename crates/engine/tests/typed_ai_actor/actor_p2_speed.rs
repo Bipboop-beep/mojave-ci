@@ -214,7 +214,7 @@ impl World {
         let actor = object(e, 0x200);
         let owner = object(e, 0x10);
         let process = object(e, 0x100);
-        let controller = e.mem.alloc(0x100);
+        let controller = e.mem.alloc(0x148);
         let mover = object(e, 0x10);
         let target_mover = object(e, 0x10);
         let target = object(e, 0x200);
@@ -343,7 +343,8 @@ impl World {
         set_answer(e, 0x03, u32::from(bit(seed, 13)));
         set_answer(e, 0x04, pick(seed, 14, &[0xe3, 0xe5, 0xf2, 0xe4]));
         set_answer(e, 0x05, if bit(seed, 17) { 2 } else { 0x102 });
-        set_answer(e, 0x07, u32::from(bit(seed, 19)));
+        e.mem
+            .set_u32(controller + 0x144, if bit(seed, 19) { 5 } else { 0 });
         set_answer(e, 0x08, u32::from(bit(seed, 20)));
         set_answer(e, 0x09, 0x0760_0000);
         set_answer(e, 0x0a, pick(seed, 21, &[0, 1]));

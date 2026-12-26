@@ -1019,7 +1019,7 @@ fn pc_p4_usability_test() {
         let player = new_player(e);
         let seed = case.word(0);
         let kind = case.word(1) as u8;
-        // A process whose 0x148 slot answers an ItemChange of the entry's form.
+        // Slot 0x148 returns the equipped weapon entry, separate from the candidate ammo.
         let process = new_process(e);
         e.mem.set_u32(player + 0x68, process);
         let form = object(e, 0x20);
@@ -1027,7 +1027,8 @@ fn pc_p4_usability_test() {
         e.mem.set_u32(form + 0x10, seed % 4);
         answer(e, form, 0x94, seed & 1);
         let weapon_entry = e.mem.alloc(0xc);
-        e.mem.set_u32(weapon_entry + 8, form);
+        let weapon = object(e, 0xac);
+        e.mem.set_u32(weapon_entry + 8, weapon);
         answer(
             e,
             process,
@@ -1068,9 +1069,10 @@ fn pc_p4_usability_test() {
         e.mem.set_u32(FORM_TEST_A, seed & 1);
         e.mem.set_u32(FORM_TEST_B, (seed >> 1) & 1);
         // The weapon's two forms at +0xa4.
-        e.mem.set_u32(form + 0xa4, form);
+        e.mem
+            .set_u32(weapon + 0xa4, if seed & 4 == 0 { form } else { 0 });
         let second = if seed & 0x10 != 0 { object(e, 0x20) } else { 0 };
-        e.mem.set_u32(form + 0xa8, second);
+        e.mem.set_u32(weapon + 0xa8, second);
         e.register(0x0047_4a00, |e: &mut Engine, a| ret(e.mem.u32(a[0])));
         e.register(0x0047_4a40, |e: &mut Engine, a| ret(e.mem.u32(a[0] + 4)));
         e.mem

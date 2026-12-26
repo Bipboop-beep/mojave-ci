@@ -1126,9 +1126,9 @@ fn move_step_helpers() {
 /// The controller's flag words the tests and setters get.
 static FLAGS: [u32; 7] = [0, 0x20, 0x100, 0x40000, 0x0200_0000, 0x0400_0000, u32::MAX];
 
-/// The common part of the controller's Diffs: a controller (0x600 bytes) whose flag set (+0x410,
-/// its word at +4, and `this`'s own +4 for `009304b0`) holds the case's flags, +0x18 its flag 0x20,
-/// +0x434 a word from them; and the global float `00930620` copies (a signalling NaN for odd seeds).
+/// The controller flags at +0x414 and the standalone flags at +4 have opposite bits.
+/// +0x18 holds flag 0x20, +0x434 a derived word. The float copied by 00930620 is a signalling
+/// NaN for odd seeds.
 trait OnController {
     fn on_controller(self) -> Diff;
     fn on_controller_with(self, words: &'static [u32]) -> Diff;
@@ -1141,7 +1141,7 @@ impl OnController for Diff {
             .setup(|e, case| {
                 world(e, case.word(0), false);
                 let c = e.mem.alloc(0x600);
-                e.mem.set_u32(c + 4, case.word(1));
+                e.mem.set_u32(c + 4, !case.word(1));
                 e.mem.set_u32(c + 0x18, case.word(1) & 0x20);
                 e.mem.set_u32(c + 0x414, case.word(1));
                 e.mem.set_u32(c + 0x434, case.word(1) ^ 0x55);

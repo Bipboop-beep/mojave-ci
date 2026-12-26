@@ -5014,7 +5014,7 @@ fn ledge_hides_point() {
     ))
     .family(&engine_core::typed::leaf::LEAVES)
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
         Input::Flag,
         Input::Of(&[0x4100_0000, 0x4110_0000, 0x7f80_1234]),
     ])
@@ -5044,7 +5044,24 @@ fn ledge_hides_point() {
         for (base, y) in [(cover + 0x28, -1.0), (cover + 0x34, 1.0)] {
             e.mem.set_f32(base, x);
             e.mem.set_f32(base + 4, y);
-            e.mem.set_f32(base + 8, height);
+            let z = match mode {
+                6 => {
+                    if y < 0.0 {
+                        0.0
+                    } else {
+                        16.0
+                    }
+                }
+                7 => {
+                    if y < 0.0 {
+                        16.0
+                    } else {
+                        0.0
+                    }
+                }
+                _ => height,
+            };
+            e.mem.set_f32(base + 8, z);
         }
         e.mem.set_f32(point, if mode == 4 { 0.0 } else { 7.0 });
         e.register_double(0x009a_7fa0, |_, _| 2.0f32.into_ret());
@@ -5063,7 +5080,7 @@ fn cover_safe() {
     ))
     .family(&engine_core::typed::leaf::LEAVES)
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         Input::Of(&[0, 1, 0x100]),
         Input::Of(&[127, 128, 150, 151]),
     ])
@@ -5085,8 +5102,25 @@ fn cover_safe() {
         e.mem.set_u32(vt + 0x1f4, 0x7710_0000);
         e.mem.set_u32(vt + 0x2bc, 0x7710_0004);
         e.mem.set_f32(point, f32::from(c.word(2).to_le_bytes()[0]));
-        if mode == 5 {
+        if mode >= 5 {
             e.mem.set_u8(cover + 0x4c, 2);
+        }
+        if mode == 6 {
+            e.map(0x0101_1000, 0x2000);
+            e.mem.set_f64(0x0101_1588, 0.5);
+            e.mem.set_f64(0x0101_2070, 1.0);
+            let controller = e.mem.alloc(0xd8);
+            e.mem.set_u32(state + 0x1c4, controller);
+            e.mem.set_f32(controller + 0xcc, 5.0);
+            // A reference with both bounds at its position has zero firing offset.
+            e.mem.set_u32(vt + 0x100, 0x7710_0004);
+            e.mem.set_u32(vt + 0x1d8, 0x7710_0000);
+            e.mem.set_u32(vt + 0x1dc, 0x7710_0000);
+            for (base, y) in [(cover + 0x28, -1.0), (cover + 0x34, 1.0)] {
+                e.mem.set_f32(base, 32.0);
+                e.mem.set_f32(base + 4, y);
+                e.mem.set_f32(base + 8, 8.0);
+            }
         }
         e.register_double(0x7710_0000, move |_, _| position.into_ret());
         e.register_double(0x7710_0004, |_, _| 0.0f32.into_ret());

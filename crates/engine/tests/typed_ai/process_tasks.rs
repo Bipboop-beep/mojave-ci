@@ -2649,9 +2649,9 @@ fn middle_high_process_clear_current_furniture_paths() {
     .with_paths(
         &[
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Bits(0x1234)]),
                 Region(0, 0x144),
-                Set32(Member(0, 0x140), Zero),
+                Set32(Member(0, 0x140), Bits(0x1234)),
                 Answer(0x0090_5330, &[Sample(2)]),
             ],
             &[
@@ -3908,7 +3908,7 @@ fn combatcontroller_update_b_force_sneak_paths() {
     .with_paths(
         &[
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Bits(1)]),
                 Region(0, 0xcc),
                 Set8(Member(0, 0xc7), Bits(1)),
                 Answer(0x008b_39f0, &[Sample(4)]),

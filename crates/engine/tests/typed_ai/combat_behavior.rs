@@ -5213,9 +5213,9 @@ fn modifierlist_get_paths() {
         .family(&AI)
         .with_paths(
             &[
-                &[Arguments(&[Zero, Zero, Zero])],
-                &[Arguments(&[Zero, Zero, Bits(1)])],
-                &[Arguments(&[Zero, Zero, Bits(2)])],
+                &[Arguments(&[Bits(0xc000_0000), Bits(0x3f80_0000), Zero])],
+                &[Arguments(&[Bits(0x4000_0000), Bits(0xbf80_0000), Bits(1)])],
+                &[Arguments(&[Sample(0), Bits(0x3f80_0000), Bits(2)])],
                 &[Arguments(&[Bits(0x3f80_0000), Bits(0x3f80_0000), Zero])],
                 &[Arguments(&[Bits(0xbf80_0000), Bits(0xbf80_0000), Bits(1)])],
             ],
@@ -6253,6 +6253,17 @@ fn query_double_1_5_paths() {
                     Set8(Member(0, 0), Zero),
                     Answer(0x0047_6b20, &[Sample(5)]),
                     Answer(0x00ec_62c0, &[Sample(6)]),
+                ],
+                &[
+                    Arguments(&[At(0), Bits(0x3f80_0000)]),
+                    Region(0, 4),
+                    Set32(Global(0x0101_6ff0), Zero),
+                    Set32(Global(0x0101_6ff4), Bits(0x3ff8_0000)),
+                    Set8(Member(0, 0), Bits(1)),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Set32(Global(0x0101_2070), Zero),
+                    Set32(Global(0x0101_2074), Bits(0x3ff0_0000)),
                 ],
             ],
             true,

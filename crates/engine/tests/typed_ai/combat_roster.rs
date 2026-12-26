@@ -479,7 +479,18 @@ fn group_merge_target() {
         combat_roster::merge_target(Ptr<CombatTarget>, Ptr<CombatTarget>)
     ))
     .roster()
-    .setup(|e, c| group_case(e, c, &[Arg::Target, Arg::SecondTarget]))
+    .setup(|e, c| {
+        let args = group_case(e, c, &[Arg::Target, Arg::SecondTarget]);
+        for (offset, x) in [(0x18, 1.0), (0x28, 2.0), (0x38, 3.0)] {
+            e.mem.set_f32(args[1] + offset, x);
+        }
+        e.mem.set_u16(args[0] + 0x4a, 3);
+        e.mem.set_u16(args[1] + 0x4a, 4);
+        e.mem.set_u8(args[0] + 0x64, 250);
+        e.mem.set_u8(args[1] + 0x64, 10);
+        e.mem.set_u8(args[1] + 0x65, 7);
+        args
+    })
     .run()
     .assert_same();
 }
@@ -1003,7 +1014,14 @@ fn group_copy_target_array() {
         combat_roster::copy_target_array(Ptr<BSSimpleArray>, Ptr<BSSimpleArray>)
     ))
     .roster()
-    .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Array]))
+    .setup(|e, c| {
+        let args = group_case(e, c, &[Arg::Array, Arg::Array]);
+        let source = e.mem.u32(args[0] + BUFFER);
+        for offset in (0..e.mem.u32(args[0] + COUNT) * TARGET_BYTES).step_by(4) {
+            e.mem.set_u32(source + offset, 0x1234_0000 + offset);
+        }
+        args
+    })
     .run()
     .assert_same();
 }

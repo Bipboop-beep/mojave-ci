@@ -888,8 +888,8 @@ fn mobile_object_dialogue_sound_callbacks() {
 /// 0x1000000 the face animated.
 const FINISH: &[u32] = &[
     0x000_0000, 0x000_007c, 0x000_000c, 0x000_0084, 0x000_0001, 0x000_03c1, 0x000_0101, 0x000_0141,
-    0x000_0181, 0x000_0003, 0x000_0002, 0x18_5e402, 0x00_27c02, 0x000_2002, 0x000_6402, 0x07_18102,
-    0x0e_b0402, 0x000_0402, 0x100_0402, 0x14_7c402,
+    0x000_0181, 0x000_0003, 0x000_0002, 0x18_5e402, 0x18_7e402, 0x00_27c02, 0x000_2002, 0x000_6402,
+    0x07_18102, 0x0e_b0402, 0x000_0402, 0x100_0402, 0x14_7c402,
 ];
 
 #[test]
@@ -922,7 +922,7 @@ fn mobile_object_dialogue_callback_finish_and_counts() {
             e.mem.set_u32(current + 0x94, listener);
             on(e, b.process, 0x27c, current);
             if bit(v, 0x200) {
-                set_answer(e, 0x008c_dd90, 0x007c_0000);
+                e.mem.set_u32(current + 0xa8, 0x007c_0000);
             }
             // Mode 3.
             on(

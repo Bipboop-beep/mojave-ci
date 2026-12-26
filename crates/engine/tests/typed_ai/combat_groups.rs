@@ -98,11 +98,19 @@ fn reply(e: &mut Engine, addr: u32, values: &'static [Value], regions: &[(u32, u
     let observed = regions.to_vec();
     let count = e.mem.alloc(WORD);
     e.mem.set_u32(count, 0);
-    e.register_double(addr, move |e, _| {
+    e.register_double(addr, move |e, a| {
         snapshot::witness(e, &observed);
         let index = e.mem.u32(count);
         e.mem.set_u32(count, index + 1);
         let eax = values[index as usize].resolve(seed);
+        match addr {
+            0x0098_87b0 if seed == 1 => e.mem.set_i32(a[3], 42),
+            0x0063_9730 => {
+                e.mem.set_f32(a[1], 0.6);
+                e.mem.set_f32(a[2], 0.8);
+            }
+            _ => {}
+        }
         Ret {
             eax,
             edx: !eax,
