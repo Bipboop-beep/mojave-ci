@@ -253,15 +253,19 @@ fn real_archives(data: &std::path::Path) -> Vec<(String, u16, Vec<u32>)> {
     out
 }
 
-/// [`owner_of_real_archives`]'s world: every archive of `all` in one list, each one's file entries 16
-/// MB apart above the memory the test maps. Answers, for each archive, its first directory's first
-/// entry, its middle one's last entry and the end of its last one, then an entry in no archive.
+/// [`owner_of_real_archives`]'s world: every archive of `all` in one list, with a gap of one file entry
+/// between archives so an end address never belongs to the next archive. Answers each archive's
+/// first entry, its middle directory's last entry and the end of its last directory, then an
+/// entry in no archive.
 fn real_world(e: &mut Engine, all: &[(String, u16, Vec<u32>)]) -> Vec<u32> {
     stand_ins(e);
     let mut archives = Vec::new();
     let mut entries = Vec::new();
-    for (i, (_, types, counts)) in all.iter().enumerate() {
-        let entries_at = 0x4000_0000 + 0x0100_0000 * i as u32;
+    // A miss can log enter, two reference operations per archive on each
+    // of two passes, and leave. Each log record takes eight bytes.
+    e.map(LOG, 4 + 8 * (2 + 4 * all.len() as u32));
+    let mut entries_at = 0x4000_0000;
+    for (_, types, counts) in all {
         let (a, starts) = archive(e, *types, 1, counts, Some(entries_at));
         archives.push(a);
         let mid = counts.len() / 2;
@@ -271,13 +275,13 @@ fn real_world(e: &mut Engine, all: &[(String, u16, Vec<u32>)]) -> Vec<u32> {
                 .get(mid)
                 .map_or(0, |&s| s + 16 * counts[mid].saturating_sub(1)),
         );
-        entries.push(
-            starts
-                .last()
-                .map_or(0, |&s| s + 16 * counts[counts.len() - 1]),
-        );
+        let end = starts
+            .last()
+            .map_or(entries_at, |&s| s + 16 * counts[counts.len() - 1]);
+        entries.push(end);
+        entries_at = end + 16;
     }
-    entries.push(0x7fff_0000);
+    entries.push(entries_at);
     list(e, &archives);
     entries
 }
@@ -327,5 +331,30 @@ fn owner_of_real_archives() {
             .run()
             .assert_same();
         eprintln!("{name}: {} cases in {:?}", picked.len(), start.elapsed());
+    }
+}
+
+#[test]
+fn large_archive_list_keeps_entry_ranges_separate_and_logs_both_passes() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&archives::ARCHIVES], "archives");
+        }
+        let all = vec![(String::new(), 1, vec![1]); 200];
+        let entries = real_world(&mut e, &all);
+        let missing = *entries.last().unwrap();
+        assert_eq!(e.call(0x00af_6910, &[missing, 1]).u32(), 0);
+        // Enter, two passes with an increment and decrement per archive, leave.
+        assert_eq!(e.mem.u32(LOG), 2 + 4 * all.len() as u32);
+        e.mem.set_u32(LOG, 0);
+        let last = entries[3 * (all.len() - 1)];
+        let owner = e.call(0x00af_6910, &[last, 0xffff]).u32();
+        assert_ne!(owner, 0);
+        assert_eq!(e.mem.u32(e.mem.u32(owner + 0x184) + 0xc), last);
+        e.mem.set_u32(LOG, 0);
+        assert_eq!(e.call(0x00af_6910, &[entries[2], 0xffff]).u32(), 0);
+        // The original omits LeaveCriticalSection on an any-type miss.
+        assert_eq!(e.mem.u32(LOG), 1 + 2 * all.len() as u32);
     }
 }
