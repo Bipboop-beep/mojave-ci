@@ -130,6 +130,95 @@ fn a_recording_keeps_the_input_from_the_start_and_its_frames() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// The console's keys as frames after the end, codes and lengths; what no key types is left out.
+#[test]
+fn the_typed_save_has_its_frames_and_codes() {
+    assert_eq!(
+        save_keys("z-9"),
+        [
+            (30, 0x29, 3),
+            (80, 0x1f, 3),
+            (88, 0x1e, 3),
+            (96, 0x2f, 3),
+            (104, 0x12, 3),
+            (112, 0x39, 3),
+            (120, 0x2c, 3),
+            (128, 0x0a, 3),
+            (136, 0x1c, 3),
+        ]
+    );
+    assert_eq!(
+        "10qplam ".chars().map(code_of).collect::<Vec<_>>(),
+        [0x02, 0x0b, 0x10, 0x19, 0x26, 0x1e, 0x32, 0x39].map(Some)
+    );
+    assert_eq!(code_of('A'), None);
+}
+
+/// 60 frames after the recorded ones without a save, 300 after the last key with one; each a 60th of a second.
+/// The end asked for is never later than the recorded one.
+#[test]
+fn a_replay_runs_on_for_a_fixed_number_of_frames() {
+    let play = |to, save| {
+        let mut p = Player::new([Event::Frame(10), Event::Frame(20)].into(), to, save);
+        for frame in 0..p.to {
+            p.input(frame);
+            p.frame_end(frame);
+        }
+        p.input(p.to);
+        assert_eq!((p.step(0), p.frame_end(p.to)), (0, 16_667));
+        let last = (0..1000).find(|&frame| p.done(frame)).unwrap();
+        (p.to, last)
+    };
+    assert_eq!(play(None, None), (2, 62));
+    assert_eq!(play(Some(1), None), (1, 61));
+    assert_eq!(play(Some(9), None), (2, 62));
+    // `save a`: Enter 128 frames after the end.
+    assert_eq!(play(None, Some("a")), (2, 430));
+}
+
+/// A key typed after the end is down for three frames; motion is one frame's, held buttons and keys stay.
+#[test]
+fn motion_lasts_one_frame_and_buttons_stay() {
+    let events = [
+        Event::Mark(1, true),
+        Event::Key(0x11, true),
+        Event::Motion([1, 2, 3]),
+        Event::Buttons(0b1000_0010),
+        Event::Pointer([0.5, 0.25]),
+        Event::Active(7),
+        Event::Frame(10),
+        Event::Frame(10),
+    ];
+    let mut p = Player::new(events.into(), None, Some(""));
+    let buttons = std::array::from_fn(|i| i == 1 || i == 7);
+    let (keys, mouse) = p.input(0);
+    assert!(keys[0x11]);
+    assert_eq!(
+        mouse,
+        Mouse {
+            motion: [1, 2, 3],
+            buttons,
+            pointer: Some([0.5, 0.25]),
+            reactivated: Some(7),
+        }
+    );
+    p.frame_end(0);
+    let (keys, mouse) = p.input(1);
+    assert!(keys[0x11]);
+    assert_eq!(
+        mouse,
+        Mouse {
+            buttons,
+            ..Mouse::default()
+        }
+    );
+    p.frame_end(1);
+    // Past the end nothing is held but the console key, from the 30th frame for three.
+    assert_eq!(p.input(2), ([false; 256], Mouse::default()));
+    let console: Vec<u64> = (2..60).filter(|&f| p.input(f).0[0x29]).collect();
+    assert_eq!(console, [32, 33, 34]);
+}
+
 /// The game reads its clock while it starts, before main's first frame asks for input.
 #[test]
 fn the_clock_moves_of_the_start_come_before_the_first_input() {
