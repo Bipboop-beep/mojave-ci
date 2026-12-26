@@ -1357,7 +1357,7 @@ const LIST_NODE_NEXT: u32 = 0x0072_6070;
 /// pointer to a local holding the item): `(list, &item)`.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// Prepends the item whose address is passed: `(list, &item)`.
-const LIST_APPEND_ITEM: u32 = 0x005a_e3d0;
+const LIST_PREPEND_ITEM: u32 = 0x005a_e3d0;
 /// Empties a list (`00470470`).
 const LIST_CLEAR: u32 = 0x0047_0470;
 /// Releases a block allocated with `operator new` (`00401030`, cdecl).
@@ -1717,7 +1717,7 @@ pub fn fn_0087fb40(e: &mut Engine, this: Ptr<Actor>, target: Ptr, amount: f32) {
         let list = this.at(Actor::DispModifierList);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item.addr());
-            e.call(LIST_APPEND_ITEM, &args![list, slot]);
+            e.call(LIST_PREPEND_ITEM, &args![list, slot]);
         });
     }
 }
@@ -6555,16 +6555,16 @@ mod tests_block2 {
         let block = e.mem.alloc(8);
         e.register_double(OPERATOR_NEW, move |_, _| ret(block));
         let hold = record(&mut e, 0x0056_4db0, Ret::default());
-        let appended: Rc<RefCell<Vec<u32>>> = Rc::new(RefCell::new(vec![]));
-        let log = appended.clone();
-        e.register_double(LIST_APPEND_ITEM, move |e, a| {
+        let prepended: Rc<RefCell<Vec<u32>>> = Rc::new(RefCell::new(vec![]));
+        let log = prepended.clone();
+        e.register_double(LIST_PREPEND_ITEM, move |e, a| {
             log.borrow_mut().push(e.mem.u32(a[1]));
             Ret::default()
         });
         e.call(0x0087_fb40, &args![actor, 0x7000u32, 12.75f32]);
         assert_eq!(flags.borrow()[0], vec![actor.addr(), 0x80000]);
         assert_eq!(hold.borrow()[0], vec![0x7000, 1]);
-        assert_eq!(*appended.borrow(), vec![block]);
+        assert_eq!(*prepended.borrow(), vec![block]);
         assert_eq!((e.mem.i32(block), e.mem.u32(block + 4)), (12, 0x7000));
         // An entry exists (amount 10): the amount is limited by the disposition.
         let items = modifier_list(&mut e, actor, &[(10, 0x7000)]);
