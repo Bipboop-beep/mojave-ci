@@ -1382,6 +1382,27 @@ mod hkpvehicledefaultanalogdriverinput_scene {
     }
 
     #[test]
+    fn steering_second_slope_keeps_positive_nan() {
+        // GOG 00e436b0_29: FABS clears the input sign. The later FMULP
+        // and FADDP keep the positive NaN on equal payloads.
+        let mut e = Engine::new_untyped_for_test();
+        let this = e.mem.alloc(48);
+        let status = e.mem.alloc(32);
+        for field in [this + 8, this + 12, this + 16, status + 8] {
+            e.mem.set_u32(field, u32::MAX);
+        }
+        let result = hkpvehicledefaultanalogdriverinput_scene::calc_steering_input(
+            &mut e,
+            Ptr::new(this),
+            3,
+            3,
+            Ptr::new(status),
+            3,
+        );
+        assert_eq!(result.to_bits(), 0x7fff_ffff);
+    }
+
+    #[test]
     fn calc_steering_input() {
         Diff::new(entry!(
             0x00e4_36b0,
