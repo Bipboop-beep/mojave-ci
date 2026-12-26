@@ -54,10 +54,14 @@
 //! `synthetic_32bit*.tsv` byte for byte); and by hand on a mod list's 760 TGA files and 204
 //! A8B8G8R8 ones, all the DLL's at both precisions.
 //!
+//! X8B8G8R8 DDS files (2026-12-26): its codec and the box filter's integer path; the reference GPU
+//! does not take it either. Checked like A8B8G8R8 (`data/xbgr_32bit*.tsv`); the same captures
+//! reproduce `abgr_32bit*.tsv` byte for byte.
+//!
 //! What D3DX also does and this crate does not (yet) is [`Error::NotProvided`]: image files other
 //! than DDS and TGA, colour-mapped TGA files (D3DX's palette), volume textures, and DDS pixel
-//! formats other than DXT1/3/5, A8R8G8B8, X8R8G8B8, R8G8B8, A4R4G4B4, A8B8G8R8 and the ones above,
-//! each with its kind ([`Untranslated`]). None of the game's textures needs them. DDS files whose
+//! formats other than DXT1/3/5, A8R8G8B8, X8R8G8B8, R8G8B8, A4R4G4B4, A8B8G8R8, X8B8G8R8 and
+//! the ones above, each with its kind ([`Untranslated`]). None of the game's textures needs them. DDS files whose
 //! FourCC D3DX's DDS table does not have (ATI1, ATI2/BC5, DX10) are refused by the DLL itself
 //! (`D3DXERR_INVALIDDATA`), and so here. Cube maps whose faces are not square (no real one; D3DX
 //! would square them into cubes of gigabytes) and textures past 2 GiB (more than the 32-bit DLL can
