@@ -188,7 +188,8 @@ NV_TRACE_LIST="$T/lists/speech.txt" NV_TRACE_OUT="$T/rec/port-speech.nvtrace" \
   target/play/nv-viewer "/path/to/Fallout New Vegas"
 ```
 
-Compare from `research/nv-trace`:
+Compare from `research/nv-trace`. In place of `rec/speech-1`, give the run folder that the
+recorder printed:
 
 ```sh
 nv-trace diff rec/speech-1/real.nvtrace rec/port-speech.nvtrace --context 12 --out rec/speech-1/diff.txt
