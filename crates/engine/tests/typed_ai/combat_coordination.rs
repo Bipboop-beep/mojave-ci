@@ -665,12 +665,10 @@ const THREE_DOUBLE: u32 = 0x0102_1928;
 const THREE_QUARTERS_DOUBLE: u32 = 0x0101_de30;
 const TIMER_NOW: u32 = 0x0082_5c00;
 const TIMER_RESET: u32 = 0x0091_0b10;
-const TIMER_SAVE: u32 = 0x009a_5eb0;
 const TIMER_START: u32 = 0x008d_7f40;
 const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const TIME_STAMP_CONSTRUCT: u32 = 0x0043_00a0;
 const TIME_STAMP_ELAPSED: u32 = 0x0043_5e00;
-const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TIME_STAMP_SET: u32 = 0x0043_5de0;
 const TIME_STAMP_VALUE: u32 = 0x006a_7f50;
 const TIME_STAMP_ZERO: u32 = 0x0043_00a0;
@@ -2210,7 +2208,7 @@ fn package_mob(e: &mut Engine) -> Ptr {
     )
 }
 
-fn run_package(
+fn package_scene(
     e: &mut Engine,
     scene: &Package,
     owner_items: &[u32],
@@ -2257,7 +2255,6 @@ fn run_package(
     let this: Ptr<PackageUpdateTaskData> = e.new_object();
     e.mem.set_u32(this.addr() + 0x18, 0x5555);
     log_calls(e);
-    e.call(0x008c_8be0, &args![this, mob]);
     (this, mob, player, owner)
 }
 
@@ -3010,7 +3007,7 @@ fn prepare_choice_array_add_and_remove(e: &mut Engine) -> Vec<u32> {
     args![array, item].to_vec()
 }
 
-fn prepare_search_center_from_locations(e: &mut Engine) -> Vec<u32> {
+fn prepare_search_center_from_locations(e: &mut Engine, stage: u32) -> Vec<u32> {
     search_engine(e);
     let space = e.mem.alloc(8);
     let group = e.new_object::<CombatGroup>();
@@ -3025,16 +3022,13 @@ fn prepare_search_center_from_locations(e: &mut Engine) -> Vec<u32> {
             ([10.0, 0.0, 0.0], first, 20.0, 0),
         ],
     );
-    e.call(0x0098_b100, &args![group]);
-
-    let factor = 1.0f32 / 60.0;
-    let _ = point_at(e, group.addr() + 0xf0);
-
-    let _ = e.get(group, CombatGroup::fSearchRadius);
-    let _ = (10.0f32 - 200.0 * factor).powi(2);
-
+    if stage == 0 {
+        return args![group].to_vec();
+    }
     put_radius_settings(e, 1.0, 5.0);
-    e.call(0x0098_b100, &args![group]);
+    if stage == 1 {
+        return args![group].to_vec();
+    }
 
     let single = e.new_object::<CombatGroup>();
     put_locations(e, single, &[([3.0, 4.0, 5.0], first, 9.0, 0)]);
@@ -3304,10 +3298,10 @@ fn prepare_move_modes_and_forced_sneak(e: &mut Engine, mode: u32) -> Vec<u32> {
     for (mode, flags) in [(1u32, 0x100u32), (4, 0x200), (2, 0)] {
         e.mem.set_u32(MOVE_MODE_FLAGS + 4 * mode, flags);
     }
-    let _ = logged(e, |e| {
-        e.call(0x0098_1570, &args![this, 1u32]);
-    });
-
+    e.call(
+        0x0098_1570,
+        &args![this, if mode == 2 { 4u32 } else { 1u32 }],
+    );
     args![this, mode].to_vec()
 }
 
@@ -3650,7 +3644,10 @@ fn prepare_pruning_and_shut_down(e: &mut Engine, stage: u32) -> Vec<u32> {
     args![this, combat].to_vec()
 }
 
-fn prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(e: &mut Engine) -> Vec<u32> {
+fn prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(
+    e: &mut Engine,
+    stage: u32,
+) -> Vec<u32> {
     array_search_engine(e);
     e.set_global(0x011c_e744u32, 10.0f32);
     e.set_global(0x011f_1708u32, 0x4444u32);
@@ -3669,7 +3666,9 @@ fn prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(e: &mut En
         CombatTarget::fLastNoticedTimeStamp,
         NOW,
     );
-    e.call(0x0098_d030, &args![group]);
+    if stage == 0 {
+        return args![group].to_vec();
+    }
 
     let lone = group_with(e, &[stale], &[speaker]);
     e.set(
@@ -3723,9 +3722,9 @@ fn prepare_find_los_location_branches(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
     n025_members(e, f.group, &[f.attacker, near, member]);
 
-    let _ = n025_logged(e, |e| {
-        e.call(0x0099_f480, &args![f.state, out, 0u32]);
-    });
+    if stage == 2 {
+        return args![f.state, out, 0u32].to_vec();
+    }
 
     n025_members(e, f.group, &[f.attacker, near]);
     n025_stub_st0(e, 0x0052_7a40, 10.0);
@@ -3980,9 +3979,9 @@ fn prepare_power_attack_movement_scales_the_vector(e: &mut Engine, stage: u32) -
     e.mem.set_u32(actor + 0x68, process);
     power_attack_doubles(e);
     let out = e.mem.alloc(12);
-    let _ = logged(e, |e| {
-        e.call(0x0097_fd80, &args![actor, 0x5cu32, out]);
-    });
+    if stage == 2 {
+        return args![actor, 0x5cu32, out].to_vec();
+    }
 
     stub(e, IS_POWER_ATTACK_ACTION, 0);
     e.set_global(DEFAULT_ACTIVITY_POINT + 4, 9.0f32);
@@ -3994,7 +3993,7 @@ fn prepare_power_attack_movement_scales_the_vector(e: &mut Engine, stage: u32) -
     args![0u32, 0x5cu32, out].to_vec()
 }
 
-fn prepare_best_search_location_for_an_actor(e: &mut Engine) -> Vec<u32> {
+fn prepare_best_search_location_for_an_actor(e: &mut Engine, stage: u32) -> Vec<u32> {
     search_engine(e);
     let space = e.mem.alloc(8);
     e.set_global(0x0108_d5a0u32, 1000.0f32);
@@ -4020,17 +4019,7 @@ fn prepare_best_search_location_for_an_actor(e: &mut Engine) -> Vec<u32> {
     let reference = e.mem.alloc(0x10);
     e.mem.set_f32(reference, 1.0);
     e.mem.set_u32(reference + 0x0c, space);
-    let _entries: Vec<u32> = (0..5)
-        .map(|i| e.mem.u32(group.addr() + 0x114) + 0x1c * i)
-        .collect();
-
-    let _ = e
-        .call(
-            0x0098_bc00,
-            &args![group, who, 10, Ptr::<()>::new(reference)],
-        )
-        .ptr::<()>();
-    args![group, who, 10u32, 0u32].to_vec()
+    args![group, who, 10u32, if stage == 0 { reference } else { 0u32 }].to_vec()
 }
 
 fn prepare_save_game_writes_every_field_and_choice(e: &mut Engine) -> Vec<u32> {
@@ -4071,7 +4060,7 @@ fn prepare_save_game_time_since_the_previous_target(e: &mut Engine) -> Vec<u32> 
     args![this, 0x77u32].to_vec()
 }
 
-fn prepare_strategy_is_chosen_and_run(e: &mut Engine) -> Vec<u32> {
+fn prepare_strategy_is_chosen_and_run(e: &mut Engine, stage: u32) -> Vec<u32> {
     strategy_engine(e);
     let strategy = e.mem.alloc(0x10);
     e.mem.set_u32(strategy, 0x7220_0000);
@@ -4084,12 +4073,20 @@ fn prepare_strategy_is_chosen_and_run(e: &mut Engine) -> Vec<u32> {
     e.mem.set_u8(group.addr() + 0x30, 1);
     e.mem.set_u8(group.addr() + 0x38, 1);
 
+    if stage == 0 {
+        return args![group].to_vec();
+    }
     e.call(0x0098_d1a0, &args![group]);
-
-    let _ = group_calls(e, TIMER_START);
-
     e.mem.set_u8(strategy + 8, 0);
-    e.mem.set_u8(group.addr() + 0x30, 0);
+    // Expire just the one-second update timer, then both timers.
+    e.set_global(
+        0x011f_1bf0,
+        match stage {
+            1 => NOW,
+            2 => NOW + 2.0,
+            _ => NOW + 6.0,
+        },
+    );
     args![group].to_vec()
 }
 
@@ -4235,13 +4232,15 @@ fn prepare_parallel_process_needs_the_setting_a_tasklet_and_actors(
     args![s.manager].to_vec()
 }
 
-fn prepare_package_mob_message_without_a_follower_owner_does_no_cleanup(
-    e: &mut Engine,
-) -> Vec<u32> {
+fn prepare_package_mob_message(e: &mut Engine, stage: u32) -> Vec<u32> {
     let scene = Package::new();
     // A follower without a process: 008bc860 answers false at once.
     let follower = e.mem.alloc(0x70);
-    let (_, first, _, _) = run_package(e, &scene, &[follower]);
+    let (task, first, _, _) = package_scene(e, &scene, &[follower]);
+    if stage == 0 {
+        return args![task, first].to_vec();
+    }
+    e.call(0x008c_8be0, &args![task, first]);
     e.register_double(0x005d_43c0, |_, _| ok(0));
     let this: Ptr<PackageUpdateTaskData> = e.new_object();
     let mob = package_mob(e);
@@ -4252,7 +4251,7 @@ fn prepare_package_mob_message_without_a_follower_owner_does_no_cleanup(
     args![this, mob].to_vec()
 }
 
-fn prepare_nearest_search_door_of_an_actor(e: &mut Engine) -> Vec<u32> {
+fn prepare_nearest_search_door_of_an_actor(e: &mut Engine, stage: u32) -> Vec<u32> {
     search_engine(e);
     fuller_actor_vtable(e);
     e.set_global(0x011c_fc98u32, 5u32);
@@ -4299,10 +4298,7 @@ fn prepare_nearest_search_door_of_an_actor(e: &mut Engine) -> Vec<u32> {
     e.register_double(LOCATION_LOADED, move |e, a| {
         (e.mem.u32(a[0]) != blocked).into_ret()
     });
-    let _ = e
-        .call(0x0098_c3d0, &args![group, who, 100.0f32, 0])
-        .ptr::<()>();
-    args![group, who, 8.0f32, 0u32].to_vec()
+    args![group, who, if stage == 0 { 100.0f32 } else { 8.0f32 }, 0u32].to_vec()
 }
 
 fn prepare_avoid_spheres(e: &mut Engine) -> Vec<u32> {
@@ -4635,22 +4631,6 @@ fn prepare_the_search_finds_a_goal_and_keeps_the_best_node(e: &mut Engine, stage
 fn prepare_starting_a_search_sets_up_the_state(e: &mut Engine) -> Vec<u32> {
     search_start_engine(e);
     let group = search_start_group(e);
-
-    e.call(0x0098_add0, &args![group]);
-
-    for i in 0..2 {
-        let _ = target_entry(e, group, i);
-    }
-
-    let _ = point_at(e, group.addr() + 0xf0);
-
-    let _starts: Vec<(u32, f32)> = group_calls(e, TIMER_START)
-        .iter()
-        .map(|c| (c[0] - group.addr(), f32::from_bits(c[1])))
-        .collect();
-
-    let _ = group_calls(e, RANDOM_FLOAT);
-
     args![group].to_vec()
 }
 
@@ -5230,7 +5210,7 @@ fn prepare_sandbox_load_keeps_a_target_with_a_free_marker(e: &mut Engine, stage:
     args![this, 0x55u32].to_vec()
 }
 
-fn prepare_find_best_flee_location_branches(e: &mut Engine) -> Vec<u32> {
+fn prepare_find_best_flee_location_branches(e: &mut Engine, stage: u32) -> Vec<u32> {
     n025_engine(e);
     let f = n025_fixture(e, true);
     let out: Ptr<CombatLocation> = e.new_object();
@@ -5254,14 +5234,14 @@ fn prepare_find_best_flee_location_branches(e: &mut Engine) -> Vec<u32> {
     n025_owner(e, ally, 16.0, 0);
     n025_owner(e, f.attacker, 16.0, 0);
     e.mem.set_u32(COMBAT_MANAGER, 0x6000);
-    let _log = n025_logged(e, |e| {
-        e.call(0x0099_ebe0, &args![f.state, 0u32, out, 0u32]);
-    });
-
-    sequence_st0(e, 0x0052_7a40, vec![50.0, 400.0, 300.0]);
+    if stage == 0 {
+        return args![f.state, 0u32, out, 0u32].to_vec();
+    }
     n025_owner(e, ally, 16.0, 3);
     let _ = n025_new_location_target(e, f.state, 1);
-    let _ = n025_logged(e, |_e| {});
+    if stage == 1 {
+        return args![f.state, 0u32, out, 0u32].to_vec();
+    }
 
     e.set(f.state, CombatState::pLocationTarget, 0);
     e.set(out, CombatLocation::iFlags, 0);
@@ -5402,7 +5382,7 @@ fn prepare_manager_process_creates_three_workers_once(e: &mut Engine) -> Vec<u32
     args![s.manager].to_vec()
 }
 
-fn prepare_search_update_resets_or_starts_the_search(e: &mut Engine) -> Vec<u32> {
+fn prepare_search_update_resets_or_starts_the_search(e: &mut Engine, empty: bool) -> Vec<u32> {
     search_step_engine(e);
     e.set_global(0x011c_e9b4u32, 10.0f32);
     e.set_global(0x011c_e528u32, 5.0f32);
@@ -5413,7 +5393,9 @@ fn prepare_search_update_resets_or_starts_the_search(e: &mut Engine) -> Vec<u32>
     e.set(group, CombatGroup::iInitializedMemberCount, 1);
     e.set(group, CombatGroup::iSearchCount, 2);
 
-    e.call(0x0098_a580, &args![group]);
+    if empty {
+        return args![group].to_vec();
+    }
 
     let group = group_with(e, &[t0, t1], &[idle]);
     e.set(group, CombatGroup::iInitializedMemberCount, 2);
@@ -5433,20 +5415,20 @@ fn prepare_search_update_resets_or_starts_the_search(e: &mut Engine) -> Vec<u32>
 
 fn prepare_search_update_starts_a_search_when_every_target_is_old_enough(
     e: &mut Engine,
+    stage: u32,
 ) -> Vec<u32> {
     search_start_engine(e);
     e.set_global(0x011c_e528u32, 5.0f32);
     let group = search_start_group(e);
     e.set(group, CombatGroup::iInitializedMemberCount, 2);
 
-    e.call(0x0098_a580, &args![group]);
-
+    if stage == 1 {
+        return args![group].to_vec();
+    }
     e.set(target_entry(e, group, 1), CombatTarget::sAttackerCount, 1);
-    e.call(0x0098_a580, &args![group]);
-
-    let group = search_start_group(e);
-    e.set(group, CombatGroup::iInitializedMemberCount, 2);
-    e.set(target_entry(e, group, 1), CombatTarget::sAttackerCount, 1);
+    if stage == 2 {
+        return args![group].to_vec();
+    }
     e.set(
         target_entry(e, group, 0),
         CombatTarget::fLastDetectedTimeStamp,
@@ -5455,10 +5437,8 @@ fn prepare_search_update_starts_a_search_when_every_target_is_old_enough(
     args![group].to_vec()
 }
 
-fn prepare_save_game_writes_the_group_in_order(e: &mut Engine) -> Vec<u32> {
+fn prepare_save_game_writes_the_group_in_order(e: &mut Engine, stage: u32) -> Vec<u32> {
     search_engine(e);
-    let saved = std::rc::Rc::new(std::cell::RefCell::new(Vec::<(u32, Vec<u8>)>::new()));
-    let log = saved.clone();
     record(
         e,
         &[
@@ -5470,10 +5450,7 @@ fn prepare_save_game_writes_the_group_in_order(e: &mut Engine) -> Vec<u32> {
             CLUSTER_SEARCH,
         ],
     );
-    e.register_double(GROUP_SAVE_BYTES, move |e, a| {
-        log.borrow_mut().push((a[2], e.mem.bytes(a[1], a[2])));
-        Ret::default()
-    });
+    e.register_double(GROUP_SAVE_BYTES, |_, _| Ret::default());
     e.register_double(STRATEGY_INDEX, |e, a| e.mem.u32(a[0] + 4).into_ret());
     let strategy = e.mem.alloc(0x10);
     e.mem.set_u32(strategy + 4, 3);
@@ -5503,76 +5480,12 @@ fn prepare_save_game_writes_the_group_in_order(e: &mut Engine) -> Vec<u32> {
     e.set(group, CombatGroup::iSearchCount, 2);
     e.set(group, CombatGroup::cCombatMusicState, 5);
 
-    e.call(0x0098_de90, &args![group, Ptr::<()>::new(0x9000)]);
-    let inside = |p: u32| p >= g && p < g + 0x15c;
-    let _summary: Vec<String> = e
-        .call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter_map(|(address, a)| match *address {
-            SAVE_SIZED_VALUE => Some(format!("count {}", a[1])),
-            GROUP_SAVE_BYTES if inside(a[1]) => Some(format!("bytes +{:x} x{}", a[1] - g, a[2])),
-            TIMER_SAVE if inside(a[0]) => Some(format!("timer +{:x}", a[0] - g)),
-            TIME_STAMP_SAVE if inside(a[0]) => Some(format!("stamp +{:x}", a[0] - g)),
-            WORLD_LOCATION_SAVE if inside(a[0]) => Some(format!("location +{:x}", a[0] - g)),
-            _ => None,
-        })
-        .collect();
-    let mut expected: Vec<String> = [
-        "count 1",
-        "count 2",
-        "count 1",
-        "bytes +2c x1",
-        "timer +30",
-        "timer +38",
-        "bytes +40 x4",
-        "stamp +44",
-        "timer +48",
-        "timer +b0",
-        "timer +a8",
-    ]
-    .iter()
-    .map(|s| s.to_string())
-    .collect();
-    for timer in 0..10u32 {
-        expected.push(format!("timer +{:x}", 0x58 + 8 * timer));
-    }
-    expected.extend(
-        [
-            "bytes +d0 x4",
-            "bytes +100 x12",
-            "timer +d8",
-            "timer +e0",
-            "stamp +e8",
-            "location +f0",
-            "bytes +10c x4",
-            "count 2",
-            "count 1",
-            "timer +50",
-            "bytes +c0 x4",
-            "bytes +c4 x4",
-            "bytes +c8 x4",
-            "bytes +cc x4",
-            "timer +b8",
-            "bytes +154 x1",
-        ]
-        .iter()
-        .map(|s| s.to_string()),
-    );
-
-    let _singles: Vec<Vec<u8>> = saved
-        .borrow()
-        .iter()
-        .filter(|(n, _)| *n == 1)
-        .map(|(_, b)| b.clone())
-        .collect();
-
-    let _written: Vec<u32> = group_calls(e, SAVE_FORM_ID).iter().map(|c| c[1]).collect();
-
-    saved.borrow_mut().clear();
-    let quiet = group_with(e, &[], &[]);
-    args![quiet, 0x9000u32].to_vec()
+    let group = if stage == 0 {
+        group
+    } else {
+        group_with(e, &[], &[])
+    };
+    args![group, 0x9000u32].to_vec()
 }
 
 fn prepare_record_better_equipment_records_a_better_weapon(e: &mut Engine, stage: u32) -> Vec<u32> {
@@ -5619,12 +5532,10 @@ fn prepare_record_better_equipment_records_a_better_weapon(e: &mut Engine, stage
     e.register_double(0x0040_4010, |_, a| {
         n025_st0(f64::from(f32::from_bits(a[0]).max(f32::from_bits(a[1]))))
     });
-    let _ = n025_logged(e, |e| {
-        e.call(0x0099_f6d0, &args![f.state]);
-    });
-
-    let _ = e.mem.u32(f.state.addr() + 0x190 + 16);
-
+    if stage == 2 {
+        return args![f.state].to_vec();
+    }
+    e.call(0x0099_f6d0, &args![f.state]);
     let mut left = 1;
     e.register_double(0x0052_73c0, move |e, a| {
         if left == 0 {
@@ -5721,23 +5632,19 @@ fn prepare_the_new_state_takes_effects_and_unmet_goals(e: &mut Engine) -> Vec<u3
     args![c.planner, c.node, c.out].to_vec()
 }
 
-fn prepare_nearby_members_form_a_cluster(e: &mut Engine) -> Vec<u32> {
+fn prepare_nearby_members_form_a_cluster(e: &mut Engine, stage: u32) -> Vec<u32> {
     cluster_engine(e, 5.0);
     let space = e.mem.alloc(8);
 
     let group = cluster_group(e, &[0.0, 1.0, 100.0], space);
+    if stage == 0 {
+        return args![group].to_vec();
+    }
     e.call(0x0098_d2c0, &args![group]);
-
     let cluster = cluster_at(e, group, 0);
-    let (_m0, _m1, _m2) = (
-        member_entry(e, group, 0),
-        member_entry(e, group, 1),
-        member_entry(e, group, 2),
-    );
-
-    let _ = group_calls(e, TIMER_START);
-
-    e.mem.set_u8(group.addr() + 0xb0, 0);
+    if stage == 2 {
+        e.set_global(0x011f_1bf0, NOW + 3.0);
+    }
     e.mem.set_f32(cluster, 99.0);
     args![group].to_vec()
 }
@@ -6093,9 +6000,9 @@ fn coordination_search_location_center() {
     .family_with_doubles(&engine_typed::ai::AI)
     .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
-    .setup(|e, _| prepare_search_center_from_locations(e))
+    .setup(|e, c| prepare_search_center_from_locations(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -6455,9 +6362,9 @@ fn coordination_drop_invalid_targets() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .setup(|e, _| prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(e))
+    .setup(|e, c| prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -6507,13 +6414,9 @@ fn coordination_combat_state_find_los_location() {
     .family_with_doubles(&engine_typed::ai::AI)
     .translation_calls_plainly(&[0x0099_7400, 0x0099_8980])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
-    .setup(|e, c: &Case| match c.word(0) {
-        0 => prepare_find_los_location_branches(e, 0),
-        1 => prepare_find_los_location_branches(e, 1),
-        _ => unreachable!(),
-    })
+    .setup(|e, c| prepare_find_los_location_branches(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -6612,13 +6515,9 @@ fn coordination_scale_attack_movement() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
-    .setup(|e, c: &Case| match c.word(0) {
-        0 => prepare_power_attack_movement_scales_the_vector(e, 0),
-        1 => prepare_power_attack_movement_scales_the_vector(e, 1),
-        _ => unreachable!(),
-    })
+    .setup(|e, c| prepare_power_attack_movement_scales_the_vector(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -6636,9 +6535,9 @@ fn coordination_combat_group_find_search_location() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .setup(|e, _| prepare_best_search_location_for_an_actor(e))
+    .setup(|e, c| prepare_best_search_location_for_an_actor(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -6684,9 +6583,9 @@ fn coordination_run_group_strategy() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
-    .setup(|e, _| prepare_strategy_is_chosen_and_run(e))
+    .setup(|e, c| prepare_strategy_is_chosen_and_run(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -6755,9 +6654,9 @@ fn coordination_package_update_task_data_handle_mob_message() {
     .family_with_doubles(&engine_typed::forms::FORMS)
     .family_with_doubles(&engine_typed::ai::AI)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .setup(|e, _| prepare_package_mob_message_without_a_follower_owner_does_no_cleanup(e))
+    .setup(|e, c| prepare_package_mob_message(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -6770,9 +6669,9 @@ fn coordination_combat_group_find_search_door() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .setup(|e, _| prepare_nearest_search_door_of_an_actor(e))
+    .setup(|e, c| prepare_nearest_search_door_of_an_actor(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -7106,9 +7005,9 @@ fn coordination_combat_state_find_best_flee_location() {
     .family_with_doubles(&engine_typed::ai::AI)
     .translation_calls_plainly(&[0x0099_7400, 0x0099_b8e0])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
-    .setup(|e, _| prepare_find_best_flee_location_branches(e))
+    .setup(|e, c| prepare_find_best_flee_location_branches(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -7145,12 +7044,11 @@ fn coordination_update_group_search() {
     .family_with_doubles(&engine_typed::ai::AI)
     .translation_calls_plainly(&[0x0098_5bb0, 0x0098_9010, 0x0098_b070])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
-    .setup(|e, c: &Case| match c.word(0) {
-        0 => prepare_search_update_resets_or_starts_the_search(e),
-        1 => prepare_search_update_starts_a_search_when_every_target_is_old_enough(e),
-        _ => unreachable!(),
+    .setup(|e, c| match c.word(0) {
+        0 | 4 => prepare_search_update_resets_or_starts_the_search(e, c.word(0) == 0),
+        stage => prepare_search_update_starts_a_search_when_every_target_is_old_enough(e, stage),
     })
     .run()
     .assert_same();
@@ -7164,9 +7062,9 @@ fn coordination_combat_group_save_game() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .translation_calls_plainly(&[0x0098_56e0, 0x0098_59c0])
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
-    .setup(|e, _| prepare_save_game_writes_the_group_in_order(e))
+    .setup(|e, c| prepare_save_game_writes_the_group_in_order(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -7179,13 +7077,9 @@ fn coordination_record_better_equipment() {
     ))
     .family_with_doubles(&engine_typed::ai::AI)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
-    .setup(|e, c: &Case| match c.word(0) {
-        0 => prepare_record_better_equipment_records_a_better_weapon(e, 0),
-        1 => prepare_record_better_equipment_records_a_better_weapon(e, 1),
-        _ => unreachable!(),
-    })
+    .setup(|e, c| prepare_record_better_equipment_records_a_better_weapon(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -7219,9 +7113,9 @@ fn coordination_cluster_group_members() {
     .family_with_doubles(&engine_typed::ai::AI)
     .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
-    .setup(|e, _| prepare_nearby_members_form_a_cluster(e))
+    .setup(|e, c| prepare_nearby_members_form_a_cluster(e, c.word(0)))
     .run()
     .assert_same();
 }

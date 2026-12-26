@@ -5876,23 +5876,23 @@ fn prepare_test_fn_008e3dc0_adds_a_random_offset(e: &mut Engine, stage: u32) -> 
     args![out, 0.0f32, 0.0f32, 0.0f32, 2.0f32, 1.0f32, 0u32].to_vec()
 }
 
-fn prepare_test_high_process_can_attack_refuses_for_two_anim_groups(e: &mut Engine) -> Vec<u32> {
+fn prepare_test_high_process_can_attack_refuses_for_two_anim_groups(
+    e: &mut Engine,
+    stage: u32,
+) -> Vec<u32> {
     let animation = e.mem.alloc(0x200);
-    for (action, group, _expected) in [
-        (2, 0xe2, false),
-        (5, 0xf0, false),
-        (2, 0x10, true),
-        (5, 0x11, true),
-    ] {
-        let p = attack_world(e, action, animation);
-        returning(e, 0x0049_1040, 0x600);
-        returning(e, 0x0048_f7f0, 0x700);
-        returning(e, 0x005f_2420, group);
-
-        e.call(0x008da2a0, &args![p]);
-    }
-
-    let p = attack_world(e, 2, animation);
+    let (action, group) = match stage {
+        0 => return args![attack_world(e, 2, animation)].to_vec(),
+        1 => (2, 0xe2),
+        2 => (5, 0xf0),
+        3 => (2, 0x10),
+        4 => (5, 0x11),
+        _ => unreachable!(),
+    };
+    let p = attack_world(e, action, animation);
+    returning(e, 0x0049_1040, 0x600);
+    returning(e, 0x0048_f7f0, 0x700);
+    returning(e, 0x005f_2420, group);
     args![p].to_vec()
 }
 
@@ -6056,10 +6056,11 @@ fn prepare_test_high_process_react_to_combat_situation_declines(
 
     e.call(0x008f_fe50, &args![process, a, b]);
 
-    for addr in [0x008a_78f0, 0x008a_61b0, 0x0049_3bb0] {
+    if stage >= 5 {
+        let addr = [0x008a_78f0, 0x008a_61b0, 0x0049_3bb0][(stage - 5) as usize];
         let (process, a, b) = react_scene(e);
         actions_stub(e, addr, 1);
-        e.call(0x008f_fe50, &args![process, a, b]);
+        return args![process, a, b].to_vec();
     }
 
     let (process, a, _) = react_scene(e);
@@ -10342,7 +10343,10 @@ fn prepare_test_process_activate_furniture_target_with_the_actor_seated(
     args![p, actor, 0u32].to_vec()
 }
 
-fn prepare_test_process_activate_movement_done_with_a_path_package(e: &mut Engine) -> Vec<u32> {
+fn prepare_test_process_activate_movement_done_with_a_path_package(
+    e: &mut Engine,
+    stage: u32,
+) -> Vec<u32> {
     let (p, actor, _player, _package, _target) = process_activate_world(e);
     returning(e, PROCESS_MOVEMENT_DONE, 1);
     returning(e, PACKAGE_FLAG_4, 1);
@@ -10350,9 +10354,8 @@ fn prepare_test_process_activate_movement_done_with_a_path_package(e: &mut Engin
     returning(e, REFERENCE_GET_WORLD_SPACE, 0xaa);
     returning(e, REFERENCE_PATHING_CELL, 0xbb);
 
-    for flag in [0u32, 1u32] {
-        e.call(0x008e9640, &args![p, actor, flag]);
-        let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
+    if stage < 2 {
+        return args![p, actor, stage].to_vec();
     }
 
     returning(e, PACKAGE_FLAG_4, 0);
@@ -10662,46 +10665,9 @@ fn prepare_test_update_runs_down_the_timers_and_dispatches_wander_and_travel(
     args![p, actor].to_vec()
 }
 
-fn prepare_test_update_dispatches_on_the_procedure_action(e: &mut Engine) -> Vec<u32> {
+fn prepare_test_update_dispatches_on_the_procedure_action(e: &mut Engine, action: u32) -> Vec<u32> {
     let (p, actor, _player, _package, _cell) = update_world(e);
-    let cases: [(u32, u32, Vec<u32>); 8] = [
-        (2, SLOT_PROCESS_ACTIVATE, vec![p.addr(), actor, 1]),
-        (3, SLOT_PROCESS_ACQUIRE, vec![p.addr(), actor]),
-        (6, SLOT_PROCESS_FOLLOW, vec![p.addr(), actor, 1, 0x101, 0]),
-        (0xc, SLOT_PROCESS_DIALOGUE, vec![p.addr(), actor]),
-        (0x23, SLOT_PROCESS_REMOVE_WORN, vec![p.addr(), actor, 1, 0]),
-        (
-            0x2e,
-            SLOT_ADD_TO_PROCEDURE_INDEX_RUNNING,
-            vec![p.addr(), actor, 1],
-        ),
-        (0x34, SLOT_PROCESS_CANNIBAL, vec![p.addr(), actor]),
-        (
-            0x10,
-            SLOT_PROCESS_GREET,
-            vec![p.addr(), actor, 0, 0, 0, 1, 0],
-        ),
-    ];
-    for (action, _slot, _expected) in cases {
-        update_set_action(e, action);
-
-        e.call(0x008e_eec0, &args![p, actor]);
-    }
-
-    for (action, _address) in [
-        (0x11, PROCESS_PROCESS_CREATE_FOLLOW),
-        (0x1f, PROCESS_PROCESS_SURFACE),
-        (0x29, PROCESS_PROCESS_TAKE_BACK),
-        (0x30, PROCESS_PROCESS_ALERT_BEHAVIOR),
-        (0x35, PROCESS_PROCESS_BACK_UP),
-        (0x2d, PROCESS_PROCESS_AVOID_AREA),
-    ] {
-        update_set_action(e, action);
-
-        e.call(0x008e_eec0, &args![p, actor]);
-    }
-
-    update_set_action(e, 0x40);
+    update_set_action(e, action);
     args![p, actor].to_vec()
 }
 
@@ -11495,10 +11461,13 @@ fn actor_can_attack() {
         0x008d_a2a0,
         active_process::can_attack(Ptr<HighProcess>) -> bool
     ))
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
-        0 => prepare_test_high_process_can_attack_refuses_for_two_anim_groups(e),
+        0 | 8..=11 => prepare_test_high_process_can_attack_refuses_for_two_anim_groups(
+            e,
+            c.word(0).saturating_sub(7),
+        ),
         1 => prepare_test_high_process_can_attack_checks_the_animation_and_the_players_pipboy(e, 0),
         2 => prepare_test_high_process_can_attack_checks_the_animation_and_the_players_pipboy(e, 1),
         3 => prepare_test_high_process_can_attack_checks_the_animation_and_the_players_pipboy(e, 2),
@@ -11556,7 +11525,7 @@ fn actor_react_to_combat_situation() {
     )
     .family_with_doubles(&engine_typed::forms::FORMS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_test_high_process_react_to_combat_situation_queues_a_spectator(e),
@@ -11566,6 +11535,7 @@ fn actor_react_to_combat_situation() {
         4 => prepare_test_high_process_react_to_combat_situation_declines(e, 3),
         5 => prepare_test_high_process_react_to_combat_situation_declines(e, 4),
         6 => prepare_the_combat_reaction_verdict_sits_at_frame_offset_0x20(e),
+        7..=9 => prepare_test_high_process_react_to_combat_situation_declines(e, c.word(0) - 2),
         _ => unreachable!(),
     })
     .run()
@@ -12723,7 +12693,7 @@ fn actor_process_activate() {
     ))
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
     ])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12746,7 +12716,9 @@ fn actor_process_activate() {
         16 => prepare_test_process_activate_flagged_uses_the_acquire_object(e, 2),
         17 => prepare_test_process_activate_furniture_target_with_the_actor_seated(e, 0),
         18 => prepare_test_process_activate_furniture_target_with_the_actor_seated(e, 1),
-        19 => prepare_test_process_activate_movement_done_with_a_path_package(e),
+        19..=21 => {
+            prepare_test_process_activate_movement_done_with_a_path_package(e, c.word(0) - 19)
+        }
         _ => unreachable!(),
     })
     .run()
@@ -12831,7 +12803,7 @@ fn actor_update() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-        25, 26, 27, 28, 29,
+        25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43,
     ])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12843,7 +12815,16 @@ fn actor_update() {
         5 => prepare_test_update_early_exits(e, 5),
         6 => prepare_test_update_runs_down_the_timers_and_dispatches_wander_and_travel(e, 0),
         7 => prepare_test_update_runs_down_the_timers_and_dispatches_wander_and_travel(e, 1),
-        8 => prepare_test_update_dispatches_on_the_procedure_action(e),
+        8 => prepare_test_update_dispatches_on_the_procedure_action(e, 0x40),
+        30..=43 => {
+            let actions = [
+                2, 3, 6, 0xc, 0x23, 0x2e, 0x34, 0x10, 0x11, 0x1f, 0x29, 0x30, 0x35, 0x2d,
+            ];
+            prepare_test_update_dispatches_on_the_procedure_action(
+                e,
+                actions[(c.word(0) - 30) as usize],
+            )
+        }
         9 => prepare_test_update_non_actor_references_only_check_dialogue(e, 0),
         10 => prepare_test_update_non_actor_references_only_check_dialogue(e, 1),
         11 => prepare_test_update_dying_actor(e, 0),
