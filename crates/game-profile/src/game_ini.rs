@@ -716,6 +716,13 @@ pub fn switches(
 mod tests {
     use super::*;
 
+    #[test]
+    fn active_keys_take_priority_and_keep_their_line_endings() {
+        let ini = "[A]\r\n;x=0\r\nX=1\nx=2";
+        assert_eq!(set_key(ini, "A", "x", "7"), "[A]\r\n;x=0\r\nX=7\nx=2");
+        assert_eq!(unset_key(ini, "A", "x", "9"), "[A]\r\n;x=0\r\n;x=9\n;x=9");
+    }
+
     /// Made-up text in the shape of a game's INI file (not the game's own).
     const MADE_UP: &str = "[General]\r\nsTestName=Abc\r\niTestCount=3\r\n\r\n[Display]\r\nfTestSize=1.5000\r\niPresentInterval=1\r\n";
 
