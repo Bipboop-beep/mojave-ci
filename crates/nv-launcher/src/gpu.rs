@@ -741,6 +741,17 @@ pub fn api_name(backend: wgpu::Backend) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_whole_scale_at_nine_tenths_still_snaps() {
+        assert_eq!(fit((90, 90), (100, 100)), (5, 5, 90, 90));
+        assert_eq!(fit((90, 90), (101, 101)), (0, 0, 101, 101));
+        for size in [100, 101] {
+            let f = framing((90, 90), (size, size), 90);
+            let centre = f64::from(size) / 2.0;
+            assert_eq!(f.in_screen((centre, centre)), Some((45.0, 45.0)));
+        }
+    }
     use wgpu::DeviceType::{Cpu, DiscreteGpu, IntegratedGpu, Other, VirtualGpu};
 
     /// A card first, the one built into the processor before a separate one; the software adapter
