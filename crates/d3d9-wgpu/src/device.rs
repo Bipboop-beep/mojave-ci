@@ -474,6 +474,29 @@ type GroupKey = Vec<(u32, u8, u64, u32)>;
 /// A sampler slot's key not yet worked out since its states last changed ([`Block::slot_keys`]).
 const NO_KEY: u32 = u32::MAX;
 
+/// Update the draw caches and binding after a texture change in either block.
+fn texture_changed(
+    b: &mut Block,
+    slot: usize,
+    texture: Handle,
+    t: std::borrow::Cow<'_, Option<Arc<Tex>>>,
+) {
+    // The stage's block carries each sampler's fill mode (its texture's format).
+    let fix = |t: &Option<Arc<Tex>>| t.as_ref().map_or(0, |t| t.format.fix);
+    if fix(&t) != fix(&b.textures[slot]) {
+        b.header_dirty[usize::from(slot < 16)] = true;
+    }
+    // A draw without a pixel shader takes a fixed-function one made for its stages'
+    // texture kinds ([`ffp::PixelKey`]: cube or not): a change of kind is a change of the
+    // draw's shader, not only of its groups ([`DrawRecord`]).
+    let cube = |t: &Option<Arc<Tex>>| t.as_ref().is_some_and(|t| t.cube);
+    if cube(&t) != cube(&b.textures[slot]) {
+        b.state_gen += 1;
+    }
+    b.textures[slot] = t.into_owned();
+    b.bound.textures[slot] = texture;
+}
+
 /// A render state changed to `value` in block `b`: the marks the change sets (the pixel block's
 /// alpha test and alpha to coverage, the vertex block's clip planes), and the warning to print
 /// for a value not provided. One match for both blocks' setters ([`Device::set_render_state`]
@@ -3679,20 +3702,7 @@ impl Device {
             } else {
                 self.texture_of(texture)
             };
-            // The stage's block carries each sampler's fill mode (its texture's format).
-            let fix = |t: &Option<Arc<Tex>>| t.as_ref().map_or(0, |t| t.format.fix);
-            if fix(&t) != fix(&self.st.textures[slot]) {
-                self.st.header_dirty[usize::from(slot < 16)] = true;
-            }
-            // A draw without a pixel shader takes a fixed-function one made for its stages'
-            // texture kinds ([`ffp::PixelKey`]: cube or not): a change of kind is a change of the
-            // draw's shader, not only of its groups ([`DrawRecord`]).
-            let cube = |t: &Option<Arc<Tex>>| t.as_ref().is_some_and(|t| t.cube);
-            if cube(&t) != cube(&self.st.textures[slot]) {
-                self.st.state_gen += 1;
-            }
-            self.st.textures[slot] = t;
-            self.st.bound.textures[slot] = texture;
+            texture_changed(&mut self.st, slot, texture, std::borrow::Cow::Owned(t));
         }
     }
 

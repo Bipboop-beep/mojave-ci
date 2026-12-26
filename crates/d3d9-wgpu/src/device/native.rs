@@ -21,8 +21,8 @@
 //! side's block, so it may hold another.
 
 use super::{
-    ffp, render_state_changed, sampler_state_changed, Arc, Device, Element, Obj, Viewport, A2M0,
-    A2M1, RS_POINTSIZE,
+    ffp, render_state_changed, sampler_state_changed, texture_changed, Device, Element, Obj,
+    Viewport, A2M0, A2M1, RS_POINTSIZE,
 };
 use d3d9_stream::native::{entries, Entry};
 use d3d9_stream::Handle;
@@ -292,18 +292,7 @@ impl Device {
         let t = if h == 0 { None } else { self.texture_of(h) };
         let b = &mut self.native;
         b.tex_gen += 1;
-        // The stage's block carries each sampler's fill mode; a fixed-function pixel shader is made
-        // for its stages' texture kinds (as [`Device::set_texture`]).
-        let fix = |t: &Option<Arc<super::Tex>>| t.as_ref().map_or(0, |t| t.format.fix);
-        if fix(&t) != fix(&b.textures[slot]) {
-            b.header_dirty[usize::from(slot < 16)] = true;
-        }
-        let cube = |t: &Option<Arc<super::Tex>>| t.as_ref().is_some_and(|t| t.cube);
-        if cube(&t) != cube(&b.textures[slot]) {
-            b.state_gen += 1;
-        }
-        b.textures[slot] = t;
-        b.bound.textures[slot] = h;
+        texture_changed(b, slot, h, std::borrow::Cow::Owned(t));
         changed.tex |= 1 << slot;
     }
 
@@ -380,16 +369,12 @@ impl Device {
         }
         for slot in (0..20).filter(|s| c.tex & (1 << s) != 0) {
             st.tex_gen += 1;
-            let fix = |t: &Option<Arc<super::Tex>>| t.as_ref().map_or(0, |t| t.format.fix);
-            if fix(&n.textures[slot]) != fix(&st.textures[slot]) {
-                st.header_dirty[usize::from(slot < 16)] = true;
-            }
-            let cube = |t: &Option<Arc<super::Tex>>| t.as_ref().is_some_and(|t| t.cube);
-            if cube(&n.textures[slot]) != cube(&st.textures[slot]) {
-                st.state_gen += 1;
-            }
-            st.textures[slot] = n.textures[slot].clone();
-            st.bound.textures[slot] = n.bound.textures[slot];
+            texture_changed(
+                st,
+                slot,
+                n.bound.textures[slot],
+                std::borrow::Cow::Borrowed(&n.textures[slot]),
+            );
         }
         for (pixel, on) in c.shaders.iter().enumerate() {
             if *on {
