@@ -302,6 +302,60 @@ pub fn place() -> Place {
 mod tests {
     use super::*;
 
+    #[test]
+    fn deferred_preferences_flush_once_per_folder_even_after_an_intro_error() {
+        if std::env::var_os("MCI_HELD_PREFERENCES_TEST").is_none() {
+            let result = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", std::thread::current().name().unwrap()])
+                .env("MCI_HELD_PREFERENCES_TEST", "1")
+                .status()
+                .unwrap();
+            assert!(result.success());
+            return;
+        }
+        let root = std::env::temp_dir().join(format!("mci-held-{}", std::process::id()));
+        let a = root.join("A");
+        let b = root.join("B");
+        set_key_when_allowed(&a, false, "Choice", "first").unwrap();
+        set_key_when_allowed(&b, false, "Choice", "other").unwrap();
+        set_key_when_allowed(&a, false, "Choice", "last").unwrap();
+        assert!(!a.exists() && !b.exists());
+        for _ in 0..2 {
+            write_held_keys(&a).unwrap();
+            assert_eq!(
+                std::fs::read(launcher_ini(&a)).unwrap(),
+                b"[Launcher]\r\nChoice=last\r\n"
+            );
+            assert!(!b.exists());
+        }
+        write_held_keys(&b).unwrap();
+        assert_eq!(
+            std::fs::read(launcher_ini(&b)).unwrap(),
+            b"[Launcher]\r\nChoice=other\r\n"
+        );
+        let blocked = root.join("blocked");
+        intro_ended(&blocked, true).unwrap();
+        note_intro_if_shown(&blocked).unwrap();
+        assert!(!blocked.exists());
+        std::fs::write(&blocked, "").unwrap();
+        intro_seen(&blocked, false).unwrap();
+        assert!(note_intro_if_shown(&blocked).is_err());
+        std::fs::remove_file(&blocked).unwrap();
+        note_intro_if_shown(&blocked).unwrap();
+        assert!(!blocked.exists());
+        #[cfg(unix)]
+        {
+            std::fs::create_dir(&blocked).unwrap();
+            std::os::unix::fs::symlink(launcher_ini(&a), launcher_ini(&blocked)).unwrap();
+            assert!(set_launcher_key(&blocked, "Choice", "wrong").is_err());
+            assert_eq!(
+                std::fs::read(launcher_ini(&a)).unwrap(),
+                b"[Launcher]\r\nChoice=last\r\n"
+            );
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     /// The intro is noted in the launcher's own file, and its other lines stay.
     #[test]
     fn the_intro_is_noted_once_and_other_lines_stay() {
