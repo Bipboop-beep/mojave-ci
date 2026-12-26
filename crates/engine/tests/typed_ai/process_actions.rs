@@ -650,17 +650,17 @@ fn high_process_can_set_default_head_track_target_paths() {
             Region(0, 0x416),
             Set8(Member(0, 0x415), Zero),
             Set8(Member(0, 0x414), Zero),
-Set8(Member(0, 0x413), Bits(1)),
-], &[
-Arguments(&[At(0)]),
-Region(0, 0x416),
-Set32(Member(0, 0x410), Zero),
-Set8(Member(0, 0x414), Zero),
-Set8(Member(0, 0x415), Zero),
-Slot(0,0x264,&[Bits(0xbf80_0000)]),
-Set32(Global(0x0101_2060),Zero),
-Set32(Global(0x0101_2064),Zero),
-]],
+            Set8(Member(0, 0x413), Bits(1)),
+        ], &[
+            Arguments(&[At(0)]),
+            Region(0, 0x416),
+            Set32(Member(0, 0x410), Zero),
+            Set8(Member(0, 0x414), Zero),
+            Set8(Member(0, 0x415), Zero),
+            Slot(0, 0x264, &[Bits(0xbf80_0000)]),
+            Set32(Global(0x0101_2060), Zero),
+            Set32(Global(0x0101_2064), Zero),
+        ]],
         true,
     )
     .run()
@@ -769,6 +769,14 @@ fn middle_high_process_get_target_for_package_paths() {
                 Answer(0x009f_3390, &[Sample(8)]),
             ],
             &[
+                Arguments(&[At(0), Zero, At(2)]),
+                Region(0, 4),
+                Region(2, 0x34),
+                Slot(0, 0x22c, &[Zero]),
+                Answer(0x0041_ca90, &[Bits(0xf)]),
+                Answer(0x0068_0020, &[Zero]),
+            ],
+            &[
                 Arguments(&[At(0), Bits(0x2000), At(2)]),
                 Region(0, 4),
                 Region(2, 0x34),
@@ -791,6 +799,14 @@ fn middle_high_process_get_target_for_package_paths() {
                 Slot(0, 0x22c, &[Zero]),
                 Answer(0x0041_ca90, &[Bits(0x1c)]),
                 Answer(0x008d_80e0, &[Sample(14)]),
+            ],
+            &[
+                Arguments(&[At(0), Zero, At(2)]),
+                Region(0, 4),
+                Region(2, 0x34),
+                Slot(0, 0x22c, &[Zero]),
+                Answer(0x0041_ca90, &[Bits(0x8000_001c)]),
+                Answer(0x0091_ae00, &[Sample(15)]),
             ],
             &[
                 Arguments(&[At(0), Zero, At(2)]),

@@ -1630,17 +1630,15 @@ fn combat_procedure_attack_grenade_load_game_paths() {
 }
 
 fn melee_range_cases(diff: Diff) {
+    const DISTANCES: &[u32] = &[
+        0,
+        1.0f32.to_bits(),
+        2.0f32.to_bits(),
+        3.0f32.to_bits(),
+        0x7f80_1234,
+    ];
     diff.control_words(ROUNDING_BY_THREAD)
-        .inputs(&[
-            Input::Of(FLOAT_BITS),
-            Input::Of(&[
-                0,
-                1.0f32.to_bits(),
-                2.0f32.to_bits(),
-                3.0f32.to_bits(),
-                0x7f80_1234,
-            ]),
-        ])
+        .inputs(&[Input::Of(FLOAT_BITS), Input::Of(DISTANCES)])
         .setup(|e, c| {
             let mut args = world(
                 e,
@@ -1653,7 +1651,7 @@ fn melee_range_cases(diff: Diff) {
                 ],
                 c.word(0),
             );
-            // Keep the generated pair alongside distances below, at and above reach and an unordered pair.
+            // Keep the generated pair and add distances below, at and above reach, plus NaN.
             if c.word(1) != 0 {
                 args[1] = c.word(1);
                 args[2] = 2.0f32.to_bits();
@@ -1663,12 +1661,14 @@ fn melee_range_cases(diff: Diff) {
         .run()
         .assert_same();
 }
+
 #[test]
 fn combatprocedureattackmelee_test_get_attacker_paths() {
     melee_range_cases(Diff::new(
         entry!(0x009c_efd0, combat_procedures::combatprocedureattackmelee_test_get_attacker(Ptr, f32, f32, u32) -> bool),
     ));
 }
+
 #[test]
 fn outside_attack_range_paths() {
     melee_range_cases(Diff::new(

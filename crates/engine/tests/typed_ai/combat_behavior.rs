@@ -5213,6 +5213,9 @@ fn modifierlist_get_paths() {
         .family(&AI)
         .with_paths(
             &[
+                &[Arguments(&[Zero, Zero, Zero])],
+                &[Arguments(&[Zero, Zero, Bits(1)])],
+                &[Arguments(&[Zero, Zero, Bits(2)])],
                 &[Arguments(&[Bits(0xc000_0000), Bits(0x3f80_0000), Zero])],
                 &[Arguments(&[Bits(0x4000_0000), Bits(0xbf80_0000), Bits(1)])],
                 &[Arguments(&[Sample(0), Bits(0x3f80_0000), Bits(2)])],
