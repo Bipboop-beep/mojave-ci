@@ -287,7 +287,6 @@ fn stand_ins(e: &mut Engine) {
     for constructor in [0x008d_7510, 0x0091_3fe0] {
         e.register(constructor, construct);
     }
-    e.register(0x0040_6d90, |_, a| ret(a[0]));
     // `GetCurrentThreadId` and `InterlockedCompareExchange`, for the items' pool lock.
     e.register(0x00fd_f1d0, |_, _| ret(0x11));
     e.register(0x00fd_f1bc, |e, a| {
@@ -663,7 +662,7 @@ fn actor_p4_save_load_revert_and_init_loads() {
         0x008a_a4c0,
         actor_save_load::init_load_game(Ptr<_>, u32, u32)
     ))
-    .on_world(&[2, 3, 4, 6, 7, 8, 11, 14, 23, 29, 36, 40], |_, w| {
+    .on_world(&[2, 3, 4, 6, 7, 8, 11, 14, 23, 29, 36, 40, 57], |_, w| {
         vec![w.actor, w.flags, 0x33]
     })
     .run()

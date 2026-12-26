@@ -81,7 +81,7 @@ fn find_slots() {
         ])
         .setup(|e, c| {
             e.map(0x0101_2000, 0x1000);
-            e.mem.set_f64(0x0101_2060, 1.0);
+            e.mem.set_f64(0x0101_2070, 1.0);
             e.map(0x0101_6000, 0x1000);
             e.mem.set_f64(0x0101_6ff0, 1.5);
             let search = e.mem.alloc(8);

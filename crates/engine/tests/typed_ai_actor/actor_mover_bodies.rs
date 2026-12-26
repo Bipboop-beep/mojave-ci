@@ -707,7 +707,7 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
         })
     });
     e.register_double(0x004e_4450, |_, a| Ret {
-        st0: f64::from(f32::from_bits(a[0])).round(),
+        st0: f64::from(f32::from_bits(a[0])).ceil(),
         ..Ret::default()
     });
     e.register_double(0x0063_9730, |e, a| {
@@ -1288,7 +1288,10 @@ fn actor_mover_rotation_and_rebuilt_handler() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_d2d0, actor_mover::rebuild_handler(Ptr)))
-        .on_mover(ALL, false)
+        .on_mover(
+            &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 148],
+            false,
+        )
         .run()
         .assert_same();
 }

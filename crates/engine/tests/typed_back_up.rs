@@ -30,12 +30,6 @@ fn setup(e: &mut Engine, c: &Case) -> Vec<u32> {
         e.mem.set_f32(a[4] + 8, 123.0);
         1u32.into_ret()
     });
-    e.register(0x0043_90c0, |e, a| {
-        for off in [0, 4, 8] {
-            e.mem.set_u32(a[0] + off, e.mem.u32(a[1] + off));
-        }
-        a[0].into_ret()
-    });
     let actor = reference(e, 100.0, 0.0);
     let other = match c.word(0) {
         0 => 0,

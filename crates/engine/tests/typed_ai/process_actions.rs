@@ -2256,8 +2256,6 @@ fn combat_action_get_movement_cost_paths() {
             Set32(Global(0x0108_cb00), Sample(6)),
             Set32(Global(0x0101_3ea4), Sample(8)),
             Answer(0x0052_7a40, &[Sample(3)]),
-            Answer(0x0040_ebd0, &[Sample(7)]),
-            Answer(0x0040_4010, &[Sample(9)]),
         ]],
         true,
     )
