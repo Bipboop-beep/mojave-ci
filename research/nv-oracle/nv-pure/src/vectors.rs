@@ -23,7 +23,9 @@ impl Val {
             Ty::I16 => out.push(self.bits as u16 as i16 as i32 as u32),
             Ty::I8 => out.push(self.bits as u8 as i8 as i32 as u32),
             Ty::U16 => out.push(self.bits as u16 as u32),
-            Ty::U8 | Ty::Bool => out.push(self.bits as u8 as u32),
+            Ty::U8 => out.push(self.bits as u8 as u32),
+            // Match nv_call even when the shared scalar placeholder is 3.
+            Ty::Bool => out.push(self.bits as u32 & 1),
             _ => out.push(self.bits as u32),
         }
     }
@@ -820,6 +822,21 @@ mod tests {
         }
         .put(&mut w);
         assert_eq!(w, vec![0x5566_7788, 0x1122_3344, 0xffff_ffff]);
+    }
+
+    #[test]
+    fn pointer_cases_pass_the_same_boolean_to_both_sides() {
+        let bufs = [crate::list::Buf::from_reads(0, &[(0x1b0, 1)])];
+        let cases = pointer_cases(&[Ty::Ptr, Ty::Bool], &bufs, 64, 0x0087_e960, &[]);
+        let mut seen = [false; 2];
+        for case in cases {
+            let value = case.args[1];
+            let mut words = Vec::new();
+            value.put(&mut words);
+            assert_eq!(value.nv_call(), format!("u32:{}", words[0]));
+            seen[words[0] as usize] = true;
+        }
+        assert_eq!(seen, [true, true]);
     }
 
     #[test]
