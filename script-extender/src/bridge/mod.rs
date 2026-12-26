@@ -12,6 +12,7 @@ macro_rules! table {
     };
 }
 
+mod counts;
 mod jit;
 pub mod listing;
 #[cfg(test)]
@@ -20,6 +21,7 @@ mod waits;
 mod win;
 mod x86;
 
+pub use counts::frame;
 pub use x86::is_pe32;
 
 use crate::checks::Found;
@@ -46,6 +48,7 @@ fn code(exe: &[u8]) -> Result<Vec<u8>, String> {
 /// Loads xNVSE into the engine, which loads its plugins itself: called where xNVSE's own loader
 /// puts it, when the game's globals exist and its `main` has not run.
 pub fn load(e: &mut Engine, found: &Found) -> Result<(), String> {
+    counts::start()?;
     let code = code(&found.exe)?;
     let nvse = std::fs::read(&found.nvse).map_err(|w| format!("{}: {w}", found.nvse.display()))?;
     win::set_runtime(found.runtime.clone());

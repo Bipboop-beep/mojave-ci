@@ -2,6 +2,7 @@
 //! engine's own
 //! Windows functions, Wine's 32-bit C runtime (its folder: [`set_runtime`]); else a stub that
 //! answers 0 and says so.
+use super::counts::{self, Failure};
 use super::waits::WAITS;
 use super::x86::{self, cpu, note, pages, pop_of, put, run, stub, text, Call, Do, HostFn, TEXT};
 use engine_core::prelude::*;
@@ -325,6 +326,9 @@ fn library(e: &mut Engine, name: &str) -> u32 {
         }
         Err(w) => {
             eprintln!("script extender: {name} could not be loaded: {w}");
+            counts::failed(u8::MAX, Failure::GaveUp, 1, || {
+                format!("{name} could not be loaded: {w}")
+            });
             error(e, 1114);
             0
         }
@@ -486,6 +490,13 @@ fn handler(name: &str) -> Option<HostFn> {
                 }
                 p += 4;
             }
+            counts::failed(counts::row(w[3]), Failure::Fault, 1, || {
+                format!(
+                    "exception {:08x} at {} that nothing handles",
+                    w[0],
+                    x86::place(w[3])
+                )
+            });
             panic!(
                 "unhandled exception {:08x} at {} info {:x?}; stack: {}",
                 w[0],

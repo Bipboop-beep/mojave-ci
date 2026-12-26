@@ -8,6 +8,7 @@
 //! Not made for threads that run side by side: one table, one cache, changed without locks.
 //! Every guest address has a word in one table: where its translation starts in the cache, 0 for
 //! none.
+use super::counts::{self, Failure};
 use engine_core::prelude::*;
 use iced_x86::{
     BlockEncoder, BlockEncoderOptions as BO, Code, Decoder, FlowControl, Instruction as I,
@@ -448,6 +449,10 @@ unsafe fn ended(sig: i32, addr: usize, uc: *mut u8) {
             .map(crate::bridge::x86::place)
             .collect();
         eprintln!("  stack: {}", st.join(", "));
+        let at = j.guest_of(c as u32).unwrap_or(0);
+        counts::failed(crate::bridge::x86::owner(at), Failure::Fault, 1, || {
+            format!("signal {sig} at {place}")
+        });
         let x = unsafe { &*(r[4] as usize as *const u8).add(CTX as usize).cast::<Ctx>() };
         if !x.engine.is_null() {
             let s = unsafe { &(*x.engine).call_stack };
@@ -463,6 +468,7 @@ unsafe fn ended(sig: i32, addr: usize, uc: *mut u8) {
         }
     }
     if c < CACHE as u64 {
+        counts::finish();
         unsafe { _exit(139) }
     }
     unsafe {
@@ -772,8 +778,9 @@ impl Jit {
         self.set(a, at);
     }
 
-    /// Translates the code reached from `start` without leaving `within`.
-    pub fn translate(&mut self, start: u32, within: std::ops::Range<u32>) {
+    /// Translates the code reached from `start` without leaving `within`. Returns where it left an
+    /// instruction out; reaching one of them ends the run.
+    pub fn translate(&mut self, start: u32, within: std::ops::Range<u32>) -> Vec<u32> {
         let mut todo = vec![start];
         let mut got: BTreeMap<u32, I> = BTreeMap::new();
         let mut entries = vec![start];
@@ -815,6 +822,7 @@ impl Jit {
         };
         let mut first: Vec<(u32, usize)> = vec![];
         let lab = |a: u32| 0x10_0000_0000_0000u64 + a as u64;
+        let mut left_out = vec![];
         let list: Vec<(u32, I)> = got.iter().map(|(a, i)| (*a, *i)).collect();
         for (n, (a, i)) in list.iter().enumerate() {
             first.push((*a, o.v.len()));
@@ -823,6 +831,9 @@ impl Jit {
                 o.v.truncate(mark);
                 o.links.retain(|l| l.0 < mark);
                 o.put(I::with(Code::Ud2));
+                if counts::on() {
+                    left_out.push(*a);
+                }
             }
             let flows = matches!(
                 i.flow_control(),
@@ -882,6 +893,7 @@ impl Jit {
             len,
             map,
         });
+        left_out
     }
     /// To a guest address outside the unit: a jump that [`Jit::link`] turns.
     fn leave(&self, o: &mut Out, t: u32) {

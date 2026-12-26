@@ -5,6 +5,7 @@
 //!
 //! Not made for threads that run side by side: what is known is held in one place, changed without
 //! locks.
+use super::counts::{self, Failure, Work};
 use super::jit::{self, jit, Ctx, CTX};
 use super::listing::Lister;
 use engine_core::prelude::*;
@@ -15,12 +16,12 @@ use std::string::String;
 pub const TEXT: std::ops::Range<u32> = 0x0040_0000..0x00fd_f000;
 /// Threads in a session: none gets the place of one that ended. The stacks reach to `BIG`, the
 /// thread blocks from `DATA` to `STUBS`.
-const THREADS: u32 = 256;
+pub const THREADS: u32 = 256;
 const STACKS: u32 = 0x0800_0000; // 256 KB for each game thread
 const TEBS: u32 = 0x0790_0000; // 8 KB for each: the thread block, then its TLS array
 const DATA: u32 = 0x0780_0000;
 pub const STUBS: u32 = 0x07b0_0000; // stubs of eight `hlt`s
-const DLLS: std::ops::Range<u32> = 0x0380_0000..0x0780_0000;
+pub const DLLS: std::ops::Range<u32> = 0x0380_0000..0x0780_0000;
 // what may hold code: small allocations
 const PAGES: std::ops::Range<u32> = 0x0140_0000..0x0380_0000;
 // the DLLs' heaps and other large allocations
@@ -540,6 +541,7 @@ pub fn load(
         exports,
         code,
     };
+    counts::module(cpu().modules.len(), &m.name, m.base..m.end);
     cpu().modules.push(m.clone());
     Ok(m)
 }
@@ -608,6 +610,30 @@ pub fn plugins() -> usize {
             })
         })
         .count()
+}
+/// The row in [`counts`] of the code at `at`: its DLL's, or for a changed game function that of
+/// the first DLL its changed bytes jump to or call.
+pub fn owner(at: u32) -> u8 {
+    if !counts::on() {
+        return 0;
+    }
+    if !TEXT.contains(&at) {
+        return counts::row(at);
+    }
+    let s = start_of(at);
+    let (now, i) = (
+        bytes(s, (end_of(s) - s) as usize),
+        (s - TEXT.start) as usize,
+    );
+    let was = &cpu().original[i..i + now.len()];
+    (0..now.len().saturating_sub(4))
+        .filter(|&i| matches!(now[i], 0xe8 | 0xe9) && now[i..i + 5] != was[i..i + 5])
+        .map(|i| {
+            let to = u32::from_le_bytes(now[i + 1..i + 5].try_into().unwrap());
+            counts::row(to.wrapping_add(s + i as u32 + 5))
+        })
+        .find(|&row| row != 0)
+        .unwrap_or(0)
 }
 pub fn module_at(at: u32) -> Option<&'static Module> {
     cpu().modules.iter().find(|m| (m.base..m.end).contains(&at))
@@ -1035,6 +1061,8 @@ pub struct Entry {
     raw: bool,
     k: Conv,
     words: u32,
+    /// For [`counts`].
+    row: u8,
 }
 impl Entry {
     fn none() -> Entry {
@@ -1053,6 +1081,7 @@ impl Entry {
                 edx: false,
             },
             words: u32::MAX,
+            row: 0,
         }
     }
 }
@@ -1148,6 +1177,7 @@ fn entry_new(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
     };
     let leaf = quick == 0 && !r && jit::is_leaf(at, false);
     let fp = !leaf && quick == 0 && !r && jit::is_leaf(at, true);
+    let row = owner(at);
     let x = &mut cpu().entries[i];
     *x = Entry {
         ready: true,
@@ -1158,6 +1188,7 @@ fn entry_new(e: &mut Engine, at: u32, n: u32) -> &'static mut Entry {
         raw: r,
         k,
         words: n,
+        row,
     };
     x
 }
@@ -1193,6 +1224,9 @@ pub fn entry_any(e: &mut Engine, words: &[u32]) -> Ret {
     take_patches(e);
     jit::own_gs();
     let x = entry(e, at, words.len() as u32);
+    if counts::on() {
+        counts::add(e.thread_index(), x.row, Work::Calls, 1);
+    }
     match x.quick {
         0 => {}
         1 => {
@@ -1415,6 +1449,9 @@ pub fn run(e: &mut Engine, at: u32, args: &[u32], ecx: u32, edx: u32) -> Result<
     }
     if e.mem.u32(fs) != seh {
         note(format!("{}: left its exception frame", place(at)));
+        counts::failed(owner(at), Failure::GaveUp, 1, || {
+            format!("{} left its exception frame", place(at))
+        });
         e.mem.set_u32(fs, seh);
     }
     take_patches(e);
@@ -1458,12 +1495,25 @@ fn cross_in(e: &mut Engine, x: &mut Ctx, s: &mut Site) -> bool {
         cross_engine(e, x, s)
     }
 }
+/// A Windows call from `back`, for [`counts`].
+fn counted_call(e: &Engine, back: u32, t: &Stub) {
+    let row = counts::row(back);
+    if !matches!(t.what, Do::Zero | Do::Missing) {
+        return counts::add(e.thread_index(), row, Work::WindowsCalls, 1);
+    }
+    counts::failed(row, Failure::Unanswered, 1, || {
+        format!("{} (from {})", t.name, place(back))
+    });
+}
 /// A Windows call.
 fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
     let esp = x.esp;
     let back = e.mem.u32(esp);
     let t = &cpu().stubs[i as usize];
     let (what, pop) = (t.what, t.pop);
+    if counts::on() {
+        counted_call(e, back, t);
+    }
     let ret = match what {
         Do::Host(f) => {
             let name = t.name.clone();
@@ -1519,6 +1569,9 @@ fn cross_engine(e: &mut Engine, x: &mut Ctx, s: &mut Site) -> bool {
         What::Device(words) => (0, words, 4 * words, Some(false)),
         What::Stub(_) => unreachable!(),
     };
+    if matches!(s.what, What::Slot(..)) && counts::on() {
+        counts::add(e.thread_index(), counts::row(back), Work::WindowsCalls, 1);
+    }
     let float = float.unwrap_or_else(|| takes_float(back));
     let words = words as usize;
     assert!(words < 40);
@@ -1554,7 +1607,19 @@ pub unsafe extern "sysv64" fn miss(x: *mut Ctx) -> u32 {
         settle(e, x.eip, x);
     })) {
         Ok(()) => 0,
-        Err(b) => threw(x, b),
+        Err(b) => {
+            if counts::on() {
+                // The way mostly leads out of every DLL: then the caller's DLL.
+                let mut row = counts::row(x.eip);
+                if row == 0 && e.mem.is_mapped(x.esp) {
+                    row = counts::row(e.mem.u32(x.esp));
+                }
+                counts::failed(row, Failure::GaveUp, 1, || {
+                    format!("the way to {}", place(x.eip))
+                });
+            }
+            threw(x, b)
+        }
     }
 }
 fn site(at: u32, what: What, known: bool) -> u64 {
@@ -1570,6 +1635,16 @@ fn cross_at(at: u32, what: What) {
 fn range_of(eip: u32) -> std::ops::Range<u32> {
     let s = start_of(eip);
     s..end_of(s)
+}
+fn translate(e: &Engine, at: u32, within: std::ops::Range<u32>) {
+    let left_out = jit().translate(at, within);
+    if counts::on() {
+        let row = owner(at);
+        counts::add(e.thread_index(), row, Work::Pieces, 1);
+        counts::failed(row, Failure::Unknown, left_out.len() as u64, || {
+            format!("at {}: {:02x?}", place(left_out[0]), bytes(left_out[0], 8))
+        });
+    }
 }
 fn settle(e: &mut Engine, eip: u32, x: &Ctx) {
     let j = jit();
@@ -1598,7 +1673,7 @@ fn settle(e: &mut Engine, eip: u32, x: &Ctx) {
     }
     if TEXT.contains(&eip) {
         if allowed(eip) {
-            return j.translate(eip, range_of(eip));
+            return translate(e, eip, range_of(eip));
         }
         let s = start_of(eip);
         let k = if eip == s && e.is_registered(eip) {
@@ -1612,7 +1687,7 @@ fn settle(e: &mut Engine, eip: u32, x: &Ctx) {
                 let end = end_of(s);
                 c.inner.insert(s);
                 allow(s, end);
-                j.translate(eip, s..end);
+                translate(e, eip, s..end);
             }
             Some(k) if !k.edx && !raw(eip) => {
                 let more = if c.names.get(&eip).is_some_and(|n| n.contains('E')) {
@@ -1636,7 +1711,7 @@ fn settle(e: &mut Engine, eip: u32, x: &Ctx) {
                 ));
                 c.inner.insert(s);
                 allow(s, end);
-                j.translate(eip, s..end);
+                translate(e, eip, s..end);
             }
         }
         return;
@@ -1660,10 +1735,10 @@ fn settle(e: &mut Engine, eip: u32, x: &Ctx) {
         return cross_at(eip, What::Device(n));
     }
     if let Some(m) = module_at(eip) {
-        return j.translate(eip, m.base..m.end);
+        return translate(e, eip, m.base..m.end);
     }
     if e.mem.is_mapped(eip) && bytes(eip, 4) != [0; 4] {
-        return j.translate(eip, eip.saturating_sub(0x1000)..eip + 0x1000);
+        return translate(e, eip, eip.saturating_sub(0x1000)..eip + 0x1000);
     }
     panic!(
         "jump to {} (ecx {:x} eax {:x} esi {:x}), stack: {}",

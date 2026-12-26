@@ -51,6 +51,34 @@ loaded the save of the run before, walked, saved and quit from the game with sta
 with the final code. Quitting from the main menu was not tried with it. Frame time was not measured in a way to
 compare.
 
+## Counting what the plugins do
+
+`NV_SE_CALLS=FILE` writes once a second, for each DLL that did something, a line with tabs between. FILE is a full
+path to an ordinary file on a local disk: anything else can hold up the end of the game.
+
+| Column | What |
+|---|---|
+| `time_s`, `frame` | seconds since the start, the frame |
+| `plugin` | the DLL; `(game functions)` are game functions that a mod changed inside, without a DLL to name; `(other DLLs)` are those that could not be loaded, and all after the 126th |
+| `calls` | entries from the engine into the DLL, or into a game function that it changed |
+| `pieces` | translation attempts, including retranslations |
+| `windows_calls` | Windows calls answered at the bridge, excluding cached answers. What `nt.c` does by itself is not counted, what it passes on (a critical section, say) counts for `nt.dll` |
+| `unknown` | instructions left out of a translation, reached or not. A healthy run has about a thousand in all, 391 of them xNVSE's: no sign of a fault by itself |
+| `unanswered` | Windows calls that nobody answers |
+| `faults` | faults inside its code |
+| `gave_up` | whatever else the bridge had to give up |
+
+`calls` = 0 does not mean that a plugin is idle: what xNVSE or another DLL calls in it, its start and its window
+procedures are not counted. And a changed game function counts for its DLL at every entry, whether the hook inside is
+reached or not.
+
+Each row covers the interval since the last sample. The counters are read one at a time, so related
+events can fall in adjacent intervals. The totals (marked `total`) use the last sample taken during
+shutdown. A run ended from outside by a signal (a time limit, `kill`) has no totals: add up the rows, which can miss
+up to the last second. A crash or blocked writer can leave the file incomplete too. The game log also records the
+first failure of each kind for each DLL. A modified game function is attributed by looking for
+a changed jump or call to a DLL. This estimate can mistake data for a transfer instruction.
+
 ## Not safe or not known yet
 
 - A plugin is a program with the player's rights. Nothing here confines it.

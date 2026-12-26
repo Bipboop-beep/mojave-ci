@@ -24,6 +24,8 @@ USAGE:
 ENVIRONMENT:
     MOJAVE_CI_SE_RUNTIME  the folder with Wine's 32-bit Windows files (ucrtbase.dll and others),
                           when they are not where Wine's packages put them
+    NV_SE_CALLS=FILE      counts once a second what the plugins' code does and what of it does not
+                          work, and writes that to FILE
     The other variables are nv-viewer's; its fixes and its threads side by side are off here.
 ";
 
@@ -141,6 +143,7 @@ fn play(data: &Path, found: Found) {
     let mut frame_log = host::frame_log::FrameLog::from_env();
     let mut hitch_log = host::hitch_log::HitchLog::from_env();
     loop {
+        bridge::frame();
         game.set_keys_down(&[]);
         game.mouse([0; 3], [false; 8]);
         if !game.main_frame() {
