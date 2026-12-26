@@ -465,6 +465,115 @@ fn camera_projection_rays_and_bounds() {
 }
 
 #[test]
+fn camera_projection_memory_operands() {
+    let q = 0x7fc0_0003;
+    let s = 0x7f80_0123;
+    for cw in [MAIN_THREAD, WORKER_THREAD] {
+        for (fields, visible, expected) in [
+            (
+                vec![(0xac, 0x7fc0_0000), (0xb0, 0x7f80_0000)],
+                false,
+                [0x3f00_0000, 0x7fc0_0000],
+            ),
+            (vec![(0x9c, q), (0xa8, s)], false, [q, 0x3e80_0000]),
+            (
+                vec![(0x100, s), (0x104, q), (0x108, s), (0x10c, q)],
+                true,
+                [q, 0x7fc0_0123],
+            ),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            setup_camera_constants(&mut e);
+            let cam = e.mem.alloc(0x114);
+            for offset in (0..0x114).step_by(4) {
+                e.mem.set_u32(cam + offset, 0);
+            }
+            e.mem.set_f32(cam + 0x9c, 2.0);
+            for offset in [0xac, 0xc4, 0xd8, 0x104, 0x108] {
+                e.mem.set_f32(cam + offset, 1.0);
+            }
+            for (offset, bits) in fields {
+                e.mem.set_u32(cam + offset, bits);
+            }
+            let point = e.mem.alloc(12);
+            e.mem.set_f32(point, 0.25);
+            e.mem.set_u32(point + 4, 0);
+            e.mem.set_u32(point + 8, 0);
+            let x = e.mem.alloc(8);
+            let result = with_cw(cw, || {
+                camera::world_pt_to_screen_pt(
+                    &mut e,
+                    Ptr::new(cam),
+                    Ptr::new(point),
+                    Ptr::new(x),
+                    Ptr::new(x + 4),
+                    0.00001,
+                )
+            });
+            assert_eq!(result, visible);
+            assert_eq!([e.mem.u32(x), e.mem.u32(x + 4)], expected);
+        }
+    }
+}
+
+#[test]
+fn camera_projection_rereads_overlapping_inputs() {
+    // GOG 00a6fc50. The first store changes the Y transform if X overlaps
+    // the point, and the scaled X changes the centre if it overlaps port.left.
+    for cw in [MAIN_THREAD, WORKER_THREAD] {
+        for (alias, expected) in [
+            (0, [0.75, 0.625]),
+            (1, [0.75, 0.75]),
+            (2, [0.6875, 0.625]),
+            (3, [1.0625, 1.0625]),
+            (4, [0.69921875, 0.373046875]),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            setup_camera_constants(&mut e);
+            let cam = e.mem.alloc(0x114);
+            for offset in (0..0x114).step_by(4) {
+                e.mem.set_u32(cam + offset, 0);
+            }
+            e.mem.set_f32(cam + 0x9c, 2.0);
+            for offset in [0xac, 0xc4, 0xd8, 0x104, 0x108] {
+                e.mem.set_f32(cam + offset, 1.0);
+            }
+            let point = e.mem.alloc(12);
+            e.mem.set_f32(point, 0.25);
+            e.mem.set_f32(point + 4, 0.0);
+            e.mem.set_f32(point + 8, 0.0);
+            let x = [
+                e.mem.alloc(4),
+                point,
+                cam + 0x100,
+                e.mem.alloc(4),
+                cam + 0x108,
+            ][alias];
+            let y = match alias {
+                3 => x,
+                4 => cam + 0x100,
+                _ => e.mem.alloc(4),
+            };
+            with_cw(cw, || {
+                assert!(camera::world_pt_to_screen_pt(
+                    &mut e,
+                    Ptr::new(cam),
+                    Ptr::new(point),
+                    Ptr::new(x),
+                    Ptr::new(y),
+                    0.00001
+                ));
+            });
+            assert_eq!(
+                [e.mem.f32(x), e.mem.f32(y)],
+                expected,
+                "{cw:#x} alias {alias}"
+            );
+        }
+    }
+}
+
+#[test]
 fn camera_lifecycle_streaming_equality_and_viewer_strings() {
     Diff::new(entry!(0x00a7_0040, camera::get_rtti() -> Ptr))
         .family(&NIMAIN)

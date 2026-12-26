@@ -212,26 +212,28 @@ pub fn set_view_frustum(e: &mut Engine, this: Ptr, frustum: Ptr) {
     e.mem.set_u8(t + ORTHO, ortho);
 }
 
-/// The aspect refit's arithmetic (see [`fit_aspect`]).
-fn fit_aspect_body<R: Real>(e: &mut Engine, me: u32, ratio: u32, vertical: bool) {
+// Typed from 00a6fb90
+/// `thiscall(this, ratio, vertical)`: the view frustum refitted to an aspect `ratio` about its
+/// centre: with `vertical` the top and bottom become `centre_y +/- (right - left) / ratio * 0.5`,
+/// otherwise the right and left `centre_x +/- (top - bottom) * ratio * 0.5` (the double 0.5 at
+/// `01011588`, exact at either precision).
+pub fn fit_aspect(e: &mut Engine, this: Ptr, ratio: f32, vertical: bool) {
+    use crate::native::Main24 as R;
+
+    // The span and the edge sum can exceed f32::MAX before they are halved.
+    // Keep x87's exponent range at both precisions. Only FLD quiets a
+    // signalling NaN before it meets the other operand.
+    let me = this.addr();
+    let ratio = R::operand(ratio.to_bits());
+    let op = |e: &Engine, at: u32| R::operand(e.mem.u32(me + at));
     let ld = |e: &Engine, at: u32| R::load(e.mem.u32(me + at));
     let half = R::narrow(e.global::<f64>(HALF));
     let (span, sum, low, high) = if vertical {
-        let width = rounded(ld(e, RIGHT) - ld(e, LEFT));
-        (
-            width / R::load(ratio),
-            ld(e, BOTTOM) + ld(e, TOP),
-            BOTTOM,
-            TOP,
-        )
+        let width = rounded(ld(e, RIGHT) - op(e, LEFT));
+        (width / ratio, ld(e, BOTTOM) + op(e, TOP), BOTTOM, TOP)
     } else {
-        let height = rounded(ld(e, TOP) - ld(e, BOTTOM));
-        (
-            height * R::load(ratio),
-            ld(e, RIGHT) + ld(e, LEFT),
-            LEFT,
-            RIGHT,
-        )
+        let height = rounded(ld(e, TOP) - op(e, BOTTOM));
+        (height * ratio, ld(e, RIGHT) + op(e, LEFT), LEFT, RIGHT)
     };
     let delta = rounded(span * half);
     let centre = rounded(half * sum);
@@ -239,53 +241,53 @@ fn fit_aspect_body<R: Real>(e: &mut Engine, me: u32, ratio: u32, vertical: bool)
     e.mem.set_u32(me + low, (centre - delta).store());
 }
 
-// Typed from 00a6fb90
-/// `thiscall(this, ratio, vertical)`: the view frustum refitted to an aspect `ratio` about its
-/// centre: with `vertical` the top and bottom become `centre_y +/- (right - left) / ratio * 0.5`,
-/// otherwise the right and left `centre_x +/- (top - bottom) * ratio * 0.5` (the double 0.5 at
-/// `01011588`, exact at either precision).
-pub fn fit_aspect(e: &mut Engine, this: Ptr, ratio: f32, vertical: bool) {
-    if float_precision() {
-        fit_aspect_body::<f32>(e, this.addr(), ratio.to_bits(), vertical);
-    } else {
-        fit_aspect_body::<f64>(e, this.addr(), ratio.to_bits(), vertical);
-    }
+/// Row `row` of the world-to-camera matrix applied to the point `p`: `((m0 p0 + m1 p1) + m2 p2) + m3`.
+pub(crate) fn project_row(e: &Engine, me: u32, row: u32, point: u32) -> u32 {
+    use crate::native::Main24 as R;
+    // Keep x87's exponent range until the complete row is stored.
+    let base = me + TO_CAMERA + 16 * row;
+    let product =
+        |offset: u32| R::load(e.mem.u32(base + offset)) * R::operand(e.mem.u32(point + offset));
+    (product(0) + product(4) + product(8) + R::operand(e.mem.u32(base + 12))).store()
 }
 
-/// Row `row` of the world-to-camera matrix applied to the point `p`: `((m0 p0 + m1 p1) + m2 p2) + m3`.
-fn project_row<R: Real>(e: &Engine, me: u32, row: u32, p: [R; 3]) -> R {
-    let m = |column: u32| R::load(e.mem.u32(me + TO_CAMERA + 4 * (4 * row + column)));
-    ((m(0) * p[0] + m(1) * p[1]) + m(2) * p[2]) + m(3)
+/// Both projections reread the viewport between stores because outputs may overlap it.
+pub(crate) fn map_to_port(e: &mut Engine, me: u32, out_x: u32, out_y: u32) {
+    use crate::native::Main24 as R;
+    let ld = |e: &Engine, at: u32| R::load(e.mem.u32(at));
+    let op = |e: &Engine, at: u32| R::operand(e.mem.u32(at));
+    let half = R::narrow(e.global::<f64>(HALF));
+    let width = (ld(e, me + PORT_RIGHT) - op(e, me + PORT_LEFT)) * half;
+    e.mem.set_u32(out_x, (width * ld(e, out_x)).store());
+    let height = (ld(e, me + PORT_TOP) - op(e, me + PORT_BOTTOM)) * half;
+    e.mem.set_u32(out_y, (height * op(e, out_y)).store());
+    let centre_x = (ld(e, me + PORT_RIGHT) + op(e, me + PORT_LEFT)) * half;
+    e.mem.set_u32(out_x, (centre_x + op(e, out_x)).store());
+    let centre_y = half * (ld(e, me + PORT_BOTTOM) + op(e, me + PORT_TOP));
+    e.mem.set_u32(out_y, (centre_y + op(e, out_y)).store());
 }
 
 /// The projection's arithmetic (see [`project`]).
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the exe's flag test.
-fn project_body<R: Real>(e: &mut Engine, me: u32, point: u32, out: [u32; 3], min_w: u32) -> bool {
-    let p: [R; 3] = [0u32, 4, 8].map(|k| R::load(e.mem.u32(point + k)));
-    let w = f32::from_bits(project_row(e, me, 3, p).store());
+fn project_body(e: &mut Engine, me: u32, point: u32, out: [u32; 3], min_w: u32) -> bool {
+    use crate::native::Main24 as R;
+    // An output can overlap the input, so each row reads the point anew.
+    let w = f32::from_bits(project_row(e, me, 3, point));
     let magnitude = f32::from_bits(x87_quiet_bits(w.to_bits())).abs();
     if !(f32::from_bits(min_w) < magnitude) {
         return false;
     }
     let inverse = rounded(R::ONE / R::load(magnitude.to_bits()));
     let [out_x, out_y, out_depth] = out;
-    e.mem.set_u32(out_x, project_row(e, me, 0, p).store());
-    e.mem.set_u32(out_y, project_row(e, me, 1, p).store());
+    e.mem.set_u32(out_x, project_row(e, me, 0, point));
+    e.mem.set_u32(out_y, project_row(e, me, 1, point));
     let ld = |e: &Engine, at: u32| R::load(e.mem.u32(at));
     let x = (ld(e, out_x) * inverse).store();
     e.mem.set_u32(out_x, x);
     let y = (ld(e, out_y) * inverse).store();
     e.mem.set_u32(out_y, y);
-    let half = R::narrow(e.global::<f64>(HALF));
-    let width = (ld(e, me + PORT_RIGHT) - ld(e, me + PORT_LEFT)) * half;
-    e.mem.set_u32(out_x, (width * ld(e, out_x)).store());
-    let height = (ld(e, me + PORT_TOP) - ld(e, me + PORT_BOTTOM)) * half;
-    e.mem.set_u32(out_y, (height * ld(e, out_y)).store());
-    let centre_x = (ld(e, me + PORT_RIGHT) + ld(e, me + PORT_LEFT)) * half;
-    e.mem.set_u32(out_x, (centre_x + ld(e, out_x)).store());
-    let centre_y = half * (ld(e, me + PORT_BOTTOM) + ld(e, me + PORT_TOP));
-    e.mem.set_u32(out_y, (centre_y + ld(e, out_y)).store());
-    let depth = rounded(project_row(e, me, 2, p));
+    map_to_port(e, me, out_x, out_y);
+    let depth = R::operand(project_row(e, me, 2, point));
     e.mem.set_u32(out_depth, (inverse * depth).store());
     true
 }
@@ -307,11 +309,7 @@ pub fn project(
 ) -> bool {
     let out = [out_x.addr(), out_y.addr(), out_depth.addr()];
     let (me, p, w) = (this.addr(), point.addr(), min_w.to_bits());
-    if float_precision() {
-        project_body::<f32>(e, me, p, out, w)
-    } else {
-        project_body::<f64>(e, me, p, out, w)
-    }
+    project_body(e, me, p, out, w)
 }
 
 // Typed from 00a71b70

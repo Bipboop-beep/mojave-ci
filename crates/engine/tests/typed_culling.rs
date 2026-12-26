@@ -3269,6 +3269,46 @@ fn camera_set_view_frustum() {
 }
 
 #[test]
+fn camera_fit_aspect_x87_intermediates() {
+    // GOG 00a6fb90. Edges in left, right, top, bottom order.
+    let max = f32::MAX.to_bits();
+    let min = f32::MIN.to_bits();
+    let s = 0x7f80_0123;
+    let q = 0x7fc0_0000;
+    let quieted = 0x7fc0_0123;
+    for word in [MAIN_THREAD, OTHER_THREADS] {
+        for (edges, ratio, vertical, expected) in [
+            // The product, quotient or sum overflows f32 before the half.
+            ([0, 0, max, 0], TWO, false, [min, max, max, 0]),
+            ([0, max, 0, 0], HALF_F, true, [0, max, max, min]),
+            ([max, max, 0, 0], ONE, false, [max, max, 0, 0]),
+            ([0, 0, max, max], ONE, true, [0, 0, max, max]),
+            // FSUB, FDIV, FMUL and FADD read the signalling NaN from memory.
+            ([0, 0, q, s], ONE, false, [q, q, q, s]),
+            ([s, q, 0, 0], ONE, true, [s, q, q, q]),
+            ([0, 0, q, 0], s, false, [q, q, q, 0]),
+            ([0, q, 0, 0], s, true, [0, q, q, q]),
+            ([s, q, 0, 0], ONE, false, [q, q, 0, 0]),
+            ([0, 0, s, q], ONE, true, [0, 0, q, q]),
+            // FLD quiets the signalling NaN before the subtraction.
+            ([0, 0, s, q], ONE, false, [quieted, quieted, s, q]),
+            ([q, s, 0, 0], ONE, true, [q, s, quieted, quieted]),
+        ] {
+            let mut e = Engine::new_untyped_for_test();
+            camera_constants(&mut e);
+            let [l, r, t, b] = edges;
+            let c = camera_object(&mut e, ROTATION, [0; 3], [l, r, t, b, ONE, TWO], 0);
+            under(&mut e, word, |e| {
+                culling::camera::fit_aspect(e, Ptr::new(c), f32::from_bits(ratio), vertical);
+                0
+            });
+            let actual = [0xdc, 0xe0, 0xe4, 0xe8].map(|at| e.mem.u32(c + at));
+            assert_eq!(actual, expected, "{word:#06x} {edges:08x?} {vertical}");
+        }
+    }
+}
+
+#[test]
 fn camera_fit_aspect() {
     // The frustum, the ratio, which way.
     Diff::new(entry!(
@@ -3321,33 +3361,184 @@ fn project_inputs() -> Vec<Input> {
 
 #[test]
 fn camera_project() {
-    // Under the other threads' control word bit for bit.
     Diff::new(entry!(
         0x00a6_fdb0,
         culling::camera::project(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, f32) -> bool
     ))
     .common()
+    .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .inputs(&project_inputs())
     .max_cases(300)
     .setup(project_world)
-    .other_threads()
     .run()
     .assert_same();
-    // Under the main thread's, the translation sums in `f64` and rounds once where the exe and the
-    // native code round each step: within 4 ulps or 2^-12 in value (the port positions are below 16).
-    let report = Diff::new(entry!(
-        0x00a6_fdb0,
-        culling::camera::project(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, f32) -> bool
-    ))
-    .common()
-    .inputs(&project_inputs())
-    .max_cases(300)
-    .setup(project_world)
-    .main_thread(4)
-    .float_abs(2f32.powi(-12))
-    .run();
-    println!("camera_project on the main thread: {report}");
-    report.assert_same();
+}
+
+#[test]
+fn camera_project_row_stores() {
+    // GOG 00a6fdb0. A cancelling pair of products can exceed the float range
+    // before the row is stored. The final row also sees earlier output writes.
+    let max = f32::MAX;
+    let tiny = f32::from_bits(1);
+    let port = [-1.0, 1.0, 1.0, -1.0];
+    let q = f32::from_bits(0x7fc0_0003);
+    let signalling = f32::from_bits(0x7f80_0123);
+    let untouched = f32::from_bits(0xcdcd_cdcd);
+    #[derive(Clone, Copy, Debug)]
+    enum Case {
+        Separate,
+        OverwritePoint,
+        SharedXY,
+        Reject,
+    }
+    for (point, row, entries, viewport, case, expected) in [
+        (
+            [max, max, 0.0],
+            3,
+            [2.0, -2.0, 0.0, 1.0],
+            port,
+            Case::Separate,
+            [max, max, 0.0],
+        ),
+        (
+            [max, max, 0.0],
+            0,
+            [2.0, -2.0, 0.0, 1.0],
+            port,
+            Case::Separate,
+            [1.0, max, 0.0],
+        ),
+        (
+            [tiny, tiny, 0.0],
+            0,
+            [0.5, 0.5, 0.0, 0.0],
+            port,
+            Case::Separate,
+            [tiny, tiny, 0.0],
+        ),
+        (
+            [1.0, 2.0, 3.0],
+            0,
+            [1.0, 0.0, 0.0, 0.0],
+            [-max, max, max, max],
+            Case::Separate,
+            [max, max, 3.0],
+        ),
+        (
+            [1.0, 2.0, 3.0],
+            0,
+            [2.0, 0.0, 0.0, 0.0],
+            port,
+            Case::OverwritePoint,
+            [2.0; 3],
+        ),
+        // FADD reads the fourth entry from memory. The loaded quiet NaN wins.
+        (
+            [1.0, 2.0, 3.0],
+            0,
+            [q, 0.0, 0.0, signalling],
+            port,
+            Case::Separate,
+            [q, 2.0, 3.0],
+        ),
+        (
+            [1.0, 2.0, 3.0],
+            3,
+            [0.0, 0.0, 0.0, 1.0],
+            [signalling, q, signalling, q],
+            Case::Separate,
+            [q, f32::from_bits(0x7fc0_0123), 3.0],
+        ),
+        // Y overwrites X, then the shared slot is divided by w twice.
+        (
+            [1.0, 2.0, 3.0],
+            3,
+            [0.0, 0.0, 0.0, 2.0],
+            port,
+            Case::SharedXY,
+            [0.5, 0.5, 1.5],
+        ),
+        (
+            [1.0, 2.0, 3.0],
+            3,
+            [0.0, 0.0, 0.0, 1.0],
+            port,
+            Case::Reject,
+            [untouched; 3],
+        ),
+    ] {
+        for word in [MAIN_THREAD, OTHER_THREADS] {
+            for translated in [false, true] {
+                let mut e = Engine::new_untyped_for_test();
+                camera_constants(&mut e);
+                let c = camera_object(&mut e, ROTATION, [0; 3], FRUSTUMS[0], 0);
+                let mut matrix = [[0.0f32; 4]; 4];
+                for (i, r) in matrix.iter_mut().enumerate() {
+                    r[i] = 1.0;
+                }
+                matrix[row] = entries;
+                if matches!(case, Case::OverwritePoint) {
+                    matrix[1] = [1.0, 0.0, 0.0, 0.0];
+                    matrix[2] = matrix[1];
+                }
+                for (i, f) in (0u32..).zip(matrix.into_iter().flatten()) {
+                    e.mem.set_f32(c + 0x9c + 4 * i, f);
+                }
+                for (i, f) in (0u32..).zip(viewport) {
+                    e.mem.set_f32(c + 0x100 + 4 * i, f);
+                }
+                let p = e.mem.alloc(12);
+                for (i, f) in (0u32..).zip(point) {
+                    e.mem.set_f32(p + 4 * i, f);
+                }
+                let out = e.mem.alloc(12);
+                for offset in [0, 4, 8] {
+                    e.mem.set_f32(out + offset, untouched);
+                }
+                let x = if matches!(case, Case::OverwritePoint) {
+                    p
+                } else {
+                    out
+                };
+                let y = if matches!(case, Case::SharedXY) {
+                    out
+                } else {
+                    out + 4
+                };
+                let depth = out + 8;
+                let reject = matches!(case, Case::Reject);
+                let min_w = if reject { signalling } else { 0.0 };
+                let ok = under(&mut e, word, |e| {
+                    if translated {
+                        u32::from(
+                            e.call(0x00a6_fdb0, &engine_core::args![c, p, x, y, depth, min_w])
+                                .bool(),
+                        )
+                    } else {
+                        u32::from(culling::camera::project(
+                            e,
+                            Ptr::new(c),
+                            Ptr::new(p),
+                            Ptr::new(x),
+                            Ptr::new(y),
+                            Ptr::new(depth),
+                            min_w,
+                        ))
+                    }
+                });
+                assert_eq!(ok, u32::from(!reject));
+                if matches!(case, Case::SharedXY) {
+                    assert_eq!(e.mem.u32(out + 4), untouched.to_bits());
+                }
+                let got = [x, y, depth].map(|at| e.mem.u32(at));
+                assert_eq!(
+                    got,
+                    expected.map(f32::to_bits),
+                    "{word:#06x} {translated} {row} {case:?}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

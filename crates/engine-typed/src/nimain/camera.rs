@@ -40,7 +40,6 @@ pub(super) const FIELD_LOD_ADJUST: u32 = 0x110;
 
 const RENDERER_OBJECT: u32 = 0x011f_4748;
 const UNSIGNED_BIAS: u32 = 0x0109_9378;
-const HALF_DOUBLE: u32 = 0x0101_1588;
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const MIN_AXIS_LENGTH_SQUARED: u32 = 0x0101_6248;
 const MIN_DISTANCE_SQUARED: u32 = 0x0109_cc78;
@@ -168,17 +167,16 @@ fn world_pt_to_screen_pt_in<R: Real>(
     out_y: u32,
     min_w: f32,
 ) -> bool {
-    let px = ld::<R>(e, point);
-    let py = ld::<R>(e, point + 4);
-    let pz = ld::<R>(e, point + 8);
-    let w_bits = transform_row_in::<R>(e, base, 3, px, py, pz).store();
+    // The X store may overwrite a coordinate before the Y row reads it.
+    let row = |e: &Engine, index| crate::culling::camera::project_row(e, base, index, point);
+    let w_bits = row(e, 3);
     if !PartialOrd::lt(&min_w, &f32::from_bits(w_bits)) {
         return false;
     }
     let inv_bits = (R::ONE / R::load(w_bits)).store();
-    let sx = transform_row_in::<R>(e, base, 0, px, py, pz).store();
+    let sx = row(e, 0);
     e.mem.set_u32(out_x, sx);
-    let sy = transform_row_in::<R>(e, base, 1, px, py, pz).store();
+    let sy = row(e, 1);
     e.mem.set_u32(out_y, sy);
     let nx = (ld::<R>(e, out_x) * R::load(inv_bits)).store();
     e.mem.set_u32(out_x, nx);
@@ -193,23 +191,7 @@ fn world_pt_to_screen_pt_in<R: Real>(
     if !PartialOrd::le(&minus_one, &ny_f) || !PartialOrd::le(&ny_f, &1.0) {
         return false;
     }
-    let half = R::narrow(e.global::<f64>(HALF_DOUBLE));
-    let left = ld::<R>(e, base + FIELD_PORT_LEFT);
-    let right = ld::<R>(e, base + FIELD_PORT_RIGHT);
-    let top = ld::<R>(e, base + FIELD_PORT_TOP);
-    let bottom = ld::<R>(e, base + FIELD_PORT_BOTTOM);
-    let width = (right - left) * half;
-    let scaled_x = (width * ld::<R>(e, out_x)).store();
-    e.mem.set_u32(out_x, scaled_x);
-    let height = (top - bottom) * half;
-    let scaled_y = (height * ld::<R>(e, out_y)).store();
-    e.mem.set_u32(out_y, scaled_y);
-    let centre_x = (right + left) * half;
-    let shifted_x = (centre_x + ld::<R>(e, out_x)).store();
-    e.mem.set_u32(out_x, shifted_x);
-    let centre_y = half * (bottom + top);
-    let shifted_y = (centre_y + ld::<R>(e, out_y)).store();
-    e.mem.set_u32(out_y, shifted_y);
+    crate::culling::camera::map_to_port(e, base, out_x, out_y);
     true
 }
 
@@ -645,25 +627,14 @@ pub fn world_pt_to_screen_pt(
     out_y: Ptr,
     min_w: f32,
 ) -> bool {
-    if float_precision() || directed_rounding() {
-        world_pt_to_screen_pt_in::<Main24>(
-            e,
-            this.addr(),
-            world_point.addr(),
-            out_x.addr(),
-            out_y.addr(),
-            min_w,
-        )
-    } else {
-        world_pt_to_screen_pt_in::<f64>(
-            e,
-            this.addr(),
-            world_point.addr(),
-            out_x.addr(),
-            out_y.addr(),
-            min_w,
-        )
-    }
+    world_pt_to_screen_pt_in::<Main24>(
+        e,
+        this.addr(),
+        world_point.addr(),
+        out_x.addr(),
+        out_y.addr(),
+        min_w,
+    )
 }
 
 // Typed from 00a6ff10
