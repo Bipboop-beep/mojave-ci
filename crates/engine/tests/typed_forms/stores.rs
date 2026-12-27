@@ -78,3 +78,22 @@ fn set_flag_bit_builds_change_mask() {
         (vec![actor + 0x30, 1, 1, 1], e.next_stack_local(4), 4)
     });
 }
+
+fn check_actor_kind(at: u32) {
+    compare(&FORMS, at, |e| {
+        let actor = e.mem.alloc(0x100);
+        let buffer = e.mem.alloc(64);
+        e.mem.set_u32(buffer + 0x17, 0x20);
+        (vec![actor, buffer], e.next_stack_local(4), 4)
+    });
+}
+
+#[test]
+fn actor_data_save_kind() {
+    check_actor_kind(0x0047_ea30);
+}
+
+#[test]
+fn actor_data_load_kind() {
+    check_actor_kind(0x0047_ea70);
+}

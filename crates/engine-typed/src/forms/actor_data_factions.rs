@@ -19,8 +19,7 @@
 use super::{actor_base_data, FAMILY};
 use engine_core::{typed_call, Engine};
 
-/// A save buffer's save kind (`00428110`) and the kind bit that carries the actor data.
-const BUFFER_SAVE_KIND: u32 = 0x17;
+/// The save kind bit that carries the actor data.
 const SAVE_KIND_ACTOR_DATA: u32 = 2;
 /// The base flags, and the actor data block that starts with them.
 const BASE_FLAGS: u32 = 4;
@@ -41,7 +40,11 @@ const FACTION_FLAG_20: u32 = 0x20;
 const FACTION_FLAG_40: u32 = 0x40;
 
 fn buffer_has_actor_data(e: &mut Engine, buffer: u32) -> bool {
-    e.mem.u32(buffer.wrapping_add(BUFFER_SAVE_KIND)) & SAVE_KIND_ACTOR_DATA != 0
+    super::component_queries::component_change_flags_have(
+        e,
+        engine_core::Ptr::new(buffer),
+        SAVE_KIND_ACTOR_DATA,
+    )
 }
 
 // Typed from 0047ea30

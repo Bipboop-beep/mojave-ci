@@ -285,6 +285,8 @@ fn actor_data_save_to_buffer() {
         actor_data_factions::save_to_buffer(u32, u32)
     ))
     .b()
+    // The native code calls the save kind's copy and its bit test by address, as the original does.
+    .compare_calls(&[0x0042_8110, 0x0042_80f0])
     .inputs(&[Input::Of(SAVE_KINDS), Input::Of(BASE_FLAGS)])
     .setup(|e, case| {
         world(e);
@@ -304,6 +306,8 @@ fn actor_data_load_from_buffer() {
         actor_data_factions::load_from_buffer(u32, u32)
     ))
     .b()
+    // The native code calls the save kind's copy and its bit test by address, as the original does.
+    .compare_calls(&[0x0042_8110, 0x0042_80f0])
     .inputs(&[
         Input::Of(SAVE_KINDS),
         Input::Of(BASE_FLAGS),
