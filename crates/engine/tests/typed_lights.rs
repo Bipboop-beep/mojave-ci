@@ -2057,6 +2057,26 @@ mod scene_light {
     }
 
     #[test]
+    fn facing_luminance_reaches_replaced_normalization() {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&lights::LIGHTS], "");
+        world(&mut e);
+        let ni = e.mem.alloc(0x100);
+        let light = plain_light(&mut e, ni, 0);
+        let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = calls.clone();
+        e.register_double(0x004a_0c10, move |e, a| {
+            seen.borrow_mut().push((a[0], e.mem.f32(a[0])));
+            super::ret(0)
+        });
+        e.call(0x00b9_bdf0, &[light, ONE, 0, 0, 0, 0, 0, 0]);
+        let calls = calls.borrow();
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0].0, calls[1].0 + 0xc);
+        assert_eq!([calls[0].1, calls[1].1], [-1.0, 1.0]);
+    }
+
+    #[test]
     fn facing_luminance_stores() {
         check_point_stores(true);
     }
@@ -2118,13 +2138,10 @@ mod scene_light {
             scene_light::facing_luminance(Ptr<_>, u32, u32, u32, u32, u32, u32, u32) -> f32
         ))
         .own()
-        .ignore_calls(&[
-            0x00ec_6040,
-            0x0045_7990,
-            0x004a_0c10,
-            0x0040_4010,
-            0x0040_ebd0,
-        ])
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::pathing::PATHING)
+        .local_at(0x004a_0c10, 0, 12)
+        .ignore_calls(&[0x00ec_6040, 0x0045_7990, 0x0040_4010, 0x0040_ebd0])
         .control_words(&BOTH)
         .allow_nan_payloads()
         .inputs(&inputs)

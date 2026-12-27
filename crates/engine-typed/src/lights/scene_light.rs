@@ -8,8 +8,8 @@
 //! import calls), the lights' RTTI slot when it holds one of the exe's constant bodies
 //! ([`slot_word`]), `NiPlane`'s constructor and the `memset` of the constructor, the C runtime's
 //! square root of a stored float (one correctly rounded root, as `FSQRT` then the float store gives
-//! under either control word), and the facing luminance's point length, unit vectors and clamps.
-//! Typed calls: the object cull (the culling family's), the list item free and the lighting
+//! under either control word), and the facing luminance's point length and clamps.
+//! Typed calls: unit vectors (dispatch), the object cull (culling), list item free and the lighting
 //! property's light removal (the scene node family's), the shadow map's return (the shader
 //! family's) and `lGeomList`'s removals (this family's). What stays by address: the cull pass's
 //! callback, setters and the renderer's busy test.
@@ -437,23 +437,27 @@ fn luminance_at_in<R: Real>(
     result
 }
 
-/// `NiPoint3::Unitize` (`004a0c10`) of a stored point in place: a length above the minimum
-/// (`01017cf8`, a double) multiplies each axis by `1 / length` stored to a float, any other zeroes
-/// it.
-fn unit<R: Real>(e: &Engine, p: [u32; 3]) -> [u32; 3] {
-    let [x, y, z] = p.map(R::load);
-    // `NiPoint3::Length` (`00457990`): `(x * x + y * y) + z * z` stored, its root stored.
-    let length = f32::from_bits(root((x * x + y * y + z * z).store()));
-    #[allow(clippy::neg_cmp_op_on_partial_ord)] // a NaN length zeroes the point, as the exe's test
-    if !(f64::from(length) > e.global::<f64>(MINIMUM_LENGTH)) {
-        return [0; 3];
-    }
-    let inverse = 1.0 / length;
-    p.map(|v| (f32::from_bits(v) * inverse).to_bits())
+/// Keep both vectors live across both calls, at ESP+0x10 and ESP+0x1c in the original.
+fn unit(e: &mut Engine, to_point: [u32; 3], along: [u32; 3]) -> ([u32; 3], [u32; 3]) {
+    e.with_stack(0x18, |e, frame| {
+        let first = frame.addr();
+        let second = first + 0xc;
+        for (at, vector) in [(first, to_point), (second, along)] {
+            for (offset, value) in [0, 4, 8].into_iter().zip(vector) {
+                e.mem.set_u32(at + offset, value);
+            }
+        }
+        for at in [second, first] {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_0c10,
+                crate::dispatch::math::normalize(e, Ptr::new(at))
+            );
+        }
+        let read = |at| [0, 4, 8].map(|offset| e.mem.u32(at + offset));
+        (read(first), read(second))
+    })
 }
-
-/// `Unitize`'s minimum length (`01017cf8`, a double).
-const MINIMUM_LENGTH: u32 = 0x0101_7cf8;
 
 // Typed from 00b9bdf0
 /// The light's luminance at a point facing a direction (`thiscall(light, a, b, NiLight)`, two
@@ -512,8 +516,7 @@ fn facing_luminance_in<R: Real>(
         );
     }
     let along = [0, 1, 2].map(|i| (R::load(b[i]) - R::load(a[i])).store());
-    let along = unit::<R>(e, along);
-    let to_point = unit::<R>(e, to_point);
+    let (to_point, along) = unit(e, to_point, along);
     let [nx, ny, nz] = along.map(|v| (-f32::from_bits(v)).to_bits()).map(R::load);
     let [tx, ty, tz] = to_point.map(R::load);
     let dot = R::load((ny * ty + nx * tx + nz * tz).store());
