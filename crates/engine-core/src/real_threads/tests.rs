@@ -13,6 +13,17 @@ fn start_installs_every_sync_import_in_its_slot() {
         assert!(crate::abi::same_fn(installed, expected), "{name}");
     }
     assert!(sync_import("MissingImport").is_none());
+    // The loop reads the same table as `start`, so it misses two functions with the same
+    // arguments exchanged. Only their results tell these apart.
+    let word = e.mem.alloc(4);
+    e.mem.set_u32(word, 5);
+    assert_eq!(e.call(slot("InterlockedExchange"), &[word, 7]).eax, 5);
+    assert_eq!(e.mem.u32(word), 7);
+    assert_eq!(e.call(slot("InterlockedExchangeAdd"), &[word, 7]).eax, 7);
+    assert_eq!(e.mem.u32(word), 14);
+    e.call(slot("SetLastError"), &[3]);
+    e.call(slot("Sleep"), &[0]);
+    assert_eq!(e.call(slot("GetLastError"), &[]).eax, 3);
 }
 
 /// `NV_HANG_DUMP`: unset, empty, `0` and `off` are off; a number is its seconds (at least 1); anything else 10 s.
