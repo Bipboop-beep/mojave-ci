@@ -124,7 +124,7 @@ pub fn draw_packed(e: &mut Engine, this: Ptr, geometry: Ptr) {
     let center_z = e.mem.u32(bound.wrapping_add(8));
     let center_x = e.mem.u32(bound);
     let radius = e.mem.u32(bound.wrapping_add(0xc));
-    let skinned = is_skinned(e, this, geometry, 0);
+    let skinned: bool = typed_call!(FAMILY, 0x00e7_2c20, is_skinned(e, this, geometry, 0u32));
     let render_data = e
         .mem
         .u32(e.mem.u32(g.wrapping_add(0xb8)).wrapping_add(0x34));

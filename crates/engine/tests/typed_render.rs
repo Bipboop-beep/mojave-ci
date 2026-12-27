@@ -1333,6 +1333,35 @@ fn drawn(e: &mut Engine, switches: u32, strips: u32, partitions: u32, radius: u3
     }
 }
 
+#[test]
+fn draw_packed_reaches_replaced_skin_test() {
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    Diff::new(entry!(0x00e7_4840, draw::draw_packed(Ptr, Ptr)))
+        .family_with_doubles(&render::RENDER)
+        .inputs(&[Input::Of(&[0, DRAW_NO_VERTICES, DRAW_SKIPPED])])
+        .setup(move |e, c| {
+            let mode = c.word(0);
+            let d = drawn(e, DRAW_SKIN | mode, 1, 1, 1.0_f32.to_bits());
+            let (renderer, geometry) = (d.renderer, d.geometry);
+            // Give the geometry its own renderer data too, so the real test would return false.
+            let data = e.mem.u32(geometry + 0xb8);
+            let buffer = strip_data(e, 1, false, false, 0);
+            set(e, data + 0x34, buffer);
+            let count = seen.clone();
+            e.register_double(0x00e7_2c20, move |_, a| {
+                assert_eq!(mode, 0);
+                assert_eq!(a, [renderer, geometry, 0]);
+                count.set(count.get() + 1);
+                1u32.into_ret()
+            });
+            vec![renderer, geometry]
+        })
+        .run()
+        .assert_same();
+    assert_ne!(calls.get(), 0);
+}
+
 /// `draw_packed` (`00e74840`): skipped or without vertices; a plain geometry drawn indexed (strips with
 /// or without lengths) or not; a skinned one partition by partition; with or without a bound, whose
 /// radius takes every special float; the shader's slot 0x90 real or a stand-in.
