@@ -339,7 +339,7 @@ pub fn ni_color_data_get_sequence_data(
             let key_type = e.mem.u32(source.wrapping_add(KEY_TYPE));
             let count = e.mem.u32(new_count);
             let keys = e.mem.u32(new_keys);
-            ni_color_data_replace_anim(e, Ptr::new(copy), keys, count, key_type);
+            e.call(0x00a3_d210, &args![copy, keys, count, key_type]);
         }
         let slot = result.addr();
         let old = e.mem.u32(slot);
@@ -405,7 +405,7 @@ pub fn ni_color_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             .u32(KEY_LOAD_TABLE.wrapping_add(key_type.wrapping_mul(4)));
         let keys = e.call(load, &args![stream, num_keys]).u32();
         let num_keys = e.mem.u32(num_keys_word);
-        ni_color_data_replace_anim(e, this, keys, num_keys, key_type);
+        e.call(0x00a3_d210, &args![this, keys, num_keys, key_type]);
     });
 }
 

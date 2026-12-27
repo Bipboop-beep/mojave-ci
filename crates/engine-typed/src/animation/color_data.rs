@@ -250,7 +250,7 @@ pub fn get_sequence_data(e: &mut Engine, this: Ptr, start: f32, end: f32, result
             let key_type = e.mem.u32(source.wrapping_add(KEY_TYPE));
             let count = e.mem.u32(new_count);
             let keys = e.mem.u32(new_keys);
-            replace_anim(e, Ptr::new(copy), keys, count, key_type);
+            typed_call!(FAMILY, 0x00a3_d210, replace_anim(e, Ptr::new(copy), keys, count, key_type));
         }
         let slot = result.addr();
         let old = e.mem.u32(slot);
@@ -313,7 +313,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let load = table_function(e, KEY_LOAD_TABLE, key_type);
         let keys = e.call(load, &args![stream, num_keys]).u32();
         let num_keys = e.mem.u32(num_keys_word);
-        replace_anim(e, this, keys, num_keys, key_type);
+        typed_call!(
+            FAMILY,
+            0x00a3_d210,
+            replace_anim(e, this, keys, num_keys, key_type)
+        );
     });
 }
 
