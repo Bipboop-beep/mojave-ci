@@ -8487,6 +8487,7 @@ fn stats_menu_fn_007e0e70_diff() {
         interface::stats_menu::fn_007e0e70(Ptr, u32, u32, u32, u32) -> u32
     ))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -8509,6 +8510,7 @@ fn stats_menu_list_box_misc_stat_id_add_item_diff() {
         interface::stats_menu::list_box_misc_stat_id_add_item(Ptr, u32, u32, u32, u32) -> u32
     ))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -8939,6 +8941,7 @@ fn stats_menu_list_box_status_effect_add_item_diff() {
         interface::stats_menu::list_box_status_effect_add_item(Ptr, u32, u32, u32, u32) -> u32
     ))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -8950,6 +8953,7 @@ fn stats_menu_fn_007e16d0_diff() {
         interface::stats_menu::fn_007e16d0(Ptr, u32, u32, u32, u32) -> u32
     ))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -9623,6 +9627,7 @@ fn map_menu_fn_007a1d60_diff() {
 fn map_menu_fn_007a1dd0_diff() {
     Diff::new(engine_core::entry!(0x007a_1dd0, interface::map_menu::fn_007a1dd0(Ptr, u32, u32, u32, u32) -> u32))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -9756,6 +9761,7 @@ fn map_menu_fn_007a28c0_diff() {
 fn map_menu_fn_007a2930_diff() {
     Diff::new(engine_core::entry!(0x007a_2930, interface::map_menu::fn_007a2930(Ptr, u32, u32, u32, u32) -> u32))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -9908,6 +9914,7 @@ fn map_menu_fn_007a37b0_diff() {
 fn map_menu_fn_007a3820_diff() {
     Diff::new(engine_core::entry!(0x007a_3820, interface::map_menu::fn_007a3820(Ptr, u32, u32, u32, u32) -> u32))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -10049,6 +10056,7 @@ fn map_menu_fn_007a4470_diff() {
 fn map_menu_fn_007a44e0_diff() {
     Diff::new(engine_core::entry!(0x007a_44e0, interface::map_menu::fn_007a44e0(Ptr, u32, u32, u32, u32) -> u32))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }
@@ -10201,6 +10209,7 @@ fn map_menu_fn_007a51c0_diff() {
 fn map_menu_fn_007a5230_diff() {
     Diff::new(engine_core::entry!(0x007a_5230, interface::map_menu::fn_007a5230(Ptr, u32, u32, u32, u32) -> u32))
     .in_item_list(&[Arg::Ptr, Arg::Word, Arg::Ptr, Arg::Code, Arg::Ptr], 48)
+    .compare_calls(&[0x007a_62e0])
     .run()
     .assert_same();
 }

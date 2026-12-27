@@ -3579,12 +3579,13 @@ fn list_box_get_highlight_target(
 /// A `ListBoxItem` (tile, the word at `data`, filtered byte clear) made with
 /// `operator new` (12 bytes) and `007a62e0`; 0 when the allocation gives 0.
 fn new_list_box_item(e: &mut Engine, tile: u32, data: u32) -> u32 {
-    let item = e.call(ALLOCATE, &args![0xcu32]).u32();
-    if item == 0 {
-        return 0;
-    }
+    // Both branches of 007a1dd0 pass [ebp+8] by address (007a1eaa and 007a1f1e).
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), data);
+        let item = e.call(ALLOCATE, &args![0xcu32]).u32();
+        if item == 0 {
+            return 0;
+        }
         e.call(0x007a_62e0, &args![item, tile, slot]).u32()
     })
 }

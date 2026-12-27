@@ -1612,8 +1612,8 @@ pub fn fn_007e0e30(e: &mut Engine, this: Ptr, callback: u32, value: u32) {
 /// `Insert`s (the template's body, as the level-up menu's `ListBox<BGSPerk_P>` has it): with a
 /// container and a template (`template`, else the list's), the template rendered into the
 /// container; the new tile's id -1 when it has
-/// none and its string `text` when given; a new `ListBoxItem` of the tile and `data` (`007a62e0`,
-/// in place) inserted by `compare` (then `Synchronize` with flag 0) or appended (then, with flag 0,
+/// none and its string `text` when given; a new `ListBoxItem` of the tile and `data` (`007a62e0`)
+/// inserted by `compare` (then `Synchronize` with flag 0) or appended (then, with flag 0,
 /// the tile's position and `SetTotalListHeight`; the tile numbered with the next index). With
 /// exactly one item and a `"_number_of_visible_items"` above 0.0, the container's height becomes the
 /// tile's height times that number. The new tile, or 0.
@@ -1628,8 +1628,11 @@ pub(super) fn add_item_of(
 ) -> u32 {
     let at = this.addr();
     let container = field(e, at, CONTAINER);
+    if container == 0 {
+        return 0;
+    }
     let own_template = field(e, at, TEMPLATE_NAME);
-    if container == 0 || (own_template == 0 && template == 0) {
+    if own_template == 0 && template == 0 {
         return 0;
     }
     let template = if template == 0 {
@@ -1666,7 +1669,20 @@ pub(super) fn add_item_of(
     if text != 0 {
         set_text(e, tile, TRAIT_STRING, text);
     }
-    let item = super::item_list_box::allocate_item(e, tile, data);
+    // The constructor receives the address of the caller's data argument.
+    let item = e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), data);
+        let block = e.call(ALLOCATE, &args![12u32]).u32();
+        if block == 0 {
+            return 0;
+        }
+        typed_call!(
+            super::FAMILY,
+            0x007a_62e0,
+            super::map_menu::fn_007a62e0(e, Ptr::new(block), tile, slot.addr())
+        )
+        .addr()
+    });
     let list = at.wrapping_add(4);
     if compare != 0 {
         typed_call!(

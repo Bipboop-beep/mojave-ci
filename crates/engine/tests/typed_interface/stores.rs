@@ -1,6 +1,6 @@
 use super::guest_writes::{answer, compare};
 use super::{arena, CALLEES};
-use engine_core::Engine;
+use engine_core::{Engine, Ret};
 use engine_typed::interface::INTERFACE;
 
 fn fade(e: &mut engine_core::Engine, increasing: bool) -> (Vec<u32>, u32, u32) {
@@ -131,4 +131,36 @@ fn interface_close_all_support_menus_keeps_tile_before_cursor() {
         });
         (vec![0], e.next_stack_local(8), 8)
     });
+}
+
+fn insert(e: &mut Engine) -> (Vec<u32>, u32, u32) {
+    let list = e.mem.alloc(64);
+    let tile = e.mem.alloc(64);
+    let item = e.mem.alloc(12);
+    e.mem.set_u32(list + 12, tile);
+    for at in [0x00a0_3c90, 0x00a1_ddb0, 0x00a0_0f30] {
+        answer(e, at, tile);
+    }
+    for at in [0x007a_7eb0, 0x0072_42c0, 0x0072_6c40] {
+        answer(e, at, 0);
+    }
+    let data = e.next_stack_local(4);
+    e.register_double(0x0040_1000, move |e, _| {
+        assert_eq!(e.mem.u32(data), 0x1234, "argument live during allocation");
+        Ret {
+            eax: item,
+            ..Ret::default()
+        }
+    });
+    (vec![list, 0x1234, 0, 1, 1], e.next_stack_local(4), 4)
+}
+
+#[test]
+fn fn_007a1dd0_quest_data_slot() {
+    compare(&INTERFACE, 0x007a_1dd0, insert);
+}
+
+#[test]
+fn fn_007e0e70_perk_data_slot() {
+    compare(&INTERFACE, 0x007e_0e70, insert);
 }
