@@ -837,8 +837,11 @@ pub fn find_named_in_tree(e: &mut Engine, tile: Ptr, name: Ptr) -> Ptr {
     while node != 0 {
         let child = e.mem.u32(node + 8);
         node = e.mem.u32(node);
-        // The exe's own recursion (a plain call, as in the translation).
-        let found = find_named_in_tree(e, Ptr::new(child), name);
+        let found: Ptr = typed_call!(
+            super::FAMILY,
+            0x00a0_8f20,
+            find_named_in_tree(e, Ptr::new(child), name)
+        );
         if !found.is_null() {
             return found;
         }
@@ -868,8 +871,11 @@ pub fn child_by_name(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
             result = Ptr::new(child);
             break;
         }
-        // The exe's own recursion (a plain call, as in the translation).
-        let found = child_by_name(e, Ptr::new(child), name);
+        let found: Ptr = typed_call!(
+            super::FAMILY,
+            0x00a0_3da0,
+            child_by_name(e, Ptr::new(child), name)
+        );
         if !found.is_null() {
             result = found;
             break;

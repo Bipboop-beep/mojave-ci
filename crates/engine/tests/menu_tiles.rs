@@ -1534,7 +1534,6 @@ fn find_by_path_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
-    .translation_calls_plainly(&[0x00a0_3da0, 0x00a0_8f20])
     .inputs(&[
         Input::Of(&[1, 2, 3, 5, 7, 8, 9]),
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]),

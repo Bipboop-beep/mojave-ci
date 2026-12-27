@@ -2955,7 +2955,7 @@ pub fn tile_get_child_by_name(e: &mut Engine, this: Ptr<Tile>, name: Ptr) -> Ptr
             result = child;
             break;
         }
-        let found = tile_get_child_by_name(e, child, name);
+        let found: Ptr<Tile> = e.call(0x00a0_3da0, &args![child, name]).ptr();
         if !found.is_null() {
             result = found;
             break;
@@ -5125,7 +5125,7 @@ pub fn fn_00a08b20(e: &mut Engine, tile: Ptr<Tile>, path: Ptr) -> Ptr {
                     return Ptr::new(e.mem.u32(e.mem.u32(tile.addr() + 4) + 8));
                 }
                 if !tile.is_null() && named && e.mem.u32(tile.addr() + 0xc) != 0 {
-                    tile_get_child_by_name(e, tile, buffer).cast()
+                    e.call(0x00a0_3da0, &args![tile, buffer]).ptr()
                 } else {
                     Ptr::NULL
                 }
@@ -5150,7 +5150,7 @@ pub fn fn_00a08b20(e: &mut Engine, tile: Ptr<Tile>, path: Ptr) -> Ptr {
                 } else {
                     e.call(0x00a0_3d40, &args![tile]).ptr::<Tile>()
                 };
-                fn_00a08f20(e, start, path).cast()
+                e.call(0x00a0_8f20, &args![start, path]).ptr()
             }
         }
     })
@@ -5172,7 +5172,7 @@ pub fn fn_00a08f20(e: &mut Engine, tile: Ptr<Tile>, name: Ptr) -> Ptr<Tile> {
     while node != 0 {
         let child: Ptr<Tile> = Ptr::new(e.mem.u32(node + 8));
         node = e.mem.u32(node);
-        let found = fn_00a08f20(e, child, name);
+        let found: Ptr<Tile> = e.call(0x00a0_8f20, &args![child, name]).ptr();
         if !found.is_null() {
             return found;
         }

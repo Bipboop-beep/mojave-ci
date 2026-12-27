@@ -5536,3 +5536,55 @@ mod configure;
 mod guest_writes;
 #[path = "typed_dispatch/stores.rs"]
 mod stores;
+
+#[test]
+fn replaced_tile_searches() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::{Diff, Input};
+    use engine_typed::dispatch::{tile, DISPATCH};
+    let mut translations = Vec::new();
+    engine_bs::units::funcs(&mut translations);
+    let mut counts = Vec::new();
+    for (addr, typed) in [
+        entry!(0x00a0_3da0,tile::child_by_name(Ptr,Ptr)->Ptr),
+        entry!(0x00a0_8f20,tile::find_named_in_tree(Ptr,Ptr)->Ptr),
+    ] {
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = calls.clone();
+        let translation = translations.iter().find(|row| row.0 == addr).unwrap().1;
+        // Enter through a test address so that the recursive address can be replaced.
+        Diff::new((0x0ff0_1230, typed))
+            .translation(translation)
+            .family_with_doubles(&DISPATCH)
+            .inputs(&[Input::Of(&[1, 48])])
+            .setup(move |e, case| {
+                for slot in [0x00a0_44f0, 0x00a0_4500] {
+                    e.register_double(slot, |_, _| Ret::default());
+                }
+                let name = e.mem.alloc(8);
+                e.mem.set_cstr(name, b"target");
+                let mut root = e.mem.alloc(0x40);
+                for _ in 0..case.word(0) {
+                    let parent = e.mem.alloc(0x40);
+                    let node = e.mem.alloc(12);
+                    e.mem.set_u32(node + 8, root);
+                    e.mem.set_u32(parent + 4, node);
+                    root = parent;
+                }
+                if case.word(0) == 1 {
+                    let child = e.mem.u32(e.mem.u32(root + 4) + 8);
+                    let count = seen.clone();
+                    e.register_double(addr, move |_, a| {
+                        assert_eq!(a, [child, name]);
+                        count.set(count.get() + 1);
+                        child.into_ret()
+                    });
+                }
+                vec![root, name]
+            })
+            .run()
+            .assert_same();
+        counts.push(calls.get());
+    }
+    assert!(counts.iter().all(|&n| n > 0), "{counts:?}");
+}
