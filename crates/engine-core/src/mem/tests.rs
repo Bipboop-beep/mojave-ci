@@ -2370,3 +2370,76 @@ fn bench_random_word_access() {
         }
     }
 }
+
+#[test]
+fn sharing_refuses_a_watch_even_after_unwatch_and_refuses_touch() {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+
+    for watch in [true, false] {
+        let mut m = Mem::default();
+        assert!(catch_unwind(AssertUnwindSafe(|| m.view())).is_err());
+        m.map(0x10000, 4096);
+        m.set_u32(0x10000, 42);
+        if watch {
+            m.watch(0x10000, 4, false);
+            m.unwatch(0x10000);
+            assert!(m.watch.is_some());
+        } else {
+            m.enable_touch(TouchSpec::default());
+        }
+        assert!(!m.can_share());
+        assert!(catch_unwind(AssertUnwindSafe(|| m.start_sharing())).is_err());
+        assert!(m.space.owned);
+        assert!(!m.is_shared());
+        assert_eq!(m.u32(0x10000), 42);
+    }
+}
+
+#[test]
+fn freed_check_follows_nonowning_views_and_the_second_outlives_the_first() {
+    let mut m = Mem::new();
+    m.enable_freed_check(false);
+    m.map(0x10000, 4096);
+    m.set_u32(0x10000, 0x12345678);
+    assert!(m.can_share());
+    let base = m.space.base;
+    m.start_sharing();
+    let other = m.view();
+    for view in [&m, &other] {
+        assert!(!view.space.owned);
+        assert_eq!(view.space.base, base);
+        assert!(view.checking);
+        assert!(!view.check_store);
+    }
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.start_sharing())).is_err());
+    drop(m);
+    assert_eq!(other.u32(0x10000), 0x12345678);
+}
+
+#[test]
+fn both_views_inherit_the_thread_heap_setting() {
+    // Each child gets its own OnceLock without changing other tests' environment.
+    if let Ok(expected) = std::env::var("MCI_TEST_EXPECT_THREAD_HEAP") {
+        let on = expected == "true";
+        let mut m = Mem::new();
+        assert_eq!(m.thread_heap_on(), on);
+        m.start_sharing();
+        assert_eq!(m.thread_heap_on(), on);
+        assert_eq!(m.view().thread_heap_on(), on);
+        return;
+    }
+    for (setting, on) in [(None, false), (Some(" 1 "), true), (Some("0"), false)] {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child
+            .arg("--exact")
+            .arg(std::thread::current().name().unwrap())
+            .env("MCI_TEST_EXPECT_THREAD_HEAP", on.to_string())
+            .env_remove("NV_THREAD_HEAP");
+        if let Some(value) = setting {
+            child.env("NV_THREAD_HEAP", value);
+        }
+        let output = child.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+    }
+}
