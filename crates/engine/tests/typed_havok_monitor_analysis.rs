@@ -1060,6 +1060,37 @@ mod hkmonitorstreamanalyzer_geometry {
     }
 
     #[test]
+    fn write_statistics_details_summary_frame_scale() {
+        check_frame_scale(4);
+    }
+
+    #[test]
+    fn write_statistics_details_unmerged_frame_scale() {
+        check_frame_scale(0x10);
+    }
+
+    fn check_frame_scale(flags: u32) {
+        let mut e = Engine::new_untyped_for_test();
+        e.map(0x0100_0000, 0x0030_0000);
+        for address in [PRINTF, 0x00e0_d000, 0x00e0_d880, 0x00e0_cb80, 0x00e0_d0a0] {
+            e.register(address, |_, _| Ret::default());
+        }
+        let tree = thread_tree(&mut e, &FRAMES);
+        let array = tree_array(&mut e, &[tree]);
+        let stream = e.mem.alloc(8);
+        let name = text(&mut e, "Main");
+        let scales = Rc::new(RefCell::new(Vec::new()));
+        let seen = Rc::clone(&scales);
+        e.register_double(0x00e0_c8e0, move |_, a| {
+            seen.borrow_mut().push(a[3..].to_vec());
+            Ret::default()
+        });
+        // Both the summary of each frame and its unmerged tree take one scale word.
+        e.call(0x00e0_fec0, &[stream, array, 1, 0, flags, name, 0]);
+        assert_eq!(*scales.borrow(), vec![vec![1.0f32.to_bits()]; FRAMES.len()]);
+    }
+
+    #[test]
     fn hk_monitor_stream_analyzer_write_statistics_details() {
         Diff::new(entry!(
             0x00e0_fec0,

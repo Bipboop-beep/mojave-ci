@@ -3652,7 +3652,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                                     e.call(PRINTF, &args![stream, 0x010c_e5ccu32, frame_name]);
                                     e.call(
                                         0x00e0_c8e0,
-                                        &args![stream, Ptr::<()>::new(node), 0, 1.0],
+                                        &args![stream, Ptr::<()>::new(node), 0, 1.0f32],
                                     );
                                     if flags & 8 != 0 {
                                         let threshold =
@@ -3723,7 +3723,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                                 );
                                 e.call(
                                     0x00e0_c8e0,
-                                    &args![stream, Ptr::<()>::new(frame_node), 0, 1.0],
+                                    &args![stream, Ptr::<()>::new(frame_node), 0, 1.0f32],
                                 );
                             }
                             let shifted = e.mem.u32(scalar);
