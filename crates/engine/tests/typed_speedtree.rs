@@ -2545,13 +2545,9 @@ fn speedtree_set_num_lod_levels() {
         indexedgeometry::set_num_lod_levels(Ptr, u16)
     ))
     .tree()
+    // Only the translation calls the two resizes plainly. Compare their nested
+    // insert and tidy calls, including the row the proxy names.
     .translation_calls_plainly(&[0x00b3_2880, 0x00b3_2de0])
-    // The row vector the resizes insert from and tidy: the translation builds it in its own frame
-    // and hands that area to the resize in place, the native builds it in a local and passes its
-    // six words, which the resize's entry lays out in an area of its own. The two are other locals,
-    // so the row's inserts and tidies are left out of the call comparison (the memory they leave
-    // still compares) and a stack address stored in memory compares as one.
-    .ignore_calls(&[0x00b3_3bd0, 0x00b3_4d90, 0x00b3_4450, 0x00b1_7f50])
     .local_at(0x00b3_36a0, 0, 0x18)
     .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1, 3])])
     .max_calls(100_000)
@@ -3251,4 +3247,65 @@ fn crt_direct_compute() {
     .setup(|e, c| grow_world_with(e, &grow_case(c.word(0)), true))
     .run()
     .assert_same();
+}
+
+#[test]
+fn set_num_lod_levels_row_identity() {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        world(&mut e);
+        let g = geometry(&mut e, 0, 0, 1, 0);
+        if rewrite {
+            e.typed_apply_for_test(&[&speedtree::SPEEDTREE], "speedtree");
+        }
+        let observed = e.mem.alloc(8);
+        for (i, insert) in [(0, 0x00b3_3bd0), (4, 0x00b3_4450)] {
+            e.register_double(insert, move |e, a| {
+                let row = a[4];
+                let named = e.mem.u32(e.mem.u32(row));
+                e.mem
+                    .set_u32(observed + i, if named == row { 1 } else { 2 });
+                Ret::default()
+            });
+        }
+        if rewrite {
+            indexedgeometry::set_num_lod_levels(&mut e, Ptr::new(g), 3);
+        } else {
+            e.call(0x00b2_fb30, &[g, 3]);
+        }
+        [e.mem.u32(observed), e.mem.u32(observed + 4)]
+    };
+    let expected = run(false);
+    assert_eq!(expected, [1, 1]);
+    assert_eq!(expected, run(true));
+}
+
+#[test]
+fn set_num_lod_levels_calls_registered_resizes() {
+    let mut e = Engine::new_untyped_for_test();
+    world(&mut e);
+    let g = geometry(&mut e, 0, 0, 1, 0);
+    e.typed_apply_for_test(&[&speedtree::SPEEDTREE], "speedtree");
+    assert!(e.typed_direct(speedtree::FAMILY, 0x00b3_2880));
+    assert!(e.typed_direct(speedtree::FAMILY, 0x00b3_2de0));
+    let calls = e.mem.alloc(8);
+    e.mem.set_u32(calls, 0);
+    e.mem.set_u32(calls + 4, 0);
+    for (address, rows, at) in [
+        (0x00b3_2880, g + 0x40, calls),
+        (0x00b3_2de0, g + 0x58, calls + 4),
+    ] {
+        e.register_double(address, move |e, args| {
+            assert_eq!(args.len(), 8);
+            assert_eq!(&args[..2], &[rows, 3]);
+            let row = e.mem.u32(args[2]);
+            for (i, word) in (0u32..).zip(&args[2..]) {
+                assert_eq!(e.mem.u32(row + 4 * i), *word);
+            }
+            e.mem.set_u32(at, e.mem.u32(at) + 1);
+            Ret::default()
+        });
+    }
+    indexedgeometry::set_num_lod_levels(&mut e, Ptr::new(g), 3);
+    assert_eq!([e.mem.u32(calls), e.mem.u32(calls + 4)], [1, 1]);
 }

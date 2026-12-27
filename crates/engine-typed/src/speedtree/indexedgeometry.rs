@@ -14,6 +14,7 @@
 //! (`+0x160`) and wind matrix indices (`+0x178`).
 
 use super::branch::{checked_iterator, vector_at, vector_len, INVALID_PARAMETER};
+use super::run_00b32410::{self, InnerKind};
 use super::{geometry, speedtreert, FAMILY};
 use crate::crt;
 use engine_core::ptr::Ptr;
@@ -49,11 +50,8 @@ const WIND_MATRIX_INDICES: u32 = 0x178;
 /// `CWindEngine`'s starting matrix and matrix span.
 const STARTING_MATRIX: u32 = 0x28;
 const MATRIX_SPAN: u32 = 0x2c;
-/// The strip-row resizes take the six words of the fill row by value (`RET 0x1c`).
-const RESIZE_STRIP_LENGTHS: u32 = 0x00b3_2880;
-const RESIZE_STRIPS: u32 = 0x00b3_2de0;
+/// The short vector constructor and vector growth helpers.
 const CONSTRUCT_SHORT_VECTOR: u32 = 0x00b3_36a0;
-const CONSTRUCT_POINTER_VECTOR: u32 = 0x00b1_7db0;
 const GROW_INT_VECTOR: u32 = 0x00b3_33e0;
 const GROW_SHORT_VECTOR: u32 = 0x00b3_37f0;
 const PUSH_FLOAT: u32 = 0x0065_78e0;
@@ -108,40 +106,44 @@ fn low8(value: u32) -> u8 {
     value as u8
 }
 
-/// A row vector built in a 0x18-byte local by `construct`, then handed by value (its six words)
-/// with the count to the resize `resize` of the vector of rows at `rows`.
-fn resize_rows(e: &mut Engine, rows: u32, count: u16, construct: u32, resize: u32) {
+/// Construct the row in the same argument area the resize consumes.
+fn resize_rows(e: &mut Engine, rows: u32, count: u16, kind: InnerKind) {
     e.with_stack(0x18, |e, row| {
-        if construct == CONSTRUCT_POINTER_VECTOR {
-            typed_call!(
-                FAMILY,
-                0x00b1_7db0,
-                super::branch_sort::construct_word_vector(e, row)
-            );
-        } else {
-            e.call(construct, &args![row]);
+        match kind {
+            InnerKind::Word => {
+                typed_call!(
+                    FAMILY,
+                    0x00b1_7db0,
+                    super::branch_sort::construct_word_vector(e, row)
+                );
+            }
+            InnerKind::Short => {
+                e.call(CONSTRUCT_SHORT_VECTOR, &args![row]);
+            }
         }
-        let words = [0u32, 4, 8, 12, 16, 20].map(|offset| e.mem.u32(row.addr() + offset));
-        e.call(
-            resize,
-            &args![
-                rows,
-                u32::from(count),
-                words[0],
-                words[1],
-                words[2],
-                words[3],
-                words[4],
-                words[5]
-            ],
-        );
+        let [w0, w1, w2, w3, w4, w5] =
+            [0u32, 4, 8, 12, 16, 20].map(|offset| e.mem.u32(row.addr() + offset));
+        let rows = Ptr::new(rows);
+        let count = u32::from(count);
+        match kind {
+            InnerKind::Short => typed_call!(
+                FAMILY,
+                0x00b3_2880,
+                run_00b32410::short_vectors_resize(e, rows, count, w0, w1, w2, w3, w4, w5)
+            ),
+            InnerKind::Word => typed_call!(
+                FAMILY,
+                0x00b3_2de0,
+                run_00b32410::word_vectors_resize(e, rows, count, w0, w1, w2, w3, w4, w5)
+            ),
+        }
     });
 }
 
 // Typed from 00b2fb30
 /// `CIndexedGeometry::SetNumLodLevels` (Xbox PDB): the strip-length, strip and triangle-count
 /// vectors emptied, the level count stored, the strip-length and strip vectors resized to `count`
-/// empty rows (each a fresh row vector passed by value, `00b32880` and `00b32de0`), the triangle
+/// empty rows (each constructed in the argument area, `00b32880` and `00b32de0`), the triangle
 /// counts grown to `count` zeros, and each triangle count zeroed.
 pub fn set_num_lod_levels(e: &mut Engine, this: Ptr, count: u16) {
     let base = this.addr();
@@ -161,20 +163,8 @@ pub fn set_num_lod_levels(e: &mut Engine, this: Ptr, count: u16) {
         super::branch::clear_ints(e, Ptr::new(base.wrapping_add(TRIANGLE_COUNTS)))
     );
     e.mem.set_u16(base.wrapping_add(LEVEL_COUNT), count);
-    resize_rows(
-        e,
-        base.wrapping_add(STRIP_LENGTHS),
-        count,
-        CONSTRUCT_SHORT_VECTOR,
-        RESIZE_STRIP_LENGTHS,
-    );
-    resize_rows(
-        e,
-        base.wrapping_add(STRIPS),
-        count,
-        CONSTRUCT_POINTER_VECTOR,
-        RESIZE_STRIPS,
-    );
+    resize_rows(e, base.wrapping_add(STRIP_LENGTHS), count, InnerKind::Short);
+    resize_rows(e, base.wrapping_add(STRIPS), count, InnerKind::Word);
     e.call(
         GROW_INT_VECTOR,
         &args![base.wrapping_add(TRIANGLE_COUNTS), count, 0u32],

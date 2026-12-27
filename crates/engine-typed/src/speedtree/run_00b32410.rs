@@ -68,7 +68,7 @@ image! {
 
 /// Which inner vector element type a nested vector-of-vectors holds.
 #[derive(Clone, Copy)]
-enum InnerKind {
+pub(super) enum InnerKind {
     Short,
     Word,
 }
@@ -484,44 +484,59 @@ fn resize_vectors(
     new_size: u32,
     value: [u32; 6],
 ) {
+    // 00b32932 and 00b32e92 use the outgoing row at EBP+0xc. Reuse it when
+    // the proxy points to the current stack argument and all six words match.
+    if let Some(row) = engine_core::abi::recover_stl_argument_area(e, &value) {
+        return resize_rows_in_place(e, kind, this, new_size, row.cast());
+    }
     e.with_stack(VECTOR_SIZE, |e, slot| {
         for (i, word) in (0u32..).zip(value) {
             let offset = i.wrapping_mul(4);
             e.mem.set_u32(slot.addr().wrapping_add(offset), word);
         }
-        let value_ptr: Ptr<StlVector> = slot.cast();
-        let len = vector_len(e, this, VECTOR_SIZE as i32);
-        if len < new_size {
-            let last = e.get(this, StlVector::last);
-            let proxy = checked_iterator_proxy(e, this, last);
-            let count = new_size.wrapping_sub(vector_len(e, this, VECTOR_SIZE as i32));
-            call_vectors_insert_n(e, kind, this, proxy, last, count, value_ptr.addr());
-        } else if new_size < len {
-            let last = e.get(this, StlVector::last);
-            let last_proxy = checked_iterator_proxy(e, this, last);
-            let first = e.get(this, StlVector::first);
-            let first_proxy = checked_iterator_proxy(e, this, first);
-            let advanced = e.with_stack(8, |e, pair| {
-                e.mem.set_u32(pair.addr(), first_proxy);
-                e.mem.set_u32(pair.addr().wrapping_add(4), first);
-                typed_call!(
-                    FAMILY,
-                    0x00b1_6890,
-                    super::flare_vectors::advance_flares(e, pair.cast(), new_size)
-                );
-                (
-                    e.mem.u32(pair.addr()),
-                    e.mem.u32(pair.addr().wrapping_add(4)),
-                )
-            });
-            e.with_stack(8, |e, out| {
-                call_vectors_erase(e, kind, this, out.cast(), advanced, (last_proxy, last));
-            });
-        }
-        call_inner_tidy(e, kind, value_ptr);
-        let proxy = e.get(value_ptr, StlVector::proxy);
-        e.call(OPERATOR_DELETE, &args![proxy]);
+        resize_rows_in_place(e, kind, this, new_size, slot.cast());
     });
+}
+
+/// The row built in the outgoing argument area must keep the address its proxy names.
+fn resize_rows_in_place(
+    e: &mut Engine,
+    kind: InnerKind,
+    this: Ptr<StlVector>,
+    new_size: u32,
+    value_ptr: Ptr<StlVector>,
+) {
+    let len = vector_len(e, this, VECTOR_SIZE as i32);
+    if len < new_size {
+        let last = e.get(this, StlVector::last);
+        let proxy = checked_iterator_proxy(e, this, last);
+        let count = new_size.wrapping_sub(vector_len(e, this, VECTOR_SIZE as i32));
+        call_vectors_insert_n(e, kind, this, proxy, last, count, value_ptr.addr());
+    } else if new_size < len {
+        let last = e.get(this, StlVector::last);
+        let last_proxy = checked_iterator_proxy(e, this, last);
+        let first = e.get(this, StlVector::first);
+        let first_proxy = checked_iterator_proxy(e, this, first);
+        let advanced = e.with_stack(8, |e, pair| {
+            e.mem.set_u32(pair.addr(), first_proxy);
+            e.mem.set_u32(pair.addr().wrapping_add(4), first);
+            typed_call!(
+                FAMILY,
+                0x00b1_6890,
+                super::flare_vectors::advance_flares(e, pair.cast(), new_size)
+            );
+            (
+                e.mem.u32(pair.addr()),
+                e.mem.u32(pair.addr().wrapping_add(4)),
+            )
+        });
+        e.with_stack(8, |e, out| {
+            call_vectors_erase(e, kind, this, out.cast(), advanced, (last_proxy, last));
+        });
+    }
+    call_inner_tidy(e, kind, value_ptr);
+    let proxy = e.get(value_ptr, StlVector::proxy);
+    e.call(OPERATOR_DELETE, &args![proxy]);
 }
 
 /// Shared destruction of nested vectors in `[first, last)`.
@@ -1170,8 +1185,7 @@ pub fn short_vectors_construct_fill(e: &mut Engine, this: Ptr<StlVector>, count:
 /// Resizes the 16-bit strip-length rows, using and destroying a by-value row.
 ///
 /// The sole executable caller, `00b2fb30`, builds the row directly in the callee's argument area.
-/// The translated caller keeps the plain call so the row's proxy stays tied to that area.
-/// That gameplay path bypasses this uniform-ABI entry.
+/// Recover that area from the proxy when the caller passes the row's six words.
 #[allow(clippy::too_many_arguments)]
 pub fn short_vectors_resize(
     e: &mut Engine,
@@ -1236,8 +1250,7 @@ pub fn word_vectors_construct_fill(e: &mut Engine, this: Ptr<StlVector>, count: 
 /// Resizes the 32-bit strip rows, using and destroying a by-value row.
 ///
 /// The sole executable caller, `00b2fb30`, builds the row directly in the callee's argument area.
-/// The translated caller keeps the plain call so the row's proxy stays tied to that area.
-/// That gameplay path bypasses this uniform-ABI entry.
+/// Recover that area from the proxy when the caller passes the row's six words.
 #[allow(clippy::too_many_arguments)]
 pub fn word_vectors_resize(
     e: &mut Engine,
