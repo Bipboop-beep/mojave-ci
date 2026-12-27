@@ -110,3 +110,25 @@ fn interface_populate_item_stats_display_advances_cursor() {
         (vec![item, display], e.next_stack_local(0x400), 4)
     });
 }
+
+#[test]
+fn interface_close_all_support_menus_keeps_tile_before_cursor() {
+    compare(&INTERFACE, 0x0070_6320, |e| {
+        let node = menu_node(e);
+        let tile = e.mem.alloc(64);
+        let menu = e.mem.alloc(64);
+        let table = e.mem.alloc(64);
+        e.mem.set_u32(node + 8, tile);
+        e.mem.set_u32(menu, table);
+        e.mem.set_u32(table + 0x34, 0x1234_5678);
+        answer(e, 0x1234_5678, 0x3f1);
+        answer(e, 0x00a0_3c90, menu);
+        let slot = e.next_stack_local(8);
+        e.register_double(0x0057_c730, move |e, args| {
+            assert_eq!(args[1], slot);
+            assert_eq!(e.mem.u32(slot), tile);
+            engine_core::Ret::default()
+        });
+        (vec![0], e.next_stack_local(8), 8)
+    });
+}

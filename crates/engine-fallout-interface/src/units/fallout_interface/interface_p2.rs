@@ -511,10 +511,10 @@ pub fn interface_close_all_support_menus(e: &mut Engine, _unused_0: u32) {
     let root = e.call(GET_MENUS_ROOT, &args![current]).u32();
     let list = root + 4;
     let first = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));
-    // Two words of the game's stack: the list cursor and the current tile.
+    // 00706354 takes the cursor at EBP-8 and 00706411 the tile at EBP-0xc.
     e.with_stack(8, |e, slots| {
-        let cursor = slots.addr();
-        let tile_slot = slots.addr() + 4;
+        let tile_slot = slots.addr();
+        let cursor = tile_slot + 4;
         e.mem.set_u32(cursor, first);
         while e.mem.u32(cursor) != 0 {
             let item = e.call(LIST_NEXT, &args![list, cursor]).u32();

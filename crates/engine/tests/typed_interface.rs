@@ -2534,8 +2534,7 @@ fn interface_close_all_support_menus_diff() {
         interface::interface_cpp_p2::interface_close_all_support_menus(u32)
     ))
     .in_arena(&[Arg::Word], CALLEES, &[])
-    // The current tile's word is the native code's one local (the walk's cursor is a Rust value).
-    .local_at(0x0057_c730, 1, 4)
+    .compare_calls(&[0x0057_cbe0])
     .run()
     .assert_same();
 }
