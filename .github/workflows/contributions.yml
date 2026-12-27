@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   intake:
-    # #126 introduces the template and checker. Keep existing PRs on their original format.
-    if: github.repository == 'phase-1ne/mojave-ci' && github.event.pull_request.number > 126
+    # The new template starts after #127, the last PR opened under the old rules.
+    if: github.repository == 'phase-1ne/mojave-ci' && github.event.pull_request.number > 127
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
