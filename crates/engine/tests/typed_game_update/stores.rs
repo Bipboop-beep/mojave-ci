@@ -27,3 +27,29 @@ fn update_player_copies_position_inside_current_cell() {
         });
     }
 }
+
+fn check_far(at: u32) {
+    compare(&GAME_UPDATE, at, |e| {
+        super::step_world(e);
+        let manager = super::manager(e, 0);
+        e.mem.set_f32(manager + 0x2a4, 0.5);
+        e.mem.set_f32(manager + 0x2b4, 1.0);
+        e.mem.set_u32(manager + 0x2c8, 3);
+        e.mem.set_u8(manager + 0x2cc, 1);
+        let mut args = vec![manager];
+        if at == 0x00b8_b0d0 {
+            args.extend([1f32.to_bits(), 3, 0, 0, 0]);
+        }
+        (args, manager + 0x2cc, 1)
+    });
+}
+
+#[test]
+fn manager_dof_clear_far() {
+    check_far(0x00b8_b0d0);
+}
+
+#[test]
+fn manager_settle_clear_far() {
+    check_far(0x00b8_ccb0);
+}

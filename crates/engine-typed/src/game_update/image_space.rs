@@ -1166,7 +1166,10 @@ pub fn manager_dof(
     }
     e.mem.set_u32(this.wrapping_add(0x2a4), weight.to_bits());
     let far = mode > 2;
-    e.mem.set_u8(this.wrapping_add(0x2cc), u8::from(far));
+    e.mem.set_u8(this.wrapping_add(0x2cc), 0);
+    if far {
+        e.mem.set_u8(this.wrapping_add(0x2cc), 1);
+    }
     let mode = if far { mode.wrapping_sub(3) } else { mode };
     e.mem.set_u32(this.wrapping_add(0x2c4), mode);
     e.mem
@@ -1543,7 +1546,10 @@ pub fn manager_settle(e: &mut Engine, this: u32) {
     if float(e, at(0x2a4)) < f32::from_bits(weight) {
         e.mem.set_u32(at(0x2a4), weight);
         let far = mode > 2;
-        e.mem.set_u8(at(0x2cc), u8::from(far));
+        e.mem.set_u8(at(0x2cc), 0);
+        if far {
+            e.mem.set_u8(at(0x2cc), 1);
+        }
         e.mem
             .set_u32(at(0x2c4), if far { mode.wrapping_sub(3) } else { mode });
         e.mem.set_u32(at(0x2a8), first);
