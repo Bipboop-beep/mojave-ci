@@ -414,8 +414,8 @@ type Setup = Box<dyn Fn(&mut Engine, &Case) -> Vec<u32>>;
 /// The inputs a test says stop ([`Diff::expect_stops`]).
 type StopCases = Box<dyn Fn(&Case) -> bool>;
 
-// Count actual omissions separately from the comparison. Sum positive deficits per case
-// and control word, so an extra call on another input cannot cancel a missing one.
+// Count actual omissions separately from the comparison. Bound each parent invocation
+// independently, so adding a test cannot consume another test’s allowance.
 mod in_place {
     use super::{overridable, Side};
     use std::collections::BTreeMap;
@@ -424,14 +424,13 @@ mod in_place {
 
     type Counts = BTreeMap<(u32, u32), usize>;
     enum Mode {
-        Record(std::fs::File),
+        Record(Mutex<std::fs::File>),
         Check(Counts),
         Uncovered,
     }
     struct Audit {
         program: String,
         mode: Mode,
-        seen: Counts,
     }
     impl Audit {
         fn open() -> Self {
@@ -447,7 +446,7 @@ mod in_place {
                 .to_owned();
             let mode = if let Some(dir) = std::env::var_os("MCI_RECORD_IN_PLACE") {
                 let file = std::path::PathBuf::from(dir).join(format!("{program}.tsv"));
-                Mode::Record(
+                Mode::Record(Mutex::new(
                     std::fs::OpenOptions::new()
                         .write(true)
                         .create_new(true)
@@ -455,7 +454,7 @@ mod in_place {
                         .unwrap_or_else(|e| {
                             panic!("{}: {e}. Record once into an empty folder", file.display())
                         }),
-                )
+                ))
             } else {
                 let file = concat!(
                     env!("CARGO_MANIFEST_DIR"),
@@ -467,10 +466,14 @@ mod in_place {
                 let header = lines.next().expect("missing in-place header");
                 if let Some(names) = header.strip_prefix("# partial ") {
                     if !names.split_whitespace().any(|name| name == program) {
+                        // Successful tests have their normal print output captured by libtest.
+                        let _ = writeln!(
+                            std::io::stderr().lock(),
+                            "calls left out are not counted for {program} yet (research/mod-support/in-place.tsv)"
+                        );
                         return Self {
                             program,
                             mode: Mode::Uncovered,
-                            seen: Counts::new(),
                         };
                     }
                     lines.next();
@@ -492,78 +495,93 @@ mod in_place {
                 }
                 Mode::Check(allowed)
             };
-            Self {
-                program,
-                mode,
-                seen: Counts::new(),
-            }
+            Self { program, mode }
         }
     }
 
-    pub(super) fn observe(caller: u32, a: &Side, b: &Side, ignored: &[u32], only: bool) {
+    // Each index owns just its immediate children. Never recurse on the guest stack.
+    fn children(calls: &[super::Seen]) -> Vec<Vec<usize>> {
+        let mut result = vec![Vec::new(); calls.len()];
+        let mut stack: Vec<usize> = Vec::new();
+        for (i, call) in calls.iter().enumerate() {
+            while stack.last().is_some_and(|&j| calls[j].depth >= call.depth) {
+                stack.pop();
+            }
+            if let Some(&j) = stack.last() {
+                result[j].push(i);
+            }
+            stack.push(i);
+        }
+        result
+    }
+
+    pub(super) fn observe(a: &Side, b: &Side, ignored: &[u32], only: bool) {
         // Unit tests of Diff itself use synthetic addresses and deliberate omissions.
         if cfg!(test) {
             return;
         }
-        static AUDIT: OnceLock<Mutex<Audit>> = OnceLock::new();
-        let audit = AUDIT.get_or_init(|| Mutex::new(Audit::open()));
-        if ignored.is_empty() && !only {
+        static AUDIT: OnceLock<Audit> = OnceLock::new();
+        let audit = AUDIT.get_or_init(Audit::open);
+        if matches!(audit.mode, Mode::Uncovered)
+            || (ignored.is_empty() && !only)
+            || a.calls.is_empty()
+            || b.calls.is_empty()
+        {
             return;
         }
-        let mut hidden = BTreeMap::new();
-        let mut skipped = None;
-        for call in &a.calls {
-            if skipped.is_some_and(|depth| call.depth <= depth) {
-                skipped = None;
-            }
-            if skipped.is_none() && ignored.contains(&call.addr) {
-                skipped = Some(call.depth);
-            }
-            if skipped.is_some()
-                || (only
-                    && matches!(a.engine.registered_identity(call.addr), Some((_, false)))
-                    && !overridable().contains(&call.addr))
-            {
-                hidden.insert(call.addr, 0usize);
-            }
-        }
-        if hidden.is_empty() {
-            return;
-        }
-        for call in &a.calls {
-            if let Some(n) = hidden.get_mut(&call.addr) {
-                *n += 1;
-            }
-        }
-        for call in &b.calls {
-            if let Some(n) = hidden.get_mut(&call.addr) {
-                *n = n.saturating_sub(1);
-            }
-        }
-        let mut guard = audit.lock().unwrap_or_else(|e| e.into_inner());
-        let Audit {
-            program,
-            mode,
-            seen,
-        } = &mut *guard;
-        for (callee, n) in hidden {
-            if n == 0 {
+        let left = children(&a.calls);
+        let right = children(&b.calls);
+        let mut pending = vec![(0, 0, false)];
+        while let Some((i, j, subtree)) = pending.pop() {
+            if left[i].is_empty() {
                 continue;
             }
-            let key = (caller, callee);
-            match mode {
-                Mode::Uncovered => return,
-                Mode::Record(file) => writeln!(file, "{caller:08x}\t{callee:08x}\t{n}").unwrap(),
-                Mode::Check(allowed) => {
-                    let count = seen.entry(key).or_default();
-                    *count += n;
-                    let limit = allowed.get(&key).copied().unwrap_or_default();
-                    assert!(
-                        *count <= limit,
-                        "ignored {count} times, allowed {limit}. Restore the call or explain it in \
-                         research/mod-support/in-place.tsv after recording the full program:\n\
-                         {program}\t{caller:08x}\t{callee:08x}\t{count}\t-\t-\t<reason>"
-                    );
+            let mut available = std::collections::HashMap::new();
+            for &k in right[j].iter().rev() {
+                let call = &b.calls[k];
+                available
+                    .entry((call.addr, &call.words))
+                    .or_insert_with(Vec::new)
+                    .push(k);
+            }
+            let mut missing = BTreeMap::new();
+            for &k in &left[i] {
+                let call = &a.calls[k];
+                let skipped = subtree || ignored.contains(&call.addr);
+                // Match repeated calls in order, within this one invocation. A getter
+                // called on another object cannot stand in for the missing call.
+                if let Some(other) = available
+                    .get_mut(&(call.addr, &call.words))
+                    .and_then(Vec::pop)
+                {
+                    pending.push((k, other, skipped));
+                } else if skipped
+                    || (only
+                        && matches!(a.engine.registered_identity(call.addr), Some((_, false)))
+                        && !overridable().contains(&call.addr))
+                {
+                    // The missing child's descendants have no matching parent.
+                    *missing.entry(call.addr).or_insert(0usize) += 1;
+                }
+            }
+            let caller = a.calls[i].addr;
+            let program = &audit.program;
+            for (callee, count) in missing {
+                match &audit.mode {
+                    Mode::Uncovered => unreachable!(),
+                    Mode::Record(file) => {
+                        writeln!(file.lock().unwrap(), "{caller:08x}\t{callee:08x}\t{count}")
+                            .unwrap()
+                    }
+                    Mode::Check(allowed) => {
+                        let limit = allowed.get(&(caller, callee)).copied().unwrap_or_default();
+                        assert!(
+                            count <= limit,
+                            "ignored {count} times, allowed {limit}. Restore the call or explain it in \
+                             research/mod-support/in-place.tsv after recording the full program:\n\
+                             {program}\t{caller:08x}\t{callee:08x}\t{count}\t-\t-\t<reason>"
+                        );
+                    }
                 }
             }
         }
@@ -1025,13 +1043,6 @@ impl Diff {
             Branch::ByAddress,
             report,
         );
-        in_place::observe(
-            self.addr,
-            &translation,
-            &typed,
-            &self.ignored_calls,
-            self.stand_in_calls_only,
-        );
         // The case's word holds through the call on both sides, or the comparison ran another precision
         // than the one it names.
         let held = (word & 0x1f3f) | 0x40;
@@ -1048,12 +1059,23 @@ impl Diff {
                 Found::WordChanged { translation, typed },
             );
         }
+        let audit = || {
+            in_place::observe(
+                &translation,
+                &typed,
+                &self.ignored_calls,
+                self.stand_in_calls_only,
+            )
+        };
         // Each `typed_call!`'s direct branch, against the same function by address. Only where debug
         // assertions make the macro note its calls, so the logs can match.
         if cfg!(debug_assertions) {
             report.direct_runs += 1;
             if !typed.engine.typed.asked_direct.get() {
                 report.direct_skipped += 1;
+                if changes.is_empty() && report.found == 0 {
+                    audit();
+                }
                 return;
             }
             let direct = side(Branch::Direct);
@@ -1076,6 +1098,9 @@ impl Diff {
                 Branch::Direct,
                 report,
             );
+        }
+        if changes.is_empty() && report.found == 0 {
+            audit();
         }
     }
 
@@ -1438,7 +1463,7 @@ pub enum Branch {
 }
 
 /// A word of an outgoing call as it compares.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Word {
     /// Compared by value.
     Plain(u32),

@@ -61,6 +61,9 @@ cargo test --locked -p nvinspect
   places. Remove the repaired line from [debts.tsv](../research/mod-support/debts.tsv)
   or [shared-work.tsv](../research/mod-support/shared-work.tsv). Update
   paths and callers when moving code. Counts per callee can only shrink.
+  Skip the 48 `fdiv_registers` rows marked `SKIP:`. The original jumps
+  through a table with live x87 operands. An ordinary call would change
+  how those operands reach the destination.
 - **`ignored N times, allowed M`** means that the differential test now
   leaves out more calls than before. Take back the exception or restore
   the call. See the recording instructions below.
@@ -113,27 +116,39 @@ cargo test --locked -p engine --test typed_interface
 Only the engine test checks startup and the compiled tables, including
 families off by default.
 
-The joint check also runs the differential tests. For each input and
-control word, the harness counts calls left out by `ignore_calls` or
-`compares_calls_to_stand_ins` that the translation made more often than
-the hand-written code. It sums those differences per test program, caller
-and callee. A plain Rust call on the translation side leaves no event to
-count. The [list](../research/mod-support/in-place.tsv) currently covers
-only the programs named on its first line.
+The joint check also runs the differential tests. After a successful
+comparison the harness matches each translation call to the hand-written
+side under the same caller, by address and argument words. For calls
+hidden by `ignore_calls` or `compares_calls_to_stand_ins`, the
+[list](../research/mod-support/in-place.tsv) gives the largest number
+missing from **one invocation of the caller** in that test program.
+If a whole call is missing, its children have no matching caller and
+only the missing call counts. A plain Rust call on the translation side
+leaves no event to count. The harness skips generated variations. While
+the list is partial, its first line names the programs covered.
 
-To record those programs, use a fresh folder and run each program once
-without a filter. Recording leaves the usual comparisons on and replaces
-only the count check. Run again without the variable to check the list.
+Record only the program that failed. Use a fresh folder, run every test
+in that program and merge only after success. For example, from the root:
 
 ```sh
 out=$(mktemp -d)
-MCI_RECORD_IN_PLACE="$out" cargo test --locked -p engine --test typed_env --test typed_interface --test typed_explored
-python3 research/mod-support/permissions.py "$out" --partial
+MCI_RECORD_IN_PLACE="$out" cargo test --locked -p engine --test typed_env &&
+  python3 research/mod-support/permissions.py "$out"
 ```
 
-Review the changes. Give each new or increased count a fresh reason of at
-least three words. After full coverage, record every differential program
-and omit `--partial`. A partial run must never replace a complete list.
+For another integration test replace `typed_env` with its name. For
+`typed_seam` use `-p engine-core --features test-support --test typed_seam`.
+For unit tests use `-p engine-fallout-forms --lib` or
+`-p engine-fallout-magic --lib`. Allow about 40 minutes for
+`typed_explored` alone on the build machine.
+
+The merger keeps the other programs and prints the counts that fell or
+disappeared. Explain each new or increased count in at least three words.
+Run the test again without the recording variable. A full recording uses
+[record.py](../research/mod-support/record.py) with a new folder and the
+logs from the successful `cargo test --locked --no-run` builds of
+`-p engine --tests` and the three other targets above. It removes the
+partial header only after all programs pass.
 
 For a [route recording](../research/nv-trace/README.md), set
 `NV_TYPED=all` on both runs. Tracing otherwise disables the hand-written

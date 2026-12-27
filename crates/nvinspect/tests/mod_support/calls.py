@@ -9,7 +9,7 @@ from rust import IMPORT, clean, imports, end_group
 
 DEBTS = Path("research/mod-support/debts.tsv")
 FUNCTION = re.compile(r"\bfn\s+(\w+)(?:<[^;{}]*?>)?\s*\(")
-DISPATCH = re.compile(r"\b(?:entry|typed_call)!\s*[(\[{]\s*(?:[^,(){}]+,\s*)?(?:0x[\da-fA-F_]+|0)\s*,\s*([\w:]+)\s*\(")
+DISPATCH = re.compile(r"\b(?:entry|typed_call)!\s*[(\[{]\s*(?:[^,(){}]+,\s*)?(?:0x[\da-fA-F_]+|0|[A-Z_]\w*)\s*,\s*([\w:]+)\s*\(")
 
 
 def location(path):
@@ -30,7 +30,7 @@ def resolve(parts, here, names):
     if parts[:2] == ("engine", "units"):
         return ("engine_core",) + parts[1:]
     if parts[0] == "self":
-        return here + parts[1:]
+        parts = parts[1:]
     while parts and parts[0] == "super":
         here, parts = here[:-1], parts[1:]
     return here + parts
@@ -95,7 +95,11 @@ def definitions(files):
 def shadowed(code, start, pos, name):
     """Match bindings in the active blocks, excluding the initializer of a let."""
     before = code[start:pos]
-    if re.search(rf"\bfn\s+{name}\b", before):
+    if re.search(rf"\bfn\s+{name}\b[^{{}}]*\{{[^{{}}]*\}}[^}}]*$", before):
+        return True
+    if re.search(rf"\bSome\(\s*{name}\s*\)\s*=>[^,}}]*$", before):
+        return True
+    if re.search(rf"\blet\s+\w+\s*\{{[^}}]*\b{name}\b[^}}]*\}}\s*=[^;]*;[^}}]*$", before):
         return True
     pattern = rf"\b(let|for)\s+([^;={{}}]*?\b{name}\b[^;={{}}]*?)(?:=(?!=|>)|\bin\b)|\|[\w ,:&()<>-]*\b{name}\b[\w ,:&()<>-]*\|"
     for binding in re.finditer(pattern, before):
@@ -123,12 +127,19 @@ def findings(path, text, marked):
     for cfg in reversed(list(TEST.finditer(code)) if "#[" in code else []):
         end = end_group(code, cfg.end()-1)
         code = code[:cfg.start()] + "\n" * code.count("\n", cfg.start(), end) + code[end:]
+    code = re.sub(r"\br#(?=\w)", "", code)
+    code = re.sub(r"[ \t]*::[ \t]*", "::", code) if " ::" in code or ":: " in code else code
     scopes = modules(code)
     here = location(path)
-    direct = {m.start(1) for m in DISPATCH.finditer(code)} if "!" in code else set()
+    direct = set()
+    local_dispatch = "macro_rules! typed_call" in code
     for macro, rows in [("call_one_of", CHOICE), ("by_words", WORDS)]:
         if macro not in code:
             continue
+        if macro == "by_words":
+            definition = re.search(r"macro_rules!\s+by_words\s*\{", code)
+            if not definition or "typed_call!" not in code[definition.end():end_group(code, definition.end()-1)]:
+                continue
         for m in re.finditer(rf"\b{macro}!\s*[(\[{{]", code):
             direct.update(r.start(1) for r in rows.finditer(code, m.end(), end_group(code, m.end()-1)))
     functions = []
@@ -140,6 +151,19 @@ def findings(path, text, marked):
     functions.reverse()
     def owner(pos):
         return next((fn for fn in functions if fn[0] <= pos < fn[1]), (-1,len(code),"-",0))
+    for dispatch in DISPATCH.finditer(code) if "!" in code else ():
+        if dispatch[0].startswith("entry!"):
+            caller = owner(dispatch.start())[2]
+            # open_memory_file installs the two BSFile handlers directly into the engine.
+            if (path == CORE / "units/platform.rs" and caller == "open_memory_file"
+                    and dispatch[1] in ("bsfile_seek", "bsfile_read_f")
+                    and re.search(r"e\.register\(\s*0x[\da-f_]+,\s*$", code[:dispatch.start()])):
+                direct.add(dispatch.start(1))
+            if caller not in ("funcs", "registrations"):
+                continue
+        elif local_dispatch:
+            continue
+        direct.add(dispatch.start(1))
     names, globs = {}, {}
     for item in IMPORT.finditer(code) if "use " in code else ():
         key = at(here, scopes, item.start()), owner(item.start())[0]
@@ -175,6 +199,11 @@ def findings(path, text, marked):
             if caller in ("funcs","registrations") and any(r.start(1)==m.start() for r in ROW.finditer(code, max(0,m.start()-30),end)):
                 continue
             if len(parts)==1 and start>=0:
+                prefix = code[max(brace,m.start()-160):m.start()]
+                if re.search(r"\bSome\(\s*$", prefix) and re.match(r"\s*\)\s*=>", code[m.end():]):
+                    continue
+                if re.search(r"\blet\s+\w+\s*\{[^}]*$|\|&?\([\w, ]*$", prefix):
+                    continue
                 if re.search(r"(?:\b(?:for|let)\s+(?:Some)?(?:\([\w ,(]*)?|\blet _ =\s*|\|[\w ,]*)$",code[max(0,m.start()-80):m.start()]) and not code[m.end():m.end()+1] == "(":
                     continue
                 if re.search(rf"\b{spelling}\s*:(?!:)", code[start:brace]) or shadowed(code, brace, m.start(), spelling):
@@ -241,6 +270,8 @@ def check():
 def read_debts(table):
     for line in table.read_text(encoding="utf-8").splitlines()[1:]:
         path, caller, callee, reason = line.split("\t")
+        if (caller == "fdiv_registers") != reason.startswith("SKIP: "):
+            raise ValueError(f"{table.as_posix()}: mark only the fdiv_registers table jumps SKIP")
         if not reason.strip():
             raise ValueError(f"{table.as_posix()}: explain the existing call")
         yield path, caller, callee

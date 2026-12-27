@@ -12,7 +12,8 @@ import tarfile
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates/nvinspect/tests/mod_support"))
-from registration import TYPED, collect
+from registration import TYPED, collect, module
+from calls import resolve
 from rust import clean, parse, imports, IMPORT, LEX
 
 
@@ -63,17 +64,24 @@ def validate(path, raw, plan, markdown):
     return rows
 
 
-def tokens(text, moved):
+def absolute(path, parts):
+    if TYPED not in path.parents or parts[0] not in ("crate", "self", "super"):
+        return parts
+    return resolve(parts, ("crate", *module(path).relative_to(TYPED).parts), {})
+
+
+def tokens(text, moved, path):
     literals = []
     code = clean(text, literals)
     code = re.sub(r"\bpub(?:\s*\([^)]*\))?\s+", "", code)
     # Only the module qualifier of an item in this plan may follow the move.
     def retarget(match):
-        name = match[2]
-        if match[1] in moved.get(name, set()):
+        parts = absolute(path, tuple(match[0].split("::")))
+        name = parts[-1]
+        if parts[:-1] in moved.get(name, ()) or parts[-2] in moved.get(name, ()):
             return name
-        return match[0]
-    code = re.sub(r"\b(\w+)::(\w+)\b(?!::)", retarget, code)
+        return "::".join(parts)
+    code = re.sub(r"\b\w+(?:::\w+)+", retarget, code)
     return tuple(re.findall(r"\w+|::|->|=>|\.\.=|\.\.|&&|\|\||[=!<>+*/&|%-]=|<<|>>|\S", code)), tuple(literals)
 
 
@@ -91,7 +99,7 @@ def items(path, text, moved, targets=None):
         if kind == "use" or (kind == "other" and re.search(r"\bmod \w+;", clean(chunk))):
             continue
         target = targets.get(row, path) if targets else path
-        yield (target, kind, name, marks, tokens(chunk, moved))
+        yield (target, kind, name, marks, tokens(chunk, moved, path), tuple(re.findall(r"^\s*(///[^\n]*)", chunk, re.M)))
 
 
 def family_table(commit, family):
@@ -134,12 +142,14 @@ def check(base, head, source, plan):
         if len(candidates) != 1:
             raise ValueError(f"{row[1]}: expected one changed module {dest}, found {candidates}")
         targets[tuple(row)] = candidates[0]
-        moved[row[1]] = {source.stem, parts[-1]}
+        moved[row[1]] = {("crate", *module(p).relative_to(TYPED).parts)
+                         for p in (source, candidates[0])}
     if source not in changed or not targets:
         raise ValueError(f"{source.as_posix()}: no planned move in this range")
     before, after = Counter(), Counter()
     comments, uses, declarations = Counter(), {}, Counter()
     surviving = set()
+    attributes = Counter()
     old_names = {row[1] for row in plan}
     new_modules = {p.stem for p in targets.values()}
     for commit, records in [(base, before), (head, after)]:
@@ -147,14 +157,16 @@ def check(base, head, source, plan):
             if not git("ls-tree", commit, "--", path):
                 continue
             text = git("show", f"{commit}:{path.as_posix()}").decode()
-            if re.search(r"^\s*#!\[", text, re.M):
-                raise ValueError(f"{path.as_posix()}: review inner attributes separately")
+
             sign = 1 if commit == base else -1
+            for attr in re.findall(r"^\s*(#!\[[^\n]+)", text, re.M):
+                attributes[path, attr] += sign
             for comment in LEX.finditer(text):
                 if comment[0].startswith("/"):
                     comments[comment[0]] += sign
             for tree in IMPORT.findall(clean(text)):
                 for full, alias in imports(tree):
+                    full = absolute(path, full)
                     binding = (path, alias)
                     if commit == head:
                         surviving.add((alias,full))
@@ -172,10 +184,13 @@ def check(base, head, source, plan):
                 chunk = clean("\n".join(text.splitlines()[int(first)-1:int(last)]))
                 if re.search(r"\bmod \w+;",chunk):
                     if "#[" in chunk:
-                        raise ValueError(f"{path.as_posix()}: review attributes on module {name}")
+                        attributes[path, name, tuple(re.findall(r"#\[[^\n]+", "".join(text.splitlines(True)[int(first)-1:int(last)])))] += sign
                     declarations[path,name] += sign
             mapping = targets if commit == base and path == source else None
             records.update(items(path, text, moved, mapping))
+    for key, delta in attributes.items():
+        if delta:
+            raise ValueError(f"Review changed module attributes {key}")
     for (_, alias), paths in uses.items():
         for full in paths:
             if (alias,full) not in surviving and full[-1] not in moved:
@@ -187,7 +202,7 @@ def check(base, head, source, plan):
         raise ValueError(f"Restore the missing comment {next(iter(+comments))}")
     if before != after:
         for label, diff in [("missing or changed", before-after), ("added or changed", after-before)]:
-            for path, kind, name, marks, _ in diff.elements():
+            for path, kind, name, marks, *_ in diff.elements():
                 print(f"{path.as_posix()}: {label} {kind} {name} {marks}")
         raise ValueError("Move each item once with its marker, without changing its code or tests")
     for folder in {TYPED / p.relative_to(TYPED).parts[0] for p in changed if TYPED in p.parents}:

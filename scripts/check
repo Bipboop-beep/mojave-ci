@@ -703,7 +703,7 @@ def markers(source):
     from collections import Counter
     result = Counter()
     # Read full blobs. A comment around an otherwise unchanged line can retire a marker.
-    source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
+    source = NOT_PLAIN.sub(lambda m: m[0] if m[0].startswith(b"//") else b" ", source.encode()).decode()
     for kind, address in re.findall(
         r"^[ \t]*// (Typed from|Platform: replaces) ([0-9a-fA-F]{8})\b", source, re.M
     ):
@@ -796,7 +796,7 @@ def mod_errors(base):
                 previous[key] = count, reason
             else:
                 n, old = previous.get(key, (0, ""))
-                if len(reason.split()) < 3 or (count > n and reason == old):
+                if len(reason.split()) < 3 or (count > n and sorted(reason.split()) == sorted(old.split())):
                     yield f"{folder}/in-place.tsv: give a fresh reason of at least three words for {key}"
     for table in ("debts", "shared-work"):
         if git("cat-file", "-e", f"{base}:{folder}/{table}.tsv").returncode:

@@ -69,7 +69,9 @@ class Registration(unittest.TestCase):
 
     def test_provider(self):
         source = ("static FAMILIES: [&Family; 1] = [&crate::example::SAMPLE];"
-                  "for family in crate::FAMILIES { engine_core::typed::provide(family); }"
+                  "pub fn funcs() { for family in crate::FAMILIES { engine_core::typed::provide(family); }"
+                  " engine_core::units::crt::fdiv::install(&crate::crt::fdiv::NATIVE);"
+                  " crate::render::stream::note_head_check(); }"
                   "assemble!(engine_typed::units::funcs,engine_fallout_forms::units::funcs,"
                   "engine_platform::units::funcs);")
         roots = {"SAMPLE": FAMILY.parent}
@@ -82,6 +84,7 @@ class Registration(unittest.TestCase):
             line = f"// {kind} 00400001"
             changes = rules["markers"]
             self.assertEqual(changes(line)[kind, "00400001"], 1)
+            self.assertEqual(changes("// crates/*/src\n" + line + "\n// crates/*/tests"), changes(line))
             self.assertFalse(changes(f"/*\n{line}\n*/"))
 
 
@@ -96,13 +99,13 @@ class Calls(unittest.TestCase):
             self.assertFalse(self.check(CHILD + table + "fn f() { let free = || {}; free(); }", FILE))
 
     def test_paths_and_bindings(self):
-        for body in ("child::free(e)", "let f = child::free; f(e)",
+        for body in ("entry!(0, child::free())", "child::free(e)", "let f = child::free; f(e)",
                      "use self::child::free as f; f(e)", "use self::child as c; c::free(e)",
                      "use self::child::*; free(e)", "let f = child::free; let g = f; g(e)"):
             self.assertTrue(self.check("fn helper() {" + body + "}"), body)
         for body in ("other::free(e)", "obj.free(e)",
                      "typed_call!(FAMILY, 0x00400001, child::free(e))", "e.call(0x00400001, &[])",
-                     "entry!(0, child::free())", "/* child::free(e) */"):
+                     "/* child::free(e) */"):
             self.assertFalse(self.check("fn helper() {" + body + "}"), body)
         self.assertFalse(self.check("#[cfg(test)]\n#[test]\nfn f() { child::free(e); }"))
 
@@ -132,7 +135,13 @@ class Calls(unittest.TestCase):
             self.assertFalse(self.check("use self::child::free; fn t() {" + body + "}"), body)
         for cfg in ("#[test]", "#[cfg(test)] #[allow(dead_code)]", "#[cfg(all(test, debug_assertions))]"):
             self.assertFalse(self.check(cfg + " pub(crate) fn t() { child::free(e); }"))
-        self.assertFalse(self.check("fn t() { by_words! {0x00400001 => child::free()} }".replace("child::",""), FILE))
+        self.assertTrue(self.check("fn t() { by_words! {0x00400001 => child::free()} }".replace("child::",""), FILE))
+
+    def test_bindings(self):
+        for body in ("match hook { Some(free) => free(e), None => {} }",
+                     "v.iter().map(|&(free, b)| free + b).sum()",
+                     "let Ops { free, .. } = o; free"):
+            self.assertFalse(self.check("fn t() {" + body + "}", FILE))
 
     def test_windows(self):
         path = PureWindowsPath(r"crates\engine-typed\src\example\child.rs")
@@ -145,12 +154,24 @@ class Observations(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "case.tsv"
             path.write_text("00400001\t00400002\t1\n"*2, encoding="utf-8")
-            rows = list(permissions["merge"](path.parent, {}, {}, True, "recorded before repair"))
-            self.assertEqual(rows[0], "# partial case")
-            self.assertEqual(rows[-1], "case\t00400001\t00400002\t2\t-\t-\trecorded before repair")
+            old = {("other", "00400002", "00400003"): ("4", "a", "b", "keep this reason")}
+            rows = list(permissions["merge"](path.parent, {}, old, {"other"}, "recorded before repair"))
+            self.assertEqual(rows[0], "# partial case other")
+            self.assertEqual(rows[-1], "other\t00400002\t00400003\t4\ta\tb\tkeep this reason")
+            self.assertEqual(rows[2], "case\t00400001\t00400002\t1\t-\t-\trecorded before repair")
 
 
 class Moves(unittest.TestCase):
+    def test_folder(self):
+        nested = FILE.with_suffix("") / "projection.rs"
+        self.assertEqual(move["absolute"](nested, ("super", "copy_point")),
+                         ("crate", "example", "child", "copy_point"))
+        self.assertEqual(move["absolute"](FILE, ("super", "super", "crt")),
+                         ("crate", "crt"))
+        moved = {"free": {("crate", "example", "child"), ("crate", "example", "child", "projection")}}
+        self.assertEqual(move["tokens"]("crate::example::child::free()", moved, FILE),
+                         move["tokens"]("crate::example::child::projection::free()", moved, FILE))
+
     def test_plan(self):
         raw = CHILD.encode()
         plan = move["header"](FILE, raw) + "\ntyped\tfree\t1\t2\t00400001\tnew"

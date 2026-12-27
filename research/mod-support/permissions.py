@@ -27,22 +27,32 @@ def names():
 
 def merge(folder, known, old, partial, initial_reason):
     rows = Counter()
-    programs = []
+    programs = set()
     for path in sorted(folder.glob("*.tsv")):
-        programs.append(path.stem)
+        programs.add(path.stem)
         for line in path.read_text(encoding="utf-8").splitlines():
             caller, callee, count = line.split("\t")
             if not all(re.fullmatch("[0-9a-f]{8}", addr) for addr in (caller, callee)) or int(count) <= 0:
                 raise ValueError(f"{path.as_posix()}: invalid observation {line}")
-            rows[path.stem, caller, callee] += int(count)
+            key = path.stem, caller, callee
+            rows[key] = max(rows[key], int(count))
     if not programs:
         raise ValueError("No differential test recordings found")
-    if partial:
-        yield "# partial " + " ".join(programs)
+    if partial is not None:
+        yield "# partial " + " ".join(sorted(programs | partial))
+    for key, fields in old.items():
+        if key[0] not in programs:
+            rows[key] = int(fields[0])
+        elif key not in rows or rows[key] < int(fields[0]):
+            print(f"{key}: previously {fields[0]}, now {rows[key]}")
     yield HEADER
     for key, count in sorted(rows.items()):
         program, caller, callee = key
-        previous, reason = old.get(key, (0, ""))
+        if program not in programs:
+            yield "\t".join((*key, *old[key]))
+            continue
+        previous = int(old[key][0]) if key in old else 0
+        reason = old[key][-1] if key in old else ""
         if count > previous:
             reason = initial_reason
         yield "\t".join((*key, str(count), known.get(caller, "-"), known.get(callee, "-"), reason))
@@ -51,18 +61,27 @@ def merge(folder, known, old, partial, initial_reason):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--partial", action="store_true")
+    parser.add_argument("--complete", action="store_true", help="Only after running every program")
     parser.add_argument("--initial-reason", default="", help="Only for the first joint recording")
     args = parser.parse_args()
     old = {}
-    for line in TABLE.read_text(encoding="utf-8").splitlines():
+    lines = TABLE.read_text(encoding="utf-8").splitlines()
+    partial = set(lines[0].split()[2:]) if lines[0].startswith("# partial ") else None
+    if args.complete:
+        from record import programs
+        expected = set(programs()) | (partial or set())
+        missing = expected - {p.stem for p in args.folder.glob("*.tsv")}
+        if missing:
+            parser.error(f"Full recording is missing programs: {sorted(missing)}")
+        partial = None
+    for line in lines:
         if line.startswith("#") or line == HEADER:
             continue
-        program, caller, callee, count, _, _, reason = line.split("\t")
-        old[program, caller, callee] = int(count), reason
-    result = list(merge(args.folder, names(), old, args.partial, args.initial_reason))
+        program, caller, callee, *fields = line.split("\t")
+        old[program, caller, callee] = fields
+    result = list(merge(args.folder, names(), old, partial, args.initial_reason))
     TABLE.write_text("\n".join(result) + "\n", encoding="utf-8")
-    print(f"{len(result)-1-int(args.partial)} observed pairs. Explain any empty reason before committing.")
+    print(f"{len(result)-1-int(partial is not None)} observed pairs. Explain any empty reason before committing.")
 
 
 if __name__ == "__main__":

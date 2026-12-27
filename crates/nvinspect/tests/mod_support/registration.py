@@ -27,6 +27,7 @@ def body(code, match):
 
 def collector(table):
     """Recognize the straight-line builders used by the families. Reject unknown operations."""
+    table = re.sub(r"^\{(?:\s*use\s+[^;]+;)*", "{", table)
     pieces, pos = [], 0
     for entry in ENTRY.finditer(table):
         pieces.append(table[pos:entry.start()])
@@ -35,10 +36,11 @@ def collector(table):
     pieces.append(table[pos:])
     code = re.sub(r"\s+", "", CHILD.sub("C", "".join(pieces))[1:-1])
     code = code.removeprefix("useengine_core::entry;").removeprefix("typeD=NiPersistentSrcTextureRendererData;")
+    code = re.sub(r"^(letmut\w+):Vec<\(u32,AbiFn\)>=", r"\1=", code)
     vec = r"vec!\[(?:(?:engine_core::|crate::)?E,?)+\]"
     start = rf"(?:C|{vec}|Vec::(?:new\(\)|with_capacity\(\d+\)))"
-    extend = rf"(?P<v>\w+)={start};(?:(?P=v)\.(?:extend\((?:C|{vec})\)|push\(E\));)+(?P=v)"
-    return re.fullmatch(rf"{vec}|C(?:\.into_iter\(\)(?:\.chain\(C\))+\.collect\(\))?|letmut{extend}", code)
+    extend = rf"(?P<v>\w+)={start};(?:(?P=v)\.(?:extend\((?:C|{vec})\)|push\(E\)|append\(&mutC\));)+(?P=v)"
+    return re.fullmatch(rf"{vec}|\[C(?:,C)+,?\]\.concat\(\)|C(?:\.into_iter\(\)(?:\.chain\(C\))+\.collect\(\))?|letmut{extend}", code)
 
 
 def collect(files):
@@ -98,7 +100,10 @@ def collect(files):
         seen.add(key)
         table = tables[key]
         if not collector(table):
-            errors.append(f"{key[0].as_posix()}: use unconditional entry! rows and extend each child table in full")
+            statement = next((part.strip() for part in table[1:-1].split(";")
+                              if re.search(r"#|\b(?:if|return|for|let _|while)\b|\.\w+\(", part)
+                              and not re.fullmatch(r"\w+\.extend\([\w:]+::funcs\(\)\)", part.strip())), table)
+            errors.append(f"{key[0].as_posix()}: use unconditional entry! rows and extend each child table in full. Review {statement[:160]}")
         events = [*ENTRY.finditer(table), *CHILD.finditer(table)]
         for event in sorted(events, key=lambda match: match.start()):
             if event.re is ENTRY:
@@ -152,6 +157,11 @@ def collect(files):
     return reached, roots, errors
 
 
+def matches_provider(code, expected):
+    match = re.search(r"pub fn funcs\([^{}]*\)\s*\{", code)
+    return match and body(code, match)[1:-1].split() == expected.split()
+
+
 def provided(roots, read):
     listed = read(TYPED / "lib.rs")
     core = read(CORE / "typed/mod.rs")
@@ -160,10 +170,14 @@ def provided(roots, read):
     for part in ["engine_typed", "engine_fallout_forms", "engine_platform"]:
         if part + "::units::funcs" not in assembly:
             yield f"Restore {part}::units::funcs in the engine's assemble! list"
-    if not re.search(r"for family in crate::FAMILIES\s*\{\s*engine_core::typed::provide\(family\)", listed):
-        yield "Restore the loop providing engine-typed's FAMILIES"
-    if re.search(r"\breturn\b", listed.split("pub mod units {")[-1].split("for family in crate::FAMILIES")[0]):
-        yield "Remove the early return before providing the families"
+    if not matches_provider(listed, """
+        for family in crate::FAMILIES { engine_core::typed::provide(family); }
+        engine_core::units::crt::fdiv::install(&crate::crt::fdiv::NATIVE);
+        crate::render::stream::note_head_check();
+    """):
+        yield "Restore the unconditional provider loop and installs in engine-typed::units::funcs"
+    if re.search(r"static FAMILIES:[^=]+=\s*\[[^;]*#\[", listed):
+        yield "Remove conditional attributes from FAMILIES"
     for name, path in roots.items():
         if FORMS in path.parents:
             found = f"provide(&crate::{path.name}::{name})" in forms
@@ -179,12 +193,16 @@ def provided(roots, read):
 def platform(read):
     units = read(CORE / "units/mod.rs")
     host = read(Path("crates/host/src/game_file.rs"))
+    if not matches_provider(units, "out.extend(crt::funcs()); out.extend(platform::funcs());"):
+        yield "Restore both unconditional collections in engine-core::units::funcs"
     for unit in ["crt", "platform"]:
         path = CORE / f"units/{unit}.rs"
         raw = path.read_text(encoding="utf-8")
         code = clean(raw)
         if f"out.extend({unit}::funcs())" not in units:
             yield f"{path.as_posix()}: collect {unit}::funcs in engine-core"
+        if "#[" in body(code, TABLE.search(code)):
+            yield f"{path.as_posix()}: review conditional core entries"
         entries = {(int(a, 16), n) for a, n in ENTRY.findall(body(code, TABLE.search(code)))}
         for mark in REPLACEMENT.finditer(raw):
             addr = int(mark[1], 16)
@@ -245,6 +263,10 @@ def import_rows():
         code = clean(raw)
         match = re.search(rf"fn {name}\(\)[^{{]*\{{", code)
         section = raw[match.end():end_group(code, match.end()-1)]
+        conditions = re.findall(r"#\[cfg[^\]]*\]\s*\w*(?:\.extend)?", clean(section[:-1]))
+        expected = ["#[cfg(not(windows))]imports.extend", "#[cfg(windows)]imports.extend"] if name == "layer_imports" else []
+        if ["".join(c.split()) for c in conditions] != expected:
+            yield f"{path.as_posix()}: review conditional imports"
         for row in re.finditer(r'\(\s*(k|"[^"]+"),\s*"([^"]+)"\s*,', section):
             dll = "kernel32.dll" if row[1] == "k" else row[1].strip('"').lower()
             table.add((dll, row[2]))
