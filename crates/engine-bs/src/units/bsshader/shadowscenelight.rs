@@ -859,7 +859,7 @@ fn parse_frustum_body(e: &mut Engine, this: Ptr<ShadowSceneLight>, object: u32, 
     }
     if saved != 0 && (flags >> 0xb) & 1 == 0 {
         let bound = bound_or_null(e, object);
-        if shadow_scene_light_bound_within_light_frustum(e, this, Ptr::new(bound)) == 0 {
+        if e.call(0x00b9_bbb0, &args![this, bound]).u8() == 0 {
             return;
         }
     }
@@ -873,12 +873,12 @@ fn parse_frustum_body(e: &mut Engine, this: Ptr<ShadowSceneLight>, object: u32, 
                 && child_bound_passes(e, child)
                 && e.mem.u32(child.wrapping_add(FLAGS)) & 1 == 0
             {
-                shadow_scene_light_parse_object_add_frustum(e, this, child);
+                e.call(0x00b9_f5b0, &args![this, child]);
             }
             index += 1;
         }
     } else if e.vcall(object, SLOT_IS_TRI_BASED_GEOM, &args![]).u32() != 0 {
-        shadow_scene_light_add_tri_geom(e, this, object);
+        e.call(0x00b9_f480, &args![this, object]);
     }
 }
 
@@ -904,7 +904,8 @@ fn parse_radius_body(e: &mut Engine, this: Ptr<ShadowSceneLight>, object: u32) {
     if (flags >> 0xb) & 1 == 0 {
         let bound = bound_or_null(e, object);
         let light = e.get(this, ShadowSceneLight::spLight);
-        if shadow_scene_light_bound_within_light_radius(e, this, Ptr::new(bound), light, 1.0) == 0 {
+        let within = e.call(0x00b9_dae0, &args![this, bound, light, 1.0f32]);
+        if within.u8() == 0 {
             return;
         }
     }
@@ -918,13 +919,13 @@ fn parse_radius_body(e: &mut Engine, this: Ptr<ShadowSceneLight>, object: u32) {
                 && child_bound_passes(e, child)
                 && e.mem.u32(child.wrapping_add(FLAGS)) & 1 == 0
             {
-                shadow_scene_light_parse_object_add_radius(e, this, child);
+                e.call(0x00b9_f6a0, &args![this, child]);
             }
             index += 1;
         }
     } else if e.vcall(object, SLOT_IS_TRI_BASED_GEOM, &args![]).u32() != 0 {
         let geometry = e.vcall(object, SLOT_IS_TRI_BASED_GEOM, &args![]).u32();
-        shadow_scene_light_add_tri_geom(e, this, geometry);
+        e.call(0x00b9_f480, &args![this, geometry]);
     }
 }
 
@@ -972,15 +973,15 @@ pub fn shadow_scene_light_add_object(e: &mut Engine, this: Ptr<ShadowSceneLight>
         let hidden = (e.mem.u32(object.wrapping_add(FLAGS)) >> 0x17) & 1 != 0;
         if !(shadow_scene && !hidden) {
             if cast != 0 {
-                shadow_scene_light_parse_object_add_frustum(e, this, node);
+                e.call(0x00b9_f5b0, &args![this, node]);
             } else {
-                shadow_scene_light_parse_object_add_radius(e, this, node);
+                e.call(0x00b9_f6a0, &args![this, node]);
             }
             return;
         }
     }
     if e.vcall(object, SLOT_IS_TRI_BASED_GEOM, &args![]).u32() != 0 {
-        shadow_scene_light_add_tri_geom(e, this, object);
+        e.call(0x00b9_f480, &args![this, object]);
     }
 }
 

@@ -2,9 +2,9 @@
 //! light that casts shadows), the radius walk and a plain geometry add; the walks test each object's
 //! bound against the light, recurse into a node's children and add the tri-based geometries they
 //! reach to the light's list (`AddTriGeom`), which also hands the light to the geometry's lighting
-//! property. The exe's calls within this group are plain calls, and so are these; the geometry
-//! test, the property's light add and the list's add and move are typed calls of the `draw_f` and
-//! scene node families. The objects'
+//! property. The calls within this group are typed calls, so a replacement of any of them is reached;
+//! the geometry test, the property's light add and the list's add and move are typed calls of the
+//! `draw_f` and scene node families. The objects'
 //! `IsNode` and `IsTriBasedGeom` slots and the light's RTTI slot are answered in place when they hold
 //! the exe's constant bodies ([`slot_word`]).
 
@@ -294,17 +294,24 @@ fn parse_frustum_body(e: &mut Engine, this: Ptr<ShadowSceneLight>, object: u32, 
     if (flags >> 0x17) & 1 != 0 {
         return;
     }
-    if saved != 0
-        && (flags >> 0xb) & 1 == 0
-        && bound_within_frustum(e, this, Ptr::new(bound_or_null(e, object))) == 0
-    {
-        return;
+    if saved != 0 && (flags >> 0xb) & 1 == 0 {
+        let bound = bound_or_null(e, object);
+        let within: u8 = typed_call!(
+            super::FAMILY,
+            0x00b9_bbb0,
+            bound_within_frustum(e, this, Ptr::new(bound))
+        );
+        if within == 0 {
+            return;
+        }
     }
     let node = slot_word(e, object, SLOT_IS_NODE);
     if node != 0 {
-        each_child(e, node, |e, child| parse_frustum(e, this, child));
+        each_child(e, node, |e, child| {
+            typed_call!(super::FAMILY, 0x00b9_f5b0, parse_frustum(e, this, child))
+        });
     } else if slot_word(e, object, SLOT_IS_TRI_BASED_GEOM) != 0 {
-        add_tri_geom(e, this, object);
+        typed_call!(super::FAMILY, 0x00b9_f480, add_tri_geom(e, this, object));
     }
 }
 
@@ -325,16 +332,23 @@ fn parse_radius_body(e: &mut Engine, this: Ptr<ShadowSceneLight>, object: u32) {
     if (flags >> 0xb) & 1 == 0 {
         let bound = bound_or_null(e, object);
         let light = e.get(this, ShadowSceneLight::spLight);
-        if bound_within_radius(e, this, Ptr::new(bound), light, 1.0) == 0 {
+        let within: u8 = typed_call!(
+            super::FAMILY,
+            0x00b9_dae0,
+            bound_within_radius(e, this, Ptr::new(bound), light, 1.0)
+        );
+        if within == 0 {
             return;
         }
     }
     let node = slot_word(e, object, SLOT_IS_NODE);
     if node != 0 {
-        each_child(e, node, |e, child| parse_radius(e, this, child));
+        each_child(e, node, |e, child| {
+            typed_call!(super::FAMILY, 0x00b9_f6a0, parse_radius(e, this, child))
+        });
     } else if slot_word(e, object, SLOT_IS_TRI_BASED_GEOM) != 0 {
         let geometry = slot_word(e, object, SLOT_IS_TRI_BASED_GEOM);
-        add_tri_geom(e, this, geometry);
+        typed_call!(super::FAMILY, 0x00b9_f480, add_tri_geom(e, this, geometry));
     }
 }
 
@@ -359,14 +373,14 @@ pub fn add_object(e: &mut Engine, this: Ptr<ShadowSceneLight>, object: u32) {
         let hidden = (e.mem.u32(object.wrapping_add(FLAGS)) >> 0x17) & 1 != 0;
         if !(shadow_scene && !hidden) {
             if cast != 0 {
-                parse_frustum(e, this, node);
+                typed_call!(super::FAMILY, 0x00b9_f5b0, parse_frustum(e, this, node));
             } else {
-                parse_radius(e, this, node);
+                typed_call!(super::FAMILY, 0x00b9_f6a0, parse_radius(e, this, node));
             }
             return;
         }
     }
     if slot_word(e, object, SLOT_IS_TRI_BASED_GEOM) != 0 {
-        add_tri_geom(e, this, object);
+        typed_call!(super::FAMILY, 0x00b9_f480, add_tri_geom(e, this, object));
     }
 }
