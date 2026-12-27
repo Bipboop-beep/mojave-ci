@@ -748,6 +748,101 @@ mod hkobjectcopier_agent {
     }
 
     #[test]
+    fn replaced_nested_copier_calls() {
+        use engine_core::typed::diff::Input;
+        let mut translations = Vec::new();
+        engine_havok::units::funcs(&mut translations);
+        let mut reports = Vec::new();
+        let mut counts = Vec::new();
+        for (target, typed) in [
+            entry!(0x00e0_36b0,hkobjectcopier_agent::save_body(Ptr,Ptr,Ptr,Ptr,Ptr)->u32),
+            entry!(
+                0x00e0_3ea0,
+                hkobjectcopier_agent::save_extras(Ptr, Ptr, Ptr, Ptr, Ptr, u32, Ptr, u32)
+            ),
+        ] {
+            let body = target == 0x00e0_36b0;
+            let calls = Rc::new(Cell::new(0));
+            let seen = calls.clone();
+            let kinds: &'static [u32] = if body { &[0x19] } else { &[0x19, 0x16, 0x1b] };
+            let report = Diff::new((0x0ff0_1230, typed))
+                .translation(translations.iter().find(|row| row.0 == target).unwrap().1)
+                .family_with_doubles(&engine_typed::havok::HAVOK)
+                .inputs(&[Input::Of(kinds)])
+                .setup(move |e, case| {
+                    let log: Log = Rc::new(RefCell::new(Vec::new()));
+                    install_class_model(e, &log);
+                    let this = copier(e, 0);
+                    e.register_double(0x00e0_32d0, |_, _| 1u32.into_ret());
+                    let writer = e.mem.alloc(4);
+                    let vt = e.mem.alloc(0x24);
+                    e.mem.set_u32(writer, vt);
+                    e.mem.set_u32(vt + 0x1c, WRITER_SEEK);
+                    e.mem.set_u32(vt + 0x20, WRITER_TELL);
+                    e.register_double(WRITER_SEEK, |_, _| Ret::default());
+                    e.register_double(WRITER_TELL, |_, _| 0x120u32.into_ret());
+                    e.register_double(ARCHIVE_STREAM_WRITER, move |_, _| writer.into_ret());
+                    for addr in [0x00db_cdd0, 0x00e0_4a00] {
+                        e.register_double(addr, |_, _| Ret::default());
+                    }
+                    if !body {
+                        e.register_double(0x00e0_36b0, |_, _| 0x120u32.into_ret());
+                    }
+                    let archive = e.mem.alloc(0x20);
+                    let reloc = e.mem.alloc(0x40);
+                    let inner = class(e, b"Child", 16, &[]);
+                    let field = name(e, b"child");
+                    let kind = case.word(0);
+                    let item = member(e, field, kind as u8, 0x19, 4, 16);
+                    e.mem.set_u32(item + 4, inner);
+                    let outer = class(e, b"Parent", 32, &[item]);
+                    let data = e.mem.alloc(32);
+                    let elements = e.mem.alloc(16);
+                    let child = match kind {
+                        0x16 => {
+                            e.mem.set_u32(data + 4, elements);
+                            e.mem.set_u32(data + 8, 1);
+                            elements
+                        }
+                        0x1b => {
+                            e.mem.set_u32(data + 4, inner);
+                            e.mem.set_u32(data + 8, elements);
+                            e.mem.set_u32(data + 12, 1);
+                            elements
+                        }
+                        _ => data + 4,
+                    };
+                    let count = seen.clone();
+                    e.register_double(target, move |e, a| {
+                        let mut expected = vec![this, child, inner, archive, inner];
+                        if !body {
+                            expected.extend([if kind == 0x19 { 0x84 } else { 0x120 }, reloc, 3]);
+                        }
+                        assert_eq!(a, expected);
+                        count.set(count.get() | (1 << (kind - 0x16)));
+                        e.mem.set_u32(child, 0x1234);
+                        0x42u32.into_ret()
+                    });
+                    let mut args = vec![this, data, outer, archive, outer];
+                    if !body {
+                        args.extend([0x80, reloc, 2]);
+                    }
+                    args
+                })
+                .run();
+            reports.push(report);
+            counts.push(calls.get());
+        }
+        assert_eq!(counts, [8, 41]);
+        assert!(
+            reports.iter().all(|report| report.is_same()),
+            "{}\n{}",
+            reports[0],
+            reports[1]
+        );
+    }
+
+    #[test]
     fn save_body() {
         Diff::new(
             entry!(0x00e0_36b0, hkobjectcopier_agent::save_body(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32),

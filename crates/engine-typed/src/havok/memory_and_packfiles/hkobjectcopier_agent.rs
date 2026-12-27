@@ -430,13 +430,17 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
                     0x00d4_70d0,
                     crate::havok::fields::hk_class_get_object_size(e, Ptr::new(class_in_member))
                 ) as u32;
-                save_body(
-                    e,
-                    this,
-                    Ptr::new(size.wrapping_mul(i as u32).wrapping_add(in_data)),
-                    Ptr::new(class_in_member),
-                    archive,
-                    Ptr::new(class_out_member),
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00e0_36b0,
+                    save_body(
+                        e,
+                        this,
+                        Ptr::<()>::new(size.wrapping_mul(i as u32).wrapping_add(in_data)),
+                        Ptr::new(class_in_member),
+                        archive,
+                        Ptr::new(class_out_member),
+                    )
                 );
                 i += 1;
             }
@@ -772,19 +776,23 @@ fn save_extras_member(
                     0x00d4_70d0,
                     crate::havok::fields::hk_class_get_object_size(e, Ptr::new(class_out_member))
                 ) as u32;
-                save_extras(
-                    e,
-                    this,
-                    Ptr::new(size_in.wrapping_mul(i as u32).wrapping_add(in_data)),
-                    Ptr::new(class_in_member),
-                    archive,
-                    Ptr::new(class_out_member),
-                    size_out
-                        .wrapping_mul(i as u32)
-                        .wrapping_add(member_offset)
-                        .wrapping_add(base),
-                    reloc,
-                    depth,
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00e0_3ea0,
+                    save_extras(
+                        e,
+                        this,
+                        Ptr::new(size_in.wrapping_mul(i as u32).wrapping_add(in_data)),
+                        Ptr::new(class_in_member),
+                        archive,
+                        Ptr::new(class_out_member),
+                        size_out
+                            .wrapping_mul(i as u32)
+                            .wrapping_add(member_offset)
+                            .wrapping_add(base),
+                        reloc,
+                        depth,
+                    )
                 );
                 i += 1;
             }
@@ -847,16 +855,20 @@ fn save_extras_member(
                     0x00d4_70d0,
                     crate::havok::fields::hk_class_get_object_size(e, Ptr::new(class))
                 ) as u32;
-                save_extras(
-                    e,
-                    this,
-                    Ptr::new(size_again.wrapping_mul(i as u32).wrapping_add(elements)),
-                    Ptr::new(class),
-                    archive,
-                    Ptr::new(class),
-                    size.wrapping_mul(i as u32).wrapping_add(position),
-                    reloc,
-                    depth,
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00e0_3ea0,
+                    save_extras(
+                        e,
+                        this,
+                        Ptr::new(size_again.wrapping_mul(i as u32).wrapping_add(elements)),
+                        Ptr::new(class),
+                        archive,
+                        Ptr::new(class),
+                        size.wrapping_mul(i as u32).wrapping_add(position),
+                        reloc,
+                        depth,
+                    )
                 );
                 i += 1;
             }
@@ -1140,16 +1152,20 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
                     0x00d4_70d0,
                     crate::havok::fields::hk_class_get_object_size(e, Ptr::new(class_in_member))
                 ) as u32;
-                save_extras(
-                    e,
-                    this,
-                    Ptr::new(size_in.wrapping_mul(i as u32).wrapping_add(array_data)),
-                    Ptr::new(class_in_member),
-                    archive,
-                    Ptr::new(class_out_member),
-                    size_out.wrapping_mul(i as u32).wrapping_add(position),
-                    reloc,
-                    depth,
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00e0_3ea0,
+                    save_extras(
+                        e,
+                        this,
+                        Ptr::new(size_in.wrapping_mul(i as u32).wrapping_add(array_data)),
+                        Ptr::new(class_in_member),
+                        archive,
+                        Ptr::new(class_out_member),
+                        size_out.wrapping_mul(i as u32).wrapping_add(position),
+                        reloc,
+                        depth,
+                    )
                 );
                 i += 1;
             }
