@@ -454,13 +454,17 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
                 0x006a_1440,
                 super::navmesh::entry_12(e, Ptr::<SimpleArray>::new(path), index + 1)
             );
-            if !build_nav_mesh_info_path_in_space(
-                e,
-                this,
-                f.at(-0x213c),
-                f.at(-0x2130),
-                space,
-                next_door,
+            if !typed_call!(
+                FAMILY,
+                0x006c_e8b0,
+                build_nav_mesh_info_path_in_space(
+                    e,
+                    this,
+                    f.at(-0x213c),
+                    f.at(-0x2130),
+                    space,
+                    next_door
+                )
             ) {
                 typed_call!(
                     FAMILY,

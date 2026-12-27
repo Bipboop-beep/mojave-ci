@@ -21,6 +21,10 @@ mod location_tests;
 mod obstacle_tests;
 #[path = "typed_pathing/path_steps.rs"]
 mod path_steps;
+#[path = "support/stand_ins.rs"]
+mod reached;
+#[path = "typed_pathing/replaced_callees.rs"]
+mod replaced_callees;
 #[path = "typed_pathing/searches_and_grid.rs"]
 mod searches_and_grid;
 #[path = "typed_pathing/tasks_infos_and_debug.rs"]
