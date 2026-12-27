@@ -226,7 +226,7 @@ pub fn set_target(e: &mut Engine, this: Ptr, target: Ptr) {
     }
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d450, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
     if e.mem.u32(at.wrapping_add(TARGET)) != 0 {
-        fn_00a57240(e, this);
+        engine_core::typed_call!(super::FAMILY, 0x00a5_7240, fn_00a57240(e, this));
     }
 }
 
@@ -283,7 +283,7 @@ pub fn interp_target_is_correct_type(e: &mut Engine, this: Ptr, target: Ptr) -> 
 pub fn post_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(BASE_POST_LINK_OBJECT, &args![this, stream]);
     if e.mem.u32(this.addr().wrapping_add(TARGET)) != 0 {
-        fn_00a57240(e, this);
+        engine_core::typed_call!(super::FAMILY, 0x00a5_7240, fn_00a57240(e, this));
     }
 }
 

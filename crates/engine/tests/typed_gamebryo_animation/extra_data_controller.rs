@@ -8,6 +8,7 @@
 //! assignment, the extra data's name getter and the class's virtual slots. Everything else runs
 //! translated on one side and typed on the other.
 
+use super::reached::Reached;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -263,7 +264,6 @@ fn set_target_drops_the_extra_data_and_looks_it_up_again() {
         extra_data_controller::set_target(Ptr, Ptr)
     ))
     .inputs(&[Input::Flag])
-    .translation_calls_plainly(&[0x00a5_7240])
     .setup(|e, case| {
         common(e);
         e.register(BASE_SET_TARGET, |e, a| {
@@ -289,7 +289,6 @@ fn post_link_object_looks_up_only_with_a_target() {
         extra_data_controller::post_link_object(Ptr, Ptr)
     ))
     .inputs(&[Input::Flag])
-    .translation_calls_plainly(&[0x00a5_7240])
     .setup(|e, case| {
         common(e);
         e.register(BASE_POST_LINK_OBJECT, |_, _| Ret::default());
@@ -377,4 +376,75 @@ fn get_viewer_strings_adds_the_name_and_the_extra_data_name() {
     })
     .run()
     .assert_same();
+}
+
+const LOOK_UP: u32 = 0x00a5_7240;
+
+/// The lookup depends on the target the base setter leaves, not on the one given.
+#[test]
+fn set_target_reaches_the_replaced_lookup() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a5_7330,
+        extra_data_controller::set_target(Ptr, Ptr)
+    ))
+    .family_with_doubles(&engine_typed::animation::ANIMATION)
+    // The target given; the target the base setter leaves.
+    .inputs(&[Input::Of(&[0x7000, 0]), Input::Of(&[0x7100, 0])])
+    .setup(move |e, case| {
+        common(e);
+        let left = case.word(1);
+        e.register_double(BASE_SET_TARGET, move |e, a| {
+            e.mem.set_u32(a[0] + 0x2c, left);
+            Ret::default()
+        });
+        let this = e.mem.alloc(0x40);
+        let calls = if left == 0 {
+            vec![]
+        } else {
+            vec![(LOOK_UP, vec![this])]
+        };
+        seen.expect(e, calls);
+        seen.stand_in(e, LOOK_UP, |_, _| word(0));
+        vec![this, case.word(0)]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The base may set or clear the target before it is looked at.
+#[test]
+fn post_link_object_reaches_the_replaced_lookup() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a5_7400,
+        extra_data_controller::post_link_object(Ptr, Ptr)
+    ))
+    .family_with_doubles(&engine_typed::animation::ANIMATION)
+    // The target before the base ran; the one it leaves.
+    .inputs(&[Input::Of(&[0x7000, 0]), Input::Of(&[0x7100, 0])])
+    .setup(move |e, case| {
+        common(e);
+        let left = case.word(1);
+        e.register_double(BASE_POST_LINK_OBJECT, move |e, a| {
+            e.mem.set_u32(a[0] + 0x2c, left);
+            Ret::default()
+        });
+        let this = e.mem.alloc(0x40);
+        e.mem.set_u32(this + 0x2c, case.word(0));
+        let calls = if left == 0 {
+            vec![]
+        } else {
+            vec![(LOOK_UP, vec![this])]
+        };
+        seen.expect(e, calls);
+        seen.stand_in(e, LOOK_UP, |_, _| word(0));
+        vec![this, 0x5000]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
 }

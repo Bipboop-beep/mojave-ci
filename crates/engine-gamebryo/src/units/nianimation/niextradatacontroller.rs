@@ -111,7 +111,7 @@ pub fn ni_extra_data_controller_post_link_object(
 ) {
     e.call(BASE_POST_LINK_OBJECT, &args![this, stream]);
     if e.get(this, NiExtraDataController::m_pkTarget) != 0 {
-        fn_00a57240(e, this);
+        e.call(0x00a5_7240, &args![this]);
     }
 }
 
@@ -286,7 +286,7 @@ pub fn ni_extra_data_controller_set_target(
     }
     e.call(BASE_SET_TARGET, &args![this, target]);
     if e.get(this, NiExtraDataController::m_pkTarget) != 0 {
-        fn_00a57240(e, this);
+        e.call(0x00a5_7240, &args![this]);
     }
 }
 
