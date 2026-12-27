@@ -712,6 +712,7 @@ fn typed_passes(e: &Engine) -> bool {
         && e.typed_direct(culling::FAMILY, 0x00a7_f3f0)
         && e.typed_direct(collision::FAMILY, BLEND_UPDATE)
         && e.typed_direct(collision::FAMILY, BLEND_HK_TO_NI)
+        && e.typed_direct(collision::FAMILY, NI_TO_HK)
 }
 
 /// How a blend collision object's update would go now (the branches of
@@ -1528,11 +1529,11 @@ fn replay(e: &mut Engine, item: &Item, data: u32, log: &[Entry]) {
             }
             Entry::NiToHk { object, .. } => {
                 HAVOK.fetch_add(1, Relaxed);
-                collision::blend::ni_to_hk_and_clear(e, object);
+                collision::blend::finish_move(e, object);
             }
             Entry::HkToNi { object, .. } => {
                 HAVOK.fetch_add(1, Relaxed);
-                collision::blend::keyframed_hk_to_ni(e, object);
+                collision::blend::finish_keyframe(e, object);
             }
             Entry::Mismatch { object } => {
                 MISMATCHES.fetch_add(1, Relaxed);

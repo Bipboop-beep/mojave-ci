@@ -99,6 +99,11 @@ pub fn ni_to_hk(e: &mut Engine, this: Ptr) {
         0x00a6_8bf0,
         culling::update::update_world_transform(e, Ptr::new(node))
     );
+    after_refresh(e, this, node, body);
+}
+
+/// The body part of `NitohkTransform` after the node's world data has been refreshed.
+pub(super) fn after_refresh(e: &mut Engine, this: Ptr, node: u32, body: u32) {
     if body == 0 {
         return;
     }

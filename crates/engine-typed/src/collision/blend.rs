@@ -85,8 +85,11 @@ pub fn update_world_data(e: &mut Engine, this: Ptr, _unused: u32) {
                         return;
                     }
                     bones::record_havok(e, me, false);
+                    finish_move(e, me);
+                } else {
+                    typed_call!(FAMILY, 0x00c6_5b00, body::ni_to_hk(e, Ptr::new(me)));
+                    clear_moved(e, me);
                 }
-                ni_to_hk_and_clear(e, me);
                 return;
             }
         } else if flags & 1 != 0 {
@@ -106,6 +109,8 @@ pub fn update_world_data(e: &mut Engine, this: Ptr, _unused: u32) {
                         return;
                     }
                     bones::record_havok(e, me, true);
+                    finish_keyframe(e, me);
+                    return;
                 }
                 keyframed_hk_to_ni(e, me);
             }
@@ -118,17 +123,27 @@ pub fn update_world_data(e: &mut Engine, this: Ptr, _unused: u32) {
     }
 }
 
-/// The node-moved branch of [`update_world_data`]: `NitohkTransform`, then the bit cleared (also the
-/// parallel bone pass's replay of what a helper logged).
-pub(crate) fn ni_to_hk_and_clear(e: &mut Engine, me: u32) {
-    typed_call!(FAMILY, 0x00c6_5b00, body::ni_to_hk(e, Ptr::new(me)));
+pub(crate) fn finish_move(e: &mut Engine, me: u32) {
+    finish_keyframe(e, me);
+    clear_moved(e, me);
+}
+
+/// The walk refreshed the node. The parallel pass only admits keyframes with motion
+/// type 4 already set and the motion slot pointing to NitohkTransform.
+pub(crate) fn finish_keyframe(e: &mut Engine, me: u32) {
+    let node = e.mem.u32(me + 8);
+    if node != 0 {
+        body::after_refresh(e, Ptr::new(me), node, e.mem.u32(me + 0x10));
+    }
+}
+
+fn clear_moved(e: &mut Engine, me: u32) {
     let word = e.mem.u16(me + 0xc);
     e.mem.set_u16(me + 0xc, word & 0xffbf);
 }
 
-/// The keyframed branch's `hktoNiTransform` (slot +0xa4, directly when it is this class's; also the
-/// parallel bone pass's replay).
-pub(crate) fn keyframed_hk_to_ni(e: &mut Engine, me: u32) {
+/// The keyframed branch's `hktoNiTransform` (slot +0xa4, directly when it is this class's).
+fn keyframed_hk_to_ni(e: &mut Engine, me: u32) {
     if slot_target(e, me, SLOT_HK_TO_NI) == 0x00c8_1e30 {
         typed_call!(FAMILY, 0x00c8_1e30, hk_to_ni(e, Ptr::new(me)));
     } else {

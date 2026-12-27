@@ -25,7 +25,7 @@
 //! translation), the controller's update and the lighting queue. Compared after each pass: the
 //! records, and every object's bytes the pass may write.
 //!
-//! One test: the helper pool is one per process, made from the first engine that forks.
+//! Both tests use the same run because the helper pool belongs to the first engine that forks.
 
 use engine as _;
 use engine_core::prelude::*;
@@ -141,6 +141,8 @@ struct World {
     animation: Option<(u32, u32)>,
     /// The ragdolled actor's ragdoll bone.
     ragdoll: u32,
+    moved: u32,
+    keyframed: u32,
 }
 
 impl World {
@@ -545,6 +547,10 @@ fn actor(w: &mut World, e: &mut Engine, k: &Kinds, x: f32, extra: Extra, lightin
         _ => blend(w, e, k, bones[3], true, 1.0),
     }
     blend(w, e, k, bones[4], false, 1.0);
+    if w.moved == 0 {
+        w.moved = bones[4];
+        w.keyframed = bones[3];
+    }
     // The head under the last bone, with a geometry under it.
     let head = node(w, e, k.head, bones[4], [0.0, 0.0, 0.1], 2);
     geometry(w, e, k, head, 0.2, true);
@@ -910,6 +916,8 @@ fn world(e: &mut Engine) -> World {
         objects: Vec::new(),
         animation: None,
         ragdoll: 0,
+        moved: 0,
+        keyframed: 0,
     };
     let node_vt = w.vtable(e, &[(0xa4, NODE_DOWNWARD), (0xb8, WORLD_DATA)]);
     let geometry_vt = w.vtable(
@@ -1074,6 +1082,29 @@ fn pass(e: &mut Engine, w: &World, mode: &str, helpers: usize) -> (Vec<Rec>, Vec
 
 #[test]
 fn parallel_bones_end_in_the_serial_state() {
+    checked_pass();
+}
+
+#[test]
+fn update_world_data_moved_bone_refreshes() {
+    let (translated, recorded) = checked_pass()[0];
+    assert_eq!(translated, 1);
+    assert_eq!(translated, recorded);
+}
+
+#[test]
+fn update_world_data_keyframed_bone_refreshes() {
+    let (translated, recorded) = checked_pass()[1];
+    assert_eq!(translated, 1);
+    assert_eq!(translated, recorded);
+}
+
+fn checked_pass() -> [(usize, usize); 2] {
+    static RESULTS: std::sync::OnceLock<[(usize, usize); 2]> = std::sync::OnceLock::new();
+    *RESULTS.get_or_init(run_checks)
+}
+
+fn run_checks() -> [(usize, usize); 2] {
     let mut e = Engine::new();
     *MAIN.lock().unwrap() = Some(std::thread::current().id());
     stand_ins(&mut e);
@@ -1177,4 +1208,54 @@ fn parallel_bones_end_in_the_serial_state() {
         "check: the outside calls are the serial pass's"
     );
     assert_eq!(state, serial_state, "check: the serial pass's end state");
+    let mut translated = Engine::new_untyped_for_test();
+    stand_ins(&mut translated);
+    let reference = world(&mut translated);
+    [
+        (reference.moved, w.moved),
+        (reference.keyframed, w.keyframed),
+    ]
+    .map(|(original, bone)| {
+        let expected = refreshes(&mut translated, &reference, original, false);
+        (expected, refreshes(&mut e, &w, bone, true))
+    })
+}
+
+fn refreshes(e: &mut Engine, w: &World, bone: u32, check: bool) -> usize {
+    let collision = e.mem.u32(bone + 0x1c);
+    // Start after the preceding keyframed bone. At the move callback count
+    // compositions written to this bone's world matrix on the recording thread.
+    thread_local! {
+        static TARGET: std::cell::Cell<(u32,u32)> = const { std::cell::Cell::new((0,0)) };
+        static COUNT: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+    }
+    TARGET.set((e.mem.u32(collision + 0x10), bone + 0x68));
+    COUNT.set(None);
+    let observe = |e: &mut Engine, a: &[u32]| {
+        let (body, world) = TARGET.get();
+        if a[0] == body {
+            let stores = e.mem.store_log_end();
+            COUNT.set(Some(
+                stores
+                    .iter()
+                    .filter(|(at, bytes)| (world.wrapping_sub(*at) as usize) < bytes.len())
+                    .count(),
+            ));
+        }
+        if bones::recording() {
+            e.mem.store_log_begin(0, 0);
+        }
+        ret(0)
+    };
+    e.register(APPLY_HARD_KEYFRAME, observe);
+    e.register(MOVE_BODY_FN, observe);
+    if check {
+        let _ = pass(e, w, "check", 3);
+        assert!(bones::take_counts().0.walked > 0);
+    } else {
+        e.mem.store_log_begin(0, 0);
+        e.call(BLEND_UPDATE, &[collision, 0]);
+    }
+    assert_eq!(e.mem.u16(collision + 0xc) & 0x40, 0);
+    COUNT.get().expect("body callback")
 }
