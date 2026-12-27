@@ -2872,33 +2872,52 @@ pub fn interface_show_subtitle(
     word: u32,
     flag: u8,
 ) -> u8 {
-    e.with_stack(4, |e, guard| {
-        e.call(
-            SCOPE_GUARD_CTOR,
-            &args![guard, 0xdu32, 1u32, INTERFACE_SOURCE_NAME, 0x8ecu32],
-        );
-        let hud = e.global::<u32>(in_place::HUD_MAIN_MENU);
-        if ready_manager(e).is_some() && hud != 0 {
-            let copy_b = u32::from(text_b.to_le_bytes()[0]);
-            engine_core::typed_call!(
-                crate::interface::FAMILY,
-                0x0077_4fd0,
-                crate::interface::hud_main_menu::hud_main_menu_show_subtitle(
-                    e,
-                    crate::word_as(hud),
-                    crate::word_as(speaker),
-                    crate::word_as(text_a),
-                    crate::word_as(copy_b),
-                    crate::word_as(text_c),
-                    crate::word_as(position_a),
-                    crate::word_as(position_b),
-                    crate::word_as(position_c),
-                    crate::word_as(word),
-                    crate::word_as(flag)
-                )
+    e.with_stack(12, |e, text| {
+        e.mem.set_u32(text.addr(), text_a);
+        e.mem.set_u32(text.addr() + 4, text_b);
+        e.mem.set_u32(text.addr() + 8, text_c);
+        e.with_stack(4, |e, guard| {
+            e.call(
+                SCOPE_GUARD_CTOR,
+                &args![guard, 0xdu32, 1u32, INTERFACE_SOURCE_NAME, 0x8ecu32],
             );
-        }
-        e.call(SCOPE_GUARD_DTOR, &args![guard]);
+            let hud = e.global::<u32>(in_place::HUD_MAIN_MENU);
+            if ready_manager(e).is_some() && hud != 0 {
+                e.with_stack(12, |e, copy| {
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0041_8900,
+                        crate::extra_data::access::sound_handle_copy(e, copy.addr(), text.addr())
+                    );
+                    let copy_a = e.mem.u32(copy.addr());
+                    let copy_b = e.mem.u32(copy.addr() + 4);
+                    let copy_c = e.mem.u32(copy.addr() + 8);
+                    engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x0077_4fd0,
+                        crate::interface::hud_main_menu::hud_main_menu_show_subtitle(
+                            e,
+                            crate::word_as(hud),
+                            crate::word_as(speaker),
+                            crate::word_as(copy_a),
+                            crate::word_as(copy_b),
+                            crate::word_as(copy_c),
+                            crate::word_as(position_a),
+                            crate::word_as(position_b),
+                            crate::word_as(position_c),
+                            crate::word_as(word),
+                            crate::word_as(flag)
+                        )
+                    );
+                });
+            }
+            e.call(SCOPE_GUARD_DTOR, &args![guard]);
+        });
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, text.addr())
+        );
     });
     0
 }

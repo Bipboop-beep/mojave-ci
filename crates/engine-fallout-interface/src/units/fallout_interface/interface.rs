@@ -2226,15 +2226,15 @@ pub fn interface_show_subtitle(
     word: u32,
     flag: u8,
 ) -> u8 {
-    e.with_stack(4, |e, guard| {
-        e.call(
-            SCOPE_GUARD_CTOR,
-            &args![guard, 0xdu32, 1u32, INTERFACE_CPP_PATH, 0x8ecu32],
-        );
-        e.with_stack(12, |e, text| {
-            e.mem.set_u32(text.addr(), text_a);
-            e.mem.set_u32(text.addr() + 4, text_b);
-            e.mem.set_u32(text.addr() + 8, text_c);
+    e.with_stack(12, |e, text| {
+        e.mem.set_u32(text.addr(), text_a);
+        e.mem.set_u32(text.addr() + 4, text_b);
+        e.mem.set_u32(text.addr() + 8, text_c);
+        e.with_stack(4, |e, guard| {
+            e.call(
+                SCOPE_GUARD_CTOR,
+                &args![guard, 0xdu32, 1u32, INTERFACE_CPP_PATH, 0x8ecu32],
+            );
             let hud = e.global::<u32>(HUD_MAIN_MENU);
             if ready_manager(e).is_some() && hud != 0 {
                 e.with_stack(12, |e, copy| {
@@ -2252,8 +2252,8 @@ pub fn interface_show_subtitle(
                 });
             }
             e.call(SCOPE_GUARD_DTOR, &args![guard]);
-            e.call(SUBTITLE_VALUE_DTOR, &args![text]);
         });
+        e.call(SUBTITLE_VALUE_DTOR, &args![text]);
     });
     0
 }

@@ -1,4 +1,5 @@
 use super::guest_writes::{answer, compare};
+use engine_core::Engine;
 use engine_typed::interface::INTERFACE;
 
 fn fade(e: &mut engine_core::Engine, increasing: bool) -> (Vec<u32>, u32, u32) {
@@ -38,4 +39,35 @@ fn update_stores_opacity_before_clamping() {
         );
         compare(&INTERFACE, 0x0070_11d0, |e| fade(e, increasing));
     }
+}
+
+fn manager(e: &mut Engine) -> u32 {
+    e.map(0x011d_8000, 0x2000);
+    let manager = e.mem.alloc(0x500);
+    let root = e.mem.alloc(0x40);
+    e.mem.set_u32(0x011d_8a80, manager);
+    e.mem.set_u8(manager, 1);
+    e.mem.set_u32(manager + 0x9c, root);
+    root
+}
+
+#[test]
+fn interface_show_subtitle_copies_sound_handle() {
+    compare(&INTERFACE, 0x0070_5210, |e| {
+        manager(e);
+        e.mem.set_u32(0x011d_96c0, 0x1234);
+        let handle = e.next_stack_local(12);
+        e.register_double(0x0040_4eb0, move |e, _| {
+            assert_eq!(e.mem.u32(handle + 4), 0x1234_5601);
+            engine_core::Ret::default()
+        });
+        for at in [0x0040_4ee0, 0x0077_4fd0] {
+            answer(e, at, 0);
+        }
+        (
+            vec![0, 1, 0x1234_5601, 2, 0, 0, 0, 0, 0],
+            e.next_stack_local(4) - 240,
+            256,
+        )
+    });
 }

@@ -1855,6 +1855,7 @@ fn interface_show_subtitle_diff() {
     Diff::new(engine_core::entry!(0x0070_5210, interface::interface_cpp::interface_show_subtitle(u32, u32, u32, u32, u32, u32, u32, u32, u8) -> u8))
         .in_arena(&[Arg::Word, Arg::Word, Arg::Word, Arg::Word, Arg::Word, Arg::Word, Arg::Word, Arg::Word, Arg::Byte], CALLEES, &[])
         .standing_in_for(&[0x0077_4fd0])
+    .compare_calls(&[0x0041_8900, 0x0048_3710])
     .run()
         .assert_same();
 }

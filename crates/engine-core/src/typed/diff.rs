@@ -556,6 +556,19 @@ impl Diff {
         self
     }
 
+    /// Compare calls a shared fixture excludes via [`Diff::ignore_calls`] when this particular
+    /// caller invokes those helpers instead of doing their work in place.
+    pub fn compare_calls(mut self, addrs: &[u32]) -> Diff {
+        for addr in addrs {
+            assert!(
+                self.ignored_calls.contains(addr),
+                "call {addr:08x} was not ignored"
+            );
+        }
+        self.ignored_calls.retain(|a| !addrs.contains(a));
+        self
+    }
+
     /// Callees the translation reaches with a plain Rust call, which isn't logged, and the typed
     /// version with `e.call` or `typed_call!`, which is: left out of the typed version's calls, at
     /// every depth. Their own outgoing calls and what they do to memory still compare, but the words
