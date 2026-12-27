@@ -2342,6 +2342,18 @@ fn direct_calls(
                 continue;
             }
         }
+        // A callback parameter shadows the file's function (frondengine's construct).
+        // A closure binding can do the same. Neither is the registered function.
+        if called.bare {
+            if let Some((_, scope)) = before.rsplit_once("fn ") {
+                let header = scope.split_once('{').map_or(scope, |(h, _)| h);
+                if header.contains(&format!("{}: impl Fn", called.name))
+                    || scope.contains(&format!("let {} = |", called.name))
+                {
+                    continue;
+                }
+            }
+        }
         out.push(DirectCall { line, called });
     }
     out
@@ -2849,11 +2861,9 @@ fn typed_cross_file_findings(
                 {
                     continue;
                 }
-                // The exception docs/ENGINE_CRATE.md ("Calls") names: a bare call of a function
-                // defined in this same file and registered elsewhere (its family's list) is a call
-                // inside one unit, which the translation makes plainly too (the shadow light shader's
-                // set-ups calling their constant and stage set-ups, the packed draw its skinned test).
-                // Doubles, fixes at that address, the profiler and nv-trace don't see it.
+                // This older check includes unmarked translations too. The separate
+                // mod_support test resolves marked definitions regardless of table location,
+                // imports, local aliases and other registrations with the same spelling.
                 let registered_here = by_name[&call.called.name].iter().any(|r| r.rel == *rel);
                 if call.called.bare && !registered_here && defines_locally(code, &call.called.name)
                 {

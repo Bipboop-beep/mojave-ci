@@ -179,12 +179,15 @@ front before each key.
 Record the port from the repository root, with the program from
 [Build MCI](../../CONTRIBUTING.md#build-mci) and the same keys. The two
 `NV_TRACE_` variables turn the recording on. Make the folder `$T/rec` first.
+Set `NV_TYPED=all` for both recordings to keep the families enabled in normal
+play. Without an explicit switch, tracing turns them off. For a family still
+off by default, add its name to the switch and report that choice.
 We checked this command against the code but haven't run it in this form.
 Without `NV_D3D9` the game draws nothing.
 
 ```sh
 NV_MOVE_KEYS='1500:d0:1,1504:d0:1,1510:1c:1,1700:1c:1,2000:12:1,2300:12:1,2600:12:1,3000:12:1,3600:12:1' \
-NV_TRACE_LIST="$T/lists/speech.txt" NV_TRACE_OUT="$T/rec/port-speech.nvtrace" \
+NV_TYPED=all NV_TRACE_LIST="$T/lists/speech.txt" NV_TRACE_OUT="$T/rec/port-speech.nvtrace" \
   target/play/nv-viewer "/path/to/Fallout New Vegas"
 ```
 
@@ -349,7 +352,7 @@ Record the device calls on both sides and compare the state of each draw.
   of the window; draws in frames 60..64 after it) and `lists/d3d-docroom.txt` (the same from the
   world start, frames 30..34). State set before the recording starts and never again shows as
   unknown on both sides.
-- Port run: `NV_TRACE_OUT=FILE NV_TRACE_LIST=lists/d3d-racemenu.txt NV_TRACE_FLUSH=buffered`
+- Port run: `NV_TYPED=all NV_TRACE_OUT=FILE NV_TRACE_LIST=lists/d3d-racemenu.txt NV_TRACE_FLUSH=buffered`
   with the engine-core trace that reads these tokens.
 - Tested without the game: `NV_FIXTURE_D3D=1 nv-trace-launch --exe nv-trace-fixture.exe ...`
   makes the fixture find `Direct3DCreate9` as the game does (`LoadLibraryA`, `GetProcAddress`),

@@ -111,6 +111,12 @@ miss something you did, here, in nv-rs or on Discord? Tell us in an issue or on
 Discord, and we'll add it. Tell us too if you don't want to be on the page.
 [How the page gets its data](docs/site-data.md) says what we keep.
 
+## Keep game functions reachable by mods
+
+Before moving or rewriting a game function, read [How mods reach the
+engine](docs/mod-support.md). It explains the address markers, how to call
+a function a mod can replace, and how to check a move against its plan.
+
 ## Changes to the game's behavior
 
 The original game is the reference. A change to game code has to show
@@ -217,7 +223,9 @@ comparisons before merging a pull request from outside.
   state, and nothing checks it automatically yet. Record the same route
   before and after your change with
   [`nv-trace`](research/nv-trace/README.md) and compare the two call for
-  call, or compare with a recording of the original. Say in the pull
+  call, or compare with a recording of the original. Set `NV_TYPED=all`
+  for both MCI recordings. Otherwise tracing turns off the hand-written
+  families. Check that the route reaches your function. Say in the pull
   request what you ran and what it showed.
 - **Nothing reaches your change? Add that first.** Put the function on
   nv-pure's list, which `run.py --accept` then takes into its lists, or

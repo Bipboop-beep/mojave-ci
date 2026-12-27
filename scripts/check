@@ -699,6 +699,66 @@ def game_code_errors(base):
         )
 
 
+def marker_changes(diff):
+    """Count renamed files and moves across files together, but keep the marker kinds apart."""
+    from collections import Counter
+    changes = Counter()
+    for sign, kind, address in re.findall(
+        r"^([-+])\s*// (Typed from|Platform: replaces) ([0-9a-fA-F]{8})\b", diff, re.M
+    ):
+        changes[kind, address.lower()] += 1 if sign == "-" else -1
+    return changes
+
+
+def mod_errors(base):
+    from collections import Counter
+    if git("rev-parse", "--verify", f"{base}^{{commit}}").returncode:
+        return  # A source archive or first commit has no comparison tree.
+    diff = git("diff", "--no-renames", "--no-textconv", "-U0", base, "HEAD", "--",
+               "crates/engine*/src/*.rs")
+    if diff.returncode:
+        yield f"Could not compare game markers with {base}: {diff.stderr}"
+        return
+    folder = "research/mod-support"
+
+    def rows(commit, file):
+        return Counter(git("show", f"{commit}:{folder}/{file}.tsv").stdout.splitlines()[1:])
+
+    allowed = rows("HEAD", "removals") - rows(base, "removals")
+    lost = marker_changes(diff.stdout)
+    for row in allowed.elements():
+        fields = row.split("\t")
+        if len(fields) != 3 or not fields[2].strip() or lost[tuple(fields[:2])] != 1:
+            yield f"{folder}/removals.tsv: name one lost marker and the reason for removing it: {row}"
+        else:
+            del lost[tuple(fields[:2])]
+    for (kind, address), count in lost.items():
+        if count > 0:
+            yield (f"Restore // {kind} {address} and its registration. Only the project lead "
+                   f"may record a removal in {folder}/removals.tsv (docs/mod-support.md).")
+    permissions = f"{folder}/in-place.tsv"
+    if (not git("cat-file", "-e", f"{base}:{permissions}").returncode
+            and git("diff", "--quiet", base, "HEAD", "--", permissions).returncode):
+        previous = {}
+        for commit in (base, "HEAD"):
+            for line in git("show", f"{commit}:{permissions}").stdout.splitlines()[1:]:
+                fields = line.split("\t")
+                if len(fields) != 4 or not fields[2].isdecimal():
+                    yield f"{permissions}: expected caller, callee, count and reason: {line}"
+                    continue
+                a, b, count, reason = fields
+                if commit == base:
+                    previous[a, b] = int(count), reason
+                else:
+                    n, why = previous.get((a, b), (0, ""))
+                    if int(count) > n and reason.strip() in ("", "baseline", why.strip()):
+                        yield f"{permissions}: give a new reason for increasing {a} -> {b} from {n} to {count}"
+    old = rows(base, "debts")
+    if not git("cat-file", "-e", f"{base}:{folder}/debts.tsv").returncode:
+        for row in (rows("HEAD", "debts") - old).elements():
+            yield f"{folder}/debts.tsv can only shrink. Call by address instead: {row}"
+
+
 def write_code_texts():
     for path in sys.stdin.buffer.read().split(b"\0")[:-1]:
         with open(path, "rb") as file:
@@ -731,9 +791,10 @@ def main():
         print("\n".join(f"{scope} {name}" for scope, name in names().items()))
         return
     base = sys.argv[1] if len(sys.argv) == 2 else "origin/main"
-    errors = [*whitespace_errors(base), *link_errors(), *lock_errors(), *game_code_errors(base)]
+    errors = [*whitespace_errors(base), *link_errors(), *lock_errors(), *game_code_errors(base), *mod_errors(base)]
     print("\n".join(errors) if errors else "ok")
     sys.exit(bool(errors))
 
 
-main()
+if __name__ == "__main__":
+    main()

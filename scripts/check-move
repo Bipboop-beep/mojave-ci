@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Check one planned split. See docs/mod-support.md for the plan format."""
+import argparse
+from collections import Counter
+import hashlib
+import io
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates/nvinspect/tests/mod_support"))
+from registration import TYPED, collect
+from rust import clean, parse
+
+
+def git(*args):
+    return subprocess.check_output(["git", *map(str, args)])
+
+
+def inventory(raw):
+    return [tuple(map(str, row)) for row in parse(raw.decode())]
+
+
+def header(path, raw):
+    return f"# {hashlib.sha256(raw).hexdigest()} {path}"
+
+
+def validate(path, raw, plan, markdown):
+    first, *lines = plan.splitlines()
+    if first != header(path, raw):
+        raise ValueError(f"{path}: stale inventory. Regenerate it and review the plan again.")
+    expected = inventory(raw)
+    rows = [tuple(line.split("\t")) for line in lines]
+    if [r[:-1] for r in rows] != expected:
+        raise ValueError("Restore the five generated columns and their order")
+    destinations = {}
+    section = None
+    for line in markdown.splitlines():
+        if line.startswith("## 2."):
+            break
+        if heading := re.match(r"### `?(\w+)", line):
+            section = heading[1]
+        if item := re.match(r"- `?([\da-fA-F]{8})`?\s+`?(\w+)", line):
+            key = item[1].lower(), item[2]
+            if key in destinations or not section:
+                raise ValueError(f"{key}: list each address once under its module")
+            destinations[key] = "stays" if section == path.stem else section
+    errors = []
+    for kind, name, _, _, addresses, dest in rows:
+        if not re.fullmatch(r"\w+(?:::\w+)*", dest):
+            raise ValueError(f"{name}: give a module path or stays")
+        if kind == "typed":
+            for addr in addresses.split(","):
+                wanted = destinations.pop((addr, name), None)
+                if wanted != dest.split("::")[-1]:
+                    errors.append(f"{addr} {name}: expected {wanted}, found {dest}")
+    if errors or destinations:
+        raise ValueError(f"{len(errors)} destination mismatches, extra rows {list(destinations)}\n"
+                         + "\n".join(errors))
+    return rows
+
+
+def tokens(text, moved):
+    literals = []
+    code = clean(text, literals)
+    code = re.sub(r"\bpub(?:\s*\([^)]*\))?\s+", "", code)
+    # Only the module qualifier of an item in this plan may follow the move.
+    def retarget(match):
+        name = match[2]
+        if match[1] in moved.get(name, set()):
+            return name
+        return match[0]
+    code = re.sub(r"\b(\w+)::(\w+)\b(?!::)", retarget, code)
+    return tuple(re.findall(r"\w+|::|->|=>|\.\.=|\.\.|&&|\|\||[=!<>+*/&|%-]=|<<|>>|\S", code)), tuple(literals)
+
+
+def items(path, text, moved, targets=None):
+    lines = text.splitlines(keepends=True)
+    for row in inventory(text.encode()):
+        kind, name, first, last, marks = row
+        chunk = "".join(lines[int(first)-1:int(last)])
+        if kind == "table" and TYPED in path.parents:
+            # Only table construction may change. Reject other statements in a collector.
+            code = clean(chunk)
+            if re.search(r"\b(?:if|for|while|match|return|unsafe|loop)\b|\.\s*(?:clear|pop|remove|retain|reverse|sort|truncate)\b", code):
+                raise ValueError(f"{path}: keep {name} a straight-line registration table")
+            continue
+        if kind == "use" or (kind == "other" and re.search(r"\bmod \w+;", clean(chunk))):
+            continue
+        target = targets.get(row, path) if targets else path
+        yield (target, kind, name, marks, tokens(chunk, moved))
+
+
+def family_table(commit, family):
+    archive = git("archive", commit, "--", family)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        files = {Path(m.name): tar.extractfile(m).read().decode()
+                 for m in tar if m.isfile() and m.name.endswith(".rs")}
+    reached, _, errors = collect(files)
+    if errors or not reached:
+        raise ValueError(f"{commit}: check the family collectors\n" + "\n".join(errors))
+    return list(reached.items())
+
+
+def check(base, head, source, plan):
+    # This command certifies engine-typed splits only. Core, import tables, their readers,
+    # extender paths, manifests, the overridable list and family provider stay byte-identical.
+    family = TYPED / source.relative_to(TYPED).parts[0]
+    changed = {Path(p.decode()) for p in git("diff", "--no-renames", "--name-only", "-z",
+                                           base, head).split(b"\0") if p}
+    for path in changed:
+        if (path.suffix != ".rs" or path == TYPED / "lib.rs"
+                or not (TYPED in path.parents or Path("crates/engine/tests") in path.parents)):
+            raise ValueError(f"{path}: outside a typed move. Keep all lookup paths and tables intact.")
+    targets, moved = {}, {}
+    for *row, dest in plan:
+        if dest == "stays":
+            continue
+        parts = dest.split("::")
+        candidates = [p for p in changed if family in p.parents and p.stem == parts[-1]
+                      and p.with_suffix("").parts[-len(parts):] == tuple(parts)]
+        if len(candidates) != 1:
+            raise ValueError(f"{row[1]}: expected one changed module {dest}, found {candidates}")
+        targets[tuple(row)] = candidates[0]
+        moved[row[1]] = {source.stem, parts[-1]}
+    if source not in changed or not targets:
+        raise ValueError(f"{source}: no planned move in this range")
+    before, after = Counter(), Counter()
+    for commit, records in [(base, before), (head, after)]:
+        for path in sorted(changed):
+            if not git("ls-tree", commit, "--", path):
+                continue
+            text = git("show", f"{commit}:{path}").decode()
+            mapping = targets if commit == base and path == source else None
+            records.update(items(path, text, moved, mapping))
+    if before != after:
+        for label, diff in [("missing or changed", before-after), ("added or changed", after-before)]:
+            for path, kind, name, marks, _ in diff.elements():
+                print(f"{path}: {label} {kind} {name} {marks}")
+        raise ValueError("Move each item once with its marker, without changing its code or tests")
+    for folder in {TYPED / p.relative_to(TYPED).parts[0] for p in changed if TYPED in p.parents}:
+        if family_table(base, folder) != family_table(head, folder):
+            raise ValueError(f"{folder}: restore the family's ordered addresses, names and signatures")
+    print(f"Move only: {sum(before.values())} items checked")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base")
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--plan", type=Path)
+    parser.add_argument("--head")
+    args = parser.parse_args()
+    base = git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}").decode().strip()
+    raw = git("show", f"{base}:{args.source}")
+    if not args.plan:
+        if args.head:
+            parser.error("--head needs --plan")
+        rows = inventory(raw)
+        print(header(args.source, raw))
+        for row in rows:
+            print(*row, "stays", sep="\t")
+        return
+    rows = validate(args.source, raw, args.plan.read_text(), args.plan.with_suffix(".md").read_text())
+    print(f"Plan matches {args.source}, {len(rows)} rows")
+    if args.head:
+        head = git("rev-parse", "--verify", "--end-of-options", args.head + "^{commit}").decode().strip()
+        check(base, head, args.source, rows)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))
