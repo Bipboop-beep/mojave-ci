@@ -1728,3 +1728,76 @@ fn process_update_barks() {
 mod guest_writes;
 #[path = "typed_process/stores.rs"]
 mod stores;
+
+#[test]
+fn replaced_array_members() {
+    let mut results = Vec::new();
+    for (entry, targets) in [
+        (
+            entry!(
+                0x0096_a970,
+                array::process_array_add_actor(Ptr<_>, u32, i32)
+            ),
+            &[0x0096_ac30][..],
+        ),
+        (
+            entry!(0x0096_aaf0, array::remove_actor(Ptr<_>, u32, i32)),
+            &[0x0096_abc0, 0x0096_aa40][..],
+        ),
+        (
+            entry!(0x0096_aa40, array::remove_at(Ptr<_>, u32)),
+            &[0x0096_ab20, 0x0096_ac30][..],
+        ),
+    ] {
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = calls.clone();
+        let addr = entry.0;
+        Diff::new(entry)
+            .family_with_doubles(&process::PROCESS)
+            .setup(move |e, _| {
+                stand_ins(e);
+                let array = add_array_world(e, [&[11, 22], &[33], &[], &[]], [8; 4], 100);
+                let order = std::rc::Rc::new(std::cell::Cell::new(0));
+                for (i, &target) in targets.iter().enumerate() {
+                    let order = order.clone();
+                    let count = seen.clone();
+                    e.register_double(target, move |e, a| {
+                        assert_eq!(order.replace(i + 1), i);
+                        count.set(count.get() | (1 << i));
+                        match target {
+                            0x0096_abc0 => {
+                                assert_eq!(a, [array, 0, 1]);
+                                1u32.into_ret()
+                            }
+                            0x0096_aa40 => {
+                                assert_eq!(a, [array, 1]);
+                                e.mem.set_u32(array + 0x30, 71);
+                                Ret::default()
+                            }
+                            0x0096_ab20 => {
+                                assert_eq!(a, [array, 3]);
+                                2u32.into_ret()
+                            }
+                            _ => {
+                                assert_eq!(a, [array]);
+                                e.mem.set_u32(array + 0x30, 73);
+                                Ret::default()
+                            }
+                        }
+                    });
+                }
+                match addr {
+                    0x0096_a970 => vec![array, 44, 3],
+                    0x0096_aaf0 => vec![array, 0, 1],
+                    _ => vec![array, 3],
+                }
+            })
+            .run()
+            .assert_same();
+        results.push((addr, calls.get(), (1 << targets.len()) - 1));
+    }
+    assert!(
+        results.iter().all(|(_, seen, want)| seen == want),
+        "{results:?}"
+    );
+}
