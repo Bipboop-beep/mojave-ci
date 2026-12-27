@@ -77,7 +77,7 @@ const _: () = assert!(WORDS <= 32, "the bitmap of words must fit in a u32");
 /// Freed blocks of up to this size wait in the quick stacks: the sizes the old exact-size lists
 /// were indexed for. Through the bins alone, a free and an allocation of 264 bytes to 4 KB took
 /// 67-116% longer than with those lists, and of 8 to 256 bytes more than twice as long
-/// (`heap_speed` in `mem.rs`, the runs given at [`QUICK_BYTES`]).
+/// (`heap_speed` in `mem/blocks/tests.rs`, the runs given at [`QUICK_BYTES`]).
 pub(super) const QUICK_MAX: u32 = 4096;
 /// The most bytes the quick stacks hold. With every multiple of 8 from 264 to 4096 in use, 1 MB
 /// holds about one block of each size, so nearly every block went on and the stacks seldom
