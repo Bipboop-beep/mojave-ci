@@ -1776,7 +1776,8 @@ fn process_lists_more_branches_are_reached() {
                 continue;
             }
             e.call(0x0096_e870, &[lists, actor]);
-            if count(&e, 0x5c) == 0 {
+            // 0096e8d2 and 0096e990 prepend the actor to the temporary change list.
+            if e.mem.u32(lists + 0x78) != actor {
                 continue;
             }
             if slot_answer(&e, actor, 0x100) & 0xff == 0 {

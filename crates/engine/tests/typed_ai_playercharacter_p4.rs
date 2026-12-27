@@ -1382,6 +1382,10 @@ fn pc_p4_combat_clean_up() {
         // A newly constructed group copies the search origin.
         e.map(0x011f_4000, 0x1000);
         e.mem.set_f32(0x0108_d540, f32::MAX);
+        // Buffered package evaluation records the calendar hour minus one on the process.
+        e.map(0x0101_8000, 0x1000);
+        e.mem.set_f32(0x0101_8f7c, 12.0);
+        e.mem.set_f64(0x0101_2070, 1.0);
         // The actors whose packages are evaluated.
         let actor2 = object(e, 0x148);
         let package = e.mem.alloc(0xac);
