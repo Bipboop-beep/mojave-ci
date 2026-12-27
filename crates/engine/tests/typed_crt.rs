@@ -713,12 +713,44 @@ fn ci_sqrt_body() {
         .assert_same();
 }
 
-/// `sqrt` of a number, computed in place without the loader and body calls.
+#[test]
+fn sqrt_reaches_each_replacement_on_positive_input() {
+    let mut observed = Vec::new();
+    for addr in [0x00ed_27c5, 0x00ec_605d] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&crt::CRT, &leaf::LEAVES], "");
+        world(&mut e);
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = calls.clone();
+        e.register_double(addr, move |e, a| {
+            seen.set(seen.get() + 1);
+            if addr == 0x00ed_27c5 {
+                assert_eq!(a.len(), 2);
+                assert_eq!(a[0], 0);
+                assert_eq!(e.mem.u64(a[1]), 4.0_f64.to_bits());
+                9.0_f64.into_ret()
+            } else {
+                let [low, high] = words(4.0);
+                assert_eq!(a, [0, low, high, low, high]);
+                7.0_f64.into_ret()
+            }
+        });
+        let result = e.call(0x00ec_6054, &words(4.0)).st0;
+        observed.push((calls.get(), result));
+    }
+    assert_eq!(observed, [(1, 3.0), (1, 7.0)]);
+}
+
+#[test]
+fn sqrt_shortcut_matches_full_sequence() {
+    check_sqrt_shortcut(0x00ec_6054);
+}
+
+/// `sqrt` of a number under each saved word, including the calls visible to diagnostics.
 #[test]
 fn sqrt_root() {
     Diff::new(entry!(0x00ec_6054, math::sqrt(f64) -> f64))
         .common()
-        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .control_words(&saved_words())
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)

@@ -148,10 +148,15 @@ pub fn ci_sqrt(e: &mut Engine, st0: f64) -> f64 {
 /// `sqrt`, cdecl, the double on the stack: loaded by `__fload_withFB` (`LEA EDX, [ESP+4]`), then the
 /// shared body, which the code falls into. An argument that [`gives_a_root`] takes its root in place
 /// ([`root_in_place`]): `__fload_withFB` loads a number as it is and writes nothing but its own stack.
+/// Keep the loader and shared body visible when either is replaced or calls are recorded.
 pub fn sqrt(e: &mut Engine, value: f64) -> f64 {
     let bits = value.to_bits();
     let (low, high) = words(bits);
-    if gives_a_root(low, high) {
+    if gives_a_root(low, high)
+        && e.typed_direct(FAMILY, 0x00ed_27c5)
+        && e.typed_direct(FAMILY, 0x00ec_605d)
+        && !(cfg!(debug_assertions) && e.typed_noting_direct())
+    {
         return root_in_place(e, value, high);
     }
     let st0 = e.with_stack(8, |e, slot| {
