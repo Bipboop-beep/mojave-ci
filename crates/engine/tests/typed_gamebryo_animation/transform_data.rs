@@ -8,11 +8,14 @@
 //! interlocked operations. The file has no float arithmetic; the times are copies, so each
 //! comparison runs bit for bit under both control words.
 
+use super::reached::Reached;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::{transform_data, ANIMATION};
+use std::cell::Cell;
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 /// The exe's key tables in `.data`.
 const ROT_DELETE: u32 = 0x011f_38d0;
@@ -759,4 +762,133 @@ fn check_scale_clear_order((address, transfer): (u32, engine_core::abi::AbiFn)) 
         e.mem.take_watch_hits()
     };
     assert_eq!(run(false), run(true));
+}
+
+const COPY_SEQUENCE: u32 = 0x00a3_d630;
+/// The key replacements in the order the lists are visited: rotation, position, scale.
+const SET_KEYS: [u32; 3] = [0x00a4_e2e0, 0x00a4_e350, 0x00a4_e3b0];
+
+/// Each list with keys goes to its own replacement, in order, with the type as it stands after the
+/// sequence copy.
+#[test]
+fn get_sequence_data_reaches_the_replaced_key_setters() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_e410,
+        transform_data::get_sequence_data(Ptr<_>, f32, f32, Ptr<_>)
+    ))
+    .family_with_doubles(&ANIMATION)
+    // Whether each list has keys.
+    .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+    .setup(move |e, case| {
+        world(e);
+        stand_ins(e);
+        let copy = counted_data(e, 1);
+        e.register_double(OBJECT_CREATE_DEEP_COPY, move |e, a| {
+            e.mem.set_u32(a[1], copy);
+            Ret::default()
+        });
+        let this = data(e);
+        let mut calls = Vec::new();
+        for i in 0..3u32 {
+            if case.word(i as usize) == 1 {
+                e.mem.set_u16(this + 8 + 2 * i, 2);
+                calls.push((
+                    SET_KEYS[i as usize],
+                    vec![copy, 0x7000 + 0x100 * i, 5 + i, 1 + i],
+                ));
+            }
+        }
+        // The content is 2, 1, 0 for the lists 0, 1, 2.
+        e.register_double(COPY_SEQUENCE, move |e, a| {
+            let i = 2 - a[0];
+            e.mem.set_u32(a[6], 0x7000 + 0x100 * i);
+            e.mem.set_u32(a[7], 5 + i);
+            e.mem.set_u32(this + 0x10 + 4 * i, 1 + i);
+            Ret::default()
+        });
+        seen.expect(e, calls);
+        for addr in SET_KEYS {
+            seen.stand_in(e, addr, |_, _| Ret::default());
+        }
+        let out = e.mem.alloc(4);
+        vec![this, 0x3f80_0000, 0x4000_0000, out]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// Each list read goes to its own replacement, in order, with the count as its loader left it, cut
+/// to 65535.
+#[test]
+fn load_binary_reaches_the_replaced_key_setters() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_e5d0,
+        transform_data::load_binary(Ptr<_>, Ptr<_>)
+    ))
+    .family_with_doubles(&ANIMATION)
+    // Whether each list has keys; the count the first loader leaves.
+    .inputs(&[
+        Input::Flag,
+        Input::Flag,
+        Input::Flag,
+        Input::Of(&[7, 0xffff, 0x1_0000]),
+    ])
+    .setup(move |e, case| {
+        world(e);
+        stand_ins(e);
+        let this = data(e);
+        let mut answers = VecDeque::new();
+        let mut calls = Vec::new();
+        for i in 0..3u32 {
+            if case.word(i as usize) == 0 {
+                answers.push_back(0);
+                continue;
+            }
+            // The count and the type.
+            answers.extend([2 + i, 1 + i]);
+            let left = (case.word(3) + i).min(0xffff);
+            calls.push((
+                SET_KEYS[i as usize],
+                vec![this, 0x7000 + 2 + i, left, 1 + i],
+            ));
+        }
+        // The first read's word holds every list's count.
+        let count_word = Rc::new(Cell::new(0));
+        let kept = count_word.clone();
+        e.register_double(BINARY_READ, move |e, a| {
+            if kept.get() == 0 {
+                kept.set(a[1]);
+            }
+            e.mem.set_u32(a[1], answers.pop_front().unwrap());
+            4u32.into_ret()
+        });
+        // The tables overlap in this world, so a list's loader is known by the keys it is given.
+        for base in [ROT_LOAD_FN, POS_LOAD_FN, SCALE_LOAD_FN] {
+            for kind in 0..8 {
+                let count_word = count_word.clone();
+                let left = case.word(3);
+                e.register_double(base + kind, move |e, a| {
+                    e.mem.set_u32(count_word.get(), left + (a[0] - 0x7002));
+                    Ret::default()
+                });
+            }
+        }
+        seen.expect(e, calls);
+        for addr in SET_KEYS {
+            seen.stand_in(e, addr, |_, _| Ret::default());
+        }
+        let stream = e.mem.alloc(0x300);
+        let input = e.mem.alloc(0x10);
+        e.mem.set_u32(stream + 0x24c, input);
+        e.mem.set_u32(input + 8, BINARY_READ);
+        vec![this, stream]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
 }

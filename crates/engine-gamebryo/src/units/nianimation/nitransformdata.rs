@@ -287,7 +287,8 @@ struct KeyList {
     create_table: u32,
     load_table: u32,
     message: u32,
-    replace: fn(&mut Engine, Ptr<NiTransformData>, u32, u32, u32),
+    /// The address of the function that replaces the list.
+    replace: u32,
 }
 
 /// Reads one key list: its count; when not 0 its type, the keys made by the type's create
@@ -325,7 +326,7 @@ fn load_key_list(
         e.call(WARNING, &args![list.message]);
     }
     let count = e.mem.u32(count_word);
-    (list.replace)(e, this, keys, count, kind);
+    e.call(list.replace, &args![this, keys, count, kind]);
 }
 
 // Translated from 00a4e5d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -355,7 +356,7 @@ pub fn ni_transform_data_load_binary(
             create_table: ROT_CREATE,
             load_table: ROT_LOAD,
             message: TOO_MANY_ROTATION_KEYS,
-            replace: fn_00a4e2e0,
+            replace: 0x00a4_e2e0,
         };
         let position = KeyList {
             kind_slot: first,
@@ -365,7 +366,7 @@ pub fn ni_transform_data_load_binary(
             create_table: POS_CREATE,
             load_table: POS_LOAD,
             message: TOO_MANY_POSITION_KEYS,
-            replace: fn_00a4e350,
+            replace: 0x00a4_e350,
         };
         let scale = KeyList {
             kind_slot: first,
@@ -375,7 +376,7 @@ pub fn ni_transform_data_load_binary(
             create_table: SCALE_CREATE,
             load_table: SCALE_LOAD,
             message: TOO_MANY_SCALE_KEYS,
-            replace: fn_00a4e3b0,
+            replace: 0x00a4_e3b0,
         };
         load_key_list(e, this, stream, count_word, &rotation);
         load_key_list(e, this, stream, count_word, &position);
@@ -623,8 +624,7 @@ pub fn ni_transform_data_get_sequence_data(
         }
         e.mem.set_u32(keys_word, 0);
         e.mem.set_u32(count_word, 0);
-        type Replace = fn(&mut Engine, Ptr<NiTransformData>, u32, u32, u32);
-        let replaces: [Replace; 3] = [fn_00a4e2e0, fn_00a4e350, fn_00a4e3b0];
+        let replaces = [0x00a4_e2e0u32, 0x00a4_e350, 0x00a4_e3b0];
         for (channel, replace) in CHANNELS.iter().zip(replaces) {
             let count = e.get(this, channel.count);
             if count == 0 {
@@ -648,7 +648,7 @@ pub fn ni_transform_data_get_sequence_data(
             let kind = e.get(this, channel.kind);
             let new_keys = e.mem.u32(keys_word);
             let new_count = e.mem.u32(count_word);
-            replace(e, Ptr::new(copy), new_keys, new_count, kind);
+            e.call(replace, &args![copy, new_keys, new_count, kind]);
         }
         let old = e.mem.u32(data.addr());
         let mut release_held = true;

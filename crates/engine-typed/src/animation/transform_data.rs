@@ -142,7 +142,31 @@ const CHANNELS: [Channel; 3] = [
 
 /// The key list replacement a channel's keys go through: (this, keys, count, type).
 type Replace = fn(&mut Engine, Ptr, u32, u32, u32);
-const REPLACES: [Replace; 3] = [set_rotation_keys, set_position_keys, set_scale_keys];
+/// The replacements in the order of [`CHANNELS`], each called as the exe calls it, by its address
+/// where a mod has put its own there.
+const REPLACES: [Replace; 3] = [
+    |e, this, keys, count, kind| {
+        typed_call!(
+            FAMILY,
+            0x00a4_e2e0,
+            set_rotation_keys(e, this, keys, count, kind)
+        );
+    },
+    |e, this, keys, count, kind| {
+        typed_call!(
+            FAMILY,
+            0x00a4_e350,
+            set_position_keys(e, this, keys, count, kind)
+        );
+    },
+    |e, this, keys, count, kind| {
+        typed_call!(
+            FAMILY,
+            0x00a4_e3b0,
+            set_scale_keys(e, this, keys, count, kind)
+        );
+    },
+];
 
 /// Deletes the rotation keys through the delete function of their type (keys of type 4 first
 /// through `00a29ad0`), when there are keys.
@@ -532,6 +556,7 @@ fn load_key_list(e: &mut Engine, this: Ptr, stream: Ptr, count_word: u32, list: 
 /// other two the size byte alone (their byte-count word was 4).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    let [replace_rotation, replace_position, replace_scale] = REPLACES;
     // Stack words: the stream argument's slot (the counts) and two locals.
     e.with_stack(0xc, |e, slots| {
         let count_word = slots.addr();
@@ -545,7 +570,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             create_table: ROT_CREATE,
             load_table: ROT_LOAD,
             message: TOO_MANY_ROTATION_KEYS,
-            replace_keys: set_rotation_keys,
+            replace_keys: replace_rotation,
         };
         let position = KeyList {
             kind_slot: first,
@@ -555,7 +580,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             create_table: POS_CREATE,
             load_table: POS_LOAD,
             message: TOO_MANY_POSITION_KEYS,
-            replace_keys: set_position_keys,
+            replace_keys: replace_position,
         };
         let scale = KeyList {
             kind_slot: first,
@@ -565,7 +590,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             create_table: SCALE_CREATE,
             load_table: SCALE_LOAD,
             message: TOO_MANY_SCALE_KEYS,
-            replace_keys: set_scale_keys,
+            replace_keys: replace_scale,
         };
         load_key_list(e, this, stream, count_word, &rotation);
         load_key_list(e, this, stream, count_word, &position);
