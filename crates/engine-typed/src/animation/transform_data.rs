@@ -186,8 +186,14 @@ fn take_keys(e: &mut Engine, this: Ptr, channel: &Channel, keys: u32, count: u32
     } else {
         e.mem.set_u16(at(this, channel.count), 0);
         e.mem.set_u32(at(this, channel.keys), 0);
-        e.mem.set_u32(at(this, channel.kind), 0);
-        e.mem.set_u8(at(this, channel.size), 0);
+        // 00a4e123 and 00a4e3fe clear the scale key size before its type.
+        if channel.kind == SCALE_TYPE {
+            e.mem.set_u8(at(this, channel.size), 0);
+            e.mem.set_u32(at(this, channel.kind), 0);
+        } else {
+            e.mem.set_u32(at(this, channel.kind), 0);
+            e.mem.set_u8(at(this, channel.size), 0);
+        }
     }
 }
 

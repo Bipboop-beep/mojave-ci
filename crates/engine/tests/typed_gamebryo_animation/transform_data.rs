@@ -724,3 +724,39 @@ fn get_viewer_strings_adds_the_class_and_counts() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn set_scale_keys_clear_order() {
+    check_scale_clear_order(entry!(
+        0x00a4_e3b0,
+        transform_data::set_scale_keys(Ptr<_>, u32, u32, u32)
+    ));
+}
+
+#[test]
+fn take_scale_keys_clear_order() {
+    check_scale_clear_order(entry!(
+        0x00a4_e0f0,
+        transform_data::take_scale_keys(Ptr<_>, u32, u32, u32)
+    ));
+}
+
+fn check_scale_clear_order((address, transfer): (u32, engine_core::abi::AbiFn)) {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        world(&mut e);
+        stand_ins(&mut e);
+        let this = data(&mut e);
+        e.mem.set_u32(this + 0x28, 0x7000);
+        e.mem.set_u32(this + 0x18, 1);
+        e.mem.set_u8(this + 0x1e, 8);
+        e.mem.watch(this + 0x18, 7, false);
+        if rewrite {
+            transfer(&mut e, &[this, 0, 0, 0]);
+        } else {
+            e.call(address, &[this, 0, 0, 0]);
+        }
+        e.mem.take_watch_hits()
+    };
+    assert_eq!(run(false), run(true));
+}
