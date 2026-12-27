@@ -3184,7 +3184,7 @@ pub fn set_reference_id_on_scenegraph(e: &mut Engine, object: Ptr, reference: u3
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
-            set_reference_id_on_scenegraph(e, Ptr::new(child), reference);
+            e.call(0x004b_6dc0, &args![child, reference]);
             index += 1;
         }
     }

@@ -12,7 +12,7 @@
 //! **Native.** The walk keeps the exe's order: depth first, the children of a node in their order
 //! from 0, the child count read again before each step, a null child or root visited and left at
 //! once, and no depth limit of its own (the exe has none: it recurses with a plain call). Its
-//! recursion is a plain Rust call, as the translation's is. A virtual call is answered in place
+//! recursive call uses `typed_call!` at `004b6dc0`. A virtual call is answered in place
 //! only when its slot holds the exe's function for that slot in the scene graph's classes, a body
 //! with no calls of its own; any other target is called through the vtable as the exe calls it:
 //!
@@ -163,7 +163,11 @@ pub fn set_reference_id_on_scenegraph(e: &mut Engine, object: u32, id: u32) {
         let mut index = 0u32;
         while index < children_count(e, node) {
             let child = child_at(e, node, index);
-            set_reference_id_on_scenegraph(e, child, id);
+            typed_call!(
+                FAMILY,
+                0x004b_6dc0,
+                set_reference_id_on_scenegraph(e, child, id)
+            );
             index += 1;
         }
     }

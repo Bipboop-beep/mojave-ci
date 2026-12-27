@@ -2693,6 +2693,59 @@ const WALK_INLINED: &[u32] = &[
     0x00e0_9620,
 ];
 
+/// Enter the real walk first. At the bottom node its virtual cast replaces the walk for
+/// the two children, so even the recursive entry can be tested through its own address.
+#[test]
+fn deep_scenegraph_reaches_replaced_child_walk() {
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    let expected = std::rc::Rc::new(std::cell::Cell::new(0));
+    let visits = expected.clone();
+    Diff::new(entry!(
+        0x004b_6dc0,
+        cell_refs::scenegraph::set_reference_id_on_scenegraph(u32, u32)
+    ))
+    .family_with_doubles(&CELL_REFS)
+    .family(&engine_typed::dispatch::DISPATCH)
+    .family(&leaf::LEAVES)
+    .inputs(&[Input::Of(&[1, 64])])
+    .setup(move |e, case| {
+        let vts = walk_vtables(e);
+        let bottom = walk_object(e, vts.stand_in);
+        let children = [walk_object(e, vts.stand_in), walk_object(e, vts.stand_in)];
+        set_children(e, bottom, &children);
+        let id = 0x7abc_1234;
+        let count = seen.clone();
+        visits.set(visits.get() + children.len());
+        e.register_double(WALK_VT_FN + 0xc, move |e, a| {
+            if a[0] != bottom {
+                return ret(if children.contains(&a[0]) { 0 } else { a[0] });
+            }
+            let count = count.clone();
+            let mut index = 0;
+            e.register_double(0x004b_6dc0, move |e, a| {
+                assert_eq!(a, [children[index], id]);
+                e.mem.set_u32(a[0] + 0x70, id);
+                index += 1;
+                count.set(count.get() + 1);
+                Ret::default()
+            });
+            ret(bottom)
+        });
+        let mut root = bottom;
+        for _ in 1..case.word(0) {
+            let parent = walk_object(e, vts.stand_in);
+            set_children(e, parent, &[root]);
+            root = parent;
+        }
+        vec![root, id]
+    })
+    .run()
+    .assert_same();
+    assert_ne!(calls.get(), 0);
+    assert_eq!(calls.get(), expected.get());
+}
+
 /// The reference ID's walk against its translation, over the seeds' trees and two IDs.
 #[test]
 fn set_reference_id_on_scenegraph() {
