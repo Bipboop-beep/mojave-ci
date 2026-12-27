@@ -332,3 +332,37 @@ fn get_viewer_strings_falls_through_the_switches() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn grab_ik_note_load_binary_component_lifetime() {
+    check_component_lifetime(entry!(0x00a4_4530, grab_ik_note::load_binary(Ptr, Ptr)));
+}
+
+#[test]
+fn grab_ik_note_save_binary_component_lifetime() {
+    check_component_lifetime(entry!(0x00a4_45c0, grab_ik_note::save_binary(Ptr, Ptr)));
+}
+
+fn check_component_lifetime((addr, transfer): (u32, engine_core::abi::AbiFn)) {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        e.mem.enable_block_check(false, true);
+        let (stream, _, _) = note_stream(&mut e, &[0, 0, 1, 1f32.to_bits(), 1]);
+        let note = e.mem.alloc(0x1c);
+        // Only the three component transfers need a checked local here.
+        e.register(0x00a4_4a30, |_, _| Ret::default());
+        e.register(0x00a4_4a90, |_, _| Ret::default());
+        let next = e.mem.alloc(4);
+        e.mem.free(next);
+        e.mem.watch(next, 0x1000, true);
+        if rewrite {
+            transfer(&mut e, &[note, stream]);
+        } else {
+            e.call(addr, &[note, stream]);
+        }
+        e.mem.take_watch_hits().len()
+    };
+    let expected = run(false);
+    assert_eq!(expected, 1);
+    assert_eq!(expected, run(true));
+}

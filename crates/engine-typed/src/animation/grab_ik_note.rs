@@ -181,9 +181,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a4_4a30,
         super::notes::load_note(e, this, stream)
     );
-    for field in [ARM, GAIN, STATE] {
-        crate::geometry::lifecycle::read(e, stream.cast(), this.addr().wrapping_add(field), 4, 4);
-    }
+    e.with_stack(4, |e, slot| {
+        for field in [ARM, GAIN, STATE] {
+            crate::stream_io::read_bytes(
+                e,
+                stream.addr(),
+                this.addr().wrapping_add(field),
+                4,
+                slot.addr(),
+            );
+        }
+    });
 }
 
 // Typed from 00a445c0
@@ -195,9 +203,17 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a4_4a90,
         super::notes::save_note(e, this, stream)
     );
-    for field in [ARM, GAIN, STATE] {
-        crate::geometry::lifecycle::write(e, stream.cast(), this.addr().wrapping_add(field), 4, 4);
-    }
+    e.with_stack(4, |e, slot| {
+        for field in [ARM, GAIN, STATE] {
+            crate::stream_io::write_bytes(
+                e,
+                stream.addr(),
+                this.addr().wrapping_add(field),
+                4,
+                slot.addr(),
+            );
+        }
+    });
 }
 
 /// The viewer-string makers (`cdecl`): the float form (`00a7d550`) and the string form
