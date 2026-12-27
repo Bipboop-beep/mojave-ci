@@ -3,6 +3,7 @@
 //! where in the frame the time went, the one-off work counted in it (`engine_core::hitch`, `engine_platform::stream_hitch`) and
 //! a plain-word guess of the main cause. An F12 report carries the session's lines (`hitches.txt`). Nothing in the
 //! game changes, or when it runs: the log only reads counters and memory between two of main's frames.
+//! `hitch_detection` decides which frames to log. `hitch_line` formats each line.
 //!
 //! **A hitch** is a frame of at least [`FLOOR_MS`] (8 ms; 6 ms where the typical frame is under 4 ms, above 250 fps) and at least twice the typical frame (the median of the
 //! last [`WINDOW`] frames that were not loading screens). Twice the typical frame is the goal's own test (a frame

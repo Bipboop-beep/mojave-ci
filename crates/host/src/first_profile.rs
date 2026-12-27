@@ -10,7 +10,7 @@
 //! (`crate::save_out`). A file already there (one the player edited) keeps every byte outside the
 //! lines this adds: `Fallout.ini` gets only the sections or keys it lacks, `FalloutPrefs.ini` is
 //! made only when missing and then only the play lines are set.
-// The pure part runs in the tests on every system; only Linux and macOS use it in a run.
+//! `profile_contents` prepares the file contents and log messages on every system in tests.
 #![cfg_attr(windows, allow(dead_code))]
 
 pub use crate::profile_contents::{prepare, Inputs, Outcome};

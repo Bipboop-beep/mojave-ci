@@ -9,8 +9,8 @@ rust-version.workspace = true
 [dependencies]
 # Find the game's presets even on a case-sensitive drive.
 game-folders = { path = "../game-folders" }
-# The profile files' sections and lines (first_profile.rs; Play.exe's own code), on every system for
-# its tests; only Linux and macOS write with it.
+# first_profile.rs reads settings and profile_contents.rs prepares the lines as Play.exe does.
+# Tests run on every system. Only Linux and macOS write these files here.
 game-profile = { path = "../game-profile" }
 qos = { path = "../qos" }
 engine = { path = "../engine" }
