@@ -586,11 +586,8 @@ fn world(e: &mut Engine) -> World {
     }
 }
 
-/// Functions whose translations compute in plain `f64` (the other threads' rounding), so they differ from
-/// the exe under the main thread's 24-bit word: compared under the other threads' word only, and checked
-/// on the main thread against hand-worked bits (`*_main_thread` tests). The typed versions round as the
-/// exe does under both. Translation bugs, each checkable in the exe's x87 code, which rounds every
-/// step to the thread's precision:
+/// Tests restricted to the other threads' precision. The following translations use plain
+/// `f64` for operations the exe rounds to the thread's precision at each step.
 /// - the crossing test `006b9e90`: the side tests' FSUB/FMULP/FSUBP and FSTP float (006b9e9e..006b9ec8,
 ///   006b9ed3..006b9efd, 006b9f1f..006b9f49), the sum FADD/FSUB (006b9f4f, 006b9f52) and the fraction
 ///   FSUB/FDIVR (006b9fbf, 006b9fc2), where the translation takes each in `f64` and rounds once;
@@ -604,7 +601,7 @@ fn world(e: &mut Engine) -> World {
 ///   00698450..00698487), found by `crossed_edge_rounding`;
 /// - the random point's disc draw `00697c10` uses plain `f64` for the radius-square chain.
 /// The two direct circumcenter sweeps also keep the other threads' word for extreme inputs.
-/// Generated mesh tests exercise their step-rounded translations under both words.
+/// Generated mesh tests cover 00697290 under both words. The flat case has a separate check.
 const MAIN_WORD_DIFFERS: &[u32] = &[
     0x006b_9e90,
     0x0069_8060,
@@ -44423,6 +44420,7 @@ fn util_query_circumcenter() {
 #[test]
 fn util_query_circumcenter_flat() {
     for base in BY_THREAD {
+        // A fixed mesh avoids the extreme vertex coordinates in the sweep below.
         Diff::new(entry!(
             0x0069_7440,
             pathing::navmesh_util_query::fn_00697440(Ptr<_>, u16, Ptr)
@@ -44430,7 +44428,24 @@ fn util_query_circumcenter_flat() {
         .common()
         .by(base)
         .plain(0x0069_7440)
-        // As for `00697290`, generated mesh tests cover both words.
+        .control_words(&[MAIN_THREAD])
+        .inputs(&[Input::Of(TRIANGLES)])
+        .setup(|e, case| {
+            let w = world(e);
+            util_query_data(e);
+            let out = e.mem.alloc(0xc);
+            vec![w.mesh, case.word(0), out]
+        })
+        .run()
+        .assert_same();
+        Diff::new(entry!(
+            0x0069_7440,
+            pathing::navmesh_util_query::fn_00697440(Ptr<_>, u16, Ptr)
+        ))
+        .common()
+        .by(base)
+        .plain(0x0069_7440)
+        // Keep the extreme-value sweep on the other threads’ word.
         .control_words(&[OTHER_THREADS])
         .inputs(&inputs(&[&P3, &[Input::Of(TRIANGLES)]]))
         .max_cases(256)
