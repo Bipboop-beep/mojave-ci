@@ -287,11 +287,13 @@ pub fn remove_talking_actor(e: &mut Engine, this: u32) {
 
 // Typed from 0042e150
 /// The model swap and its form (+0xc, +0x10) set in the type 0x5b extra data, or one (0x14 bytes,
-/// [`model_swap_new`] in place) built with them and added.
+/// [`model_swap_new`]) built with them and added.
 pub fn set_model_swap(e: &mut Engine, this: u32, swap: u32, form: u32) {
     match first_of_kind(e, this, KIND_MODEL_SWAP) {
         0 => {
-            let extra = new_object(e, 0x14, |e, block| model_swap_new(e, block, swap, form));
+            let extra = new_object(e, 0x14, |e, block| {
+                typed_call!(FAMILY, 0x0042_e210, model_swap_new(e, block, swap, form))
+            });
             list_add(e, this, extra);
         }
         extra => {
@@ -352,17 +354,19 @@ pub fn set_navmesh_portal(e: &mut Engine, this: u32, portal: u32) {
 
 // Typed from 0042e380
 /// `ExtraDataList::SetWeaponModSlot` (Xbox PDB): the bits `slot` ORed into the byte at +0xc of the
-/// type 0x8d extra data; with none and a nonzero `slot`, one (0x10 bytes, [`weapon_mod_flags_new`]
-/// in place) built with `slot`, ORed and added. With none and `slot` 0 the exe ORs at +0xc of the
+/// type 0x8d extra data; with none and a nonzero `slot`, one (0x10 bytes, [`weapon_mod_flags_new`])
+/// built with `slot`, ORed and added. With none and `slot` 0 the exe ORs at +0xc of the
 /// null extra data (address 0xc), as here.
 pub fn set_weapon_mod_slot(e: &mut Engine, this: u32, slot: u8) {
     let extra = first_of_kind(e, this, KIND_WEAPON_MOD_FLAGS);
     if extra == 0 && slot != 0 {
-        let made = new_object(e, 0x10, |e, block| weapon_mod_flags_new(e, block, slot));
-        or_byte_c(e, made, slot);
+        let made = new_object(e, 0x10, |e, block| {
+            typed_call!(FAMILY, 0x0042_e450, weapon_mod_flags_new(e, block, slot))
+        });
+        typed_call!(FAMILY, 0x0042_e480, or_byte_c(e, made, slot));
         list_add(e, this, made);
     } else {
-        or_byte_c(e, extra, slot);
+        typed_call!(FAMILY, 0x0042_e480, or_byte_c(e, extra, slot));
     }
 }
 
@@ -401,10 +405,10 @@ pub fn set_weapon_mod_flags(e: &mut Engine, this: u32, value: u8) {
                     classes::weapon_mod_slots_extra_new(e, block)
                 )
             });
-            set_byte_c(e, made, value);
+            typed_call!(FAMILY, 0x0042_e680, set_byte_c(e, made, value));
             list_add(e, this, made);
         }
-        extra => set_byte_c(e, extra, value),
+        extra => typed_call!(FAMILY, 0x0042_e680, set_byte_c(e, extra, value)),
     }
 }
 
@@ -420,14 +424,16 @@ pub fn weapon_mod_flags(e: &mut Engine, this: u32) -> u8 {
 
 // Typed from 0042e5a0
 /// `ExtraDataList::SetIsModding` (Xbox PDB): the byte at +0xc of the type 0x8e extra data set, or
-/// one (0x10 bytes, [`is_modding_new`] in place) built with it and added.
+/// one (0x10 bytes, [`is_modding_new`]) built with it and added.
 pub fn set_is_modding(e: &mut Engine, this: u32, modding: u8) {
     match first_of_kind(e, this, KIND_WEAPON_IS_MODDING) {
         0 => {
-            let made = new_object(e, 0x10, |e, block| is_modding_new(e, block, modding));
+            let made = new_object(e, 0x10, |e, block| {
+                typed_call!(FAMILY, 0x0042_e650, is_modding_new(e, block, modding))
+            });
             list_add(e, this, made);
         }
-        extra => set_byte_c(e, extra, modding),
+        extra => typed_call!(FAMILY, 0x0042_e680, set_byte_c(e, extra, modding)),
     }
 }
 
@@ -567,7 +573,7 @@ pub fn combat_style(e: &mut Engine, this: u32) -> u32 {
 
 // Typed from 0042ea50
 /// The combat style's setter: a null style removes the type 0x69 extra data by type; otherwise it
-/// is stored in the one there, or a new one (0x10 bytes, [`combat_style_new`] in place) built with
+/// is stored in the one there, or a new one (0x10 bytes, [`combat_style_new`]) built with
 /// it is added.
 pub fn set_combat_style(e: &mut Engine, this: u32, style: u32) {
     if style == 0 {
@@ -576,7 +582,9 @@ pub fn set_combat_style(e: &mut Engine, this: u32, style: u32) {
     }
     match first_of_kind(e, this, KIND_COMBAT_STYLE) {
         0 => {
-            let made = new_object(e, 0x10, |e, block| combat_style_new(e, block, style));
+            let made = new_object(e, 0x10, |e, block| {
+                typed_call!(FAMILY, 0x0042_eb10, combat_style_new(e, block, style))
+            });
             list_add(e, this, made);
         }
         extra => e.mem.set_u32(extra.wrapping_add(EXTRA_PAYLOAD), style),
@@ -600,7 +608,7 @@ pub fn ammo(e: &mut Engine, this: u32) -> u32 {
 // Typed from 0042eb60
 /// `ExtraDataList::SetAmmo(ammo, count)`: a null ammo or a zero count removes the type 0x6e extra
 /// data by type; otherwise both are stored (+0xc, +0x10) in the one there, or a new one (0x14
-/// bytes, [`ammo_new`] in place) built with them is added.
+/// bytes, [`ammo_new`]) built with them is added.
 pub fn set_ammo(e: &mut Engine, this: u32, ammo: u32, count: u32) {
     if ammo == 0 || count == 0 {
         remove_kind(e, this, KIND_AMMO);
@@ -608,7 +616,9 @@ pub fn set_ammo(e: &mut Engine, this: u32, ammo: u32, count: u32) {
     }
     match first_of_kind(e, this, KIND_AMMO) {
         0 => {
-            let made = new_object(e, 0x14, |e, block| ammo_new(e, block, ammo, count));
+            let made = new_object(e, 0x14, |e, block| {
+                typed_call!(FAMILY, 0x0042_ec30, ammo_new(e, block, ammo, count))
+            });
             list_add(e, this, made);
         }
         extra => {

@@ -4473,11 +4473,10 @@ use engine_typed::extra_data::{self, EXTRA_DATA};
 /// `NiPointer`'s compare and a temporary one made from null with its release; and the part 3
 /// range's: a simple list's emptiness and its test for an item, a form's type, a reference's extra
 /// list, the store of a payload word, a portal's two rooms, the enable state parent's flag leaves
-/// and the constructors of the range's own classes; and the part 5 range's: the byte store and OR
-/// at +0xc, the constructors of its own classes, the counted pointer's null constructor, a form's
-/// flags word and its bit test, the weapon mod flags' byte, a list at +0x28 of its holder, the
-/// compare of two counted pointers, placement `new`, the memory manager's address and a 4-byte
-/// `memmove`.
+/// and the constructors of the range's own classes; and the part 5 range's: the counted pointer's
+/// null constructor, a form's flags word and its bit test, the weapon mod flags' byte, a list at
+/// +0x28 of its holder, the compare of two counted pointers, placement `new`, the memory manager's
+/// address and a 4-byte `memmove`.
 const XD_IN_PLACE: &[u32] = &[
     0x0045_34f0,
     0x004f_1540,
@@ -4530,13 +4529,6 @@ const XD_IN_PLACE: &[u32] = &[
     0x0042_2420,
     0x0042_26e0,
     0x008c_71b0,
-    0x0042_e480,
-    0x0042_e680,
-    0x0042_e210,
-    0x0042_e450,
-    0x0042_e650,
-    0x0042_eb10,
-    0x0042_ec30,
     0x0042_fb00,
     0x0042_fd70,
     0x0042_ce30,
@@ -12936,8 +12928,9 @@ fn xs_remove_head(e: &mut Engine, a: &[u32]) -> Ret {
 /// What the save and load functions do in place where their translations call (on top of the
 /// family's): the save-load object's position, version, blocks and record, the debug switch's
 /// byte, a created form's id, an array's element, a reference's parent cell, a world location's
-/// constructor, a node's item store, and the buffer accessors of the family.
+/// constructor, a node's item store, a map marker's byte, and the buffer accessors of the family.
 const XS_IN_PLACE: &[u32] = &[
+    0x0042_e680,
     0x0045_cd60,
     0x0082_5c00,
     0x008d_f040,

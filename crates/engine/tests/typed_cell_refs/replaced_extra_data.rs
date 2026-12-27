@@ -2,7 +2,7 @@
 //! calls it: stand-ins over the callees answer what the real functions would not, and each caller
 //! has to make the original's calls to them, with its words and in its order.
 
-use super::reached::Reached;
+use super::reached::{Call, Reached};
 use super::*;
 
 /// A `bool` answer with other bits set in the rest of EAX, which the callers ignore.
@@ -137,4 +137,224 @@ fn cell_data_removal_reaches_a_replaced_thread_flag() {
     .run();
     reached.check();
     report.assert_same();
+}
+
+/// The allocation under `operator new`, and the memory manager it is handed.
+const ALLOCATE: u32 = 0x00aa_3e40;
+const MEMORY_MANAGER: u32 = 0x011f_6238;
+const ADD_EXTRA: u32 = 0x0040_ff60;
+
+/// What a setter's case has: the caller's list, its extra data of the setter's type (0 for none),
+/// the block the allocation answers (0 when it fails) and the object the replaced constructor
+/// answers in its place.
+struct Place {
+    list: u32,
+    extra: u32,
+    block: u32,
+    made: u32,
+}
+
+/// A setter with replaced callees: an entry of `kind` there or not, the allocation failing or not.
+/// `constructor` and, for the types whose byte a function sets, `byte` stand in; `expected` gives
+/// the calls and `words` the setter's own after the list.
+fn setter(
+    diff: Diff,
+    kind: u32,
+    constructor: u32,
+    byte: Option<u32>,
+    words: &'static [u32],
+    expected: fn(&Place) -> Vec<Call>,
+) {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = diff
+        .replaced_case()
+        // None there, none and no memory, one there.
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(move |e, case| {
+            xd_world(e, 1);
+            let kinds = [0x43, kind];
+            let there = case.word(0) == 2;
+            let (list, extra) = list_of(e, &kinds[..1 + usize::from(there)]);
+            let vt = e.mem.u32(XD_VT);
+            let place = Place {
+                list,
+                extra: if there { extra[1] } else { 0 },
+                block: if case.word(0) == 1 { 0 } else { junk(e, 0x18) },
+                made: extra_data(e, vt, kind, 7),
+            };
+            seen.expect(e, expected(&place));
+            let (block, made) = (place.block, place.made);
+            seen.stand_in(e, ALLOCATE, move |_, _| ret(block));
+            seen.stand_in(e, constructor, move |_, _| ret(made));
+            seen.stand_in(e, ADD_EXTRA, |_, _| ret(0));
+            if let Some(byte) = byte {
+                // The real functions store in the extra data; this one leaves it alone.
+                seen.stand_in(e, byte, |_, _| ret(0));
+            }
+            let mut all = vec![list];
+            all.extend_from_slice(words);
+            all
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The calls that make an extra data of `size` bytes and add it: the constructor given `words`
+/// after the block, then `store` on the object, then the list's. Without memory the list is given
+/// null, as `store` is.
+fn made_and_added(
+    p: &Place,
+    size: u32,
+    constructor: u32,
+    words: &[u32],
+    store: Option<Call>,
+) -> Vec<Call> {
+    let mut calls = vec![(ALLOCATE, vec![MEMORY_MANAGER, size])];
+    let made = if p.block == 0 {
+        0
+    } else {
+        let mut given = vec![p.block];
+        given.extend_from_slice(words);
+        calls.push((constructor, given));
+        p.made
+    };
+    if let Some((addr, words)) = store {
+        let mut given = vec![made];
+        given.extend(words);
+        calls.push((addr, given));
+    }
+    calls.push((ADD_EXTRA, vec![p.list, made]));
+    calls
+}
+
+#[test]
+fn set_ammo_reaches_a_replaced_constructor() {
+    const AMMO_NEW: u32 = 0x0042_ec30;
+    setter(
+        Diff::new(entry!(
+            0x0042_eb60,
+            extra_data::more_setters::set_ammo(u32, u32, u32)
+        )),
+        0x6e,
+        AMMO_NEW,
+        None,
+        &[0x1234, 0xffff_fff9],
+        |p| match p.extra {
+            0 => made_and_added(p, 0x14, AMMO_NEW, &[0x1234, 0xffff_fff9], None),
+            _ => vec![],
+        },
+    );
+}
+
+#[test]
+fn set_combat_style_reaches_a_replaced_constructor() {
+    const COMBAT_STYLE_NEW: u32 = 0x0042_eb10;
+    setter(
+        Diff::new(entry!(
+            0x0042_ea50,
+            extra_data::more_setters::set_combat_style(u32, u32)
+        )),
+        0x69,
+        COMBAT_STYLE_NEW,
+        None,
+        &[0x1234],
+        |p| match p.extra {
+            0 => made_and_added(p, 0x10, COMBAT_STYLE_NEW, &[0x1234], None),
+            _ => vec![],
+        },
+    );
+}
+
+#[test]
+fn set_model_swap_reaches_a_replaced_constructor() {
+    const MODEL_SWAP_NEW: u32 = 0x0042_e210;
+    setter(
+        Diff::new(entry!(
+            0x0042_e150,
+            extra_data::more_setters::set_model_swap(u32, u32, u32)
+        )),
+        0x5b,
+        MODEL_SWAP_NEW,
+        None,
+        &[0x1234, 0x5678],
+        |p| match p.extra {
+            0 => made_and_added(p, 0x14, MODEL_SWAP_NEW, &[0x1234, 0x5678], None),
+            _ => vec![],
+        },
+    );
+}
+
+const SET_BYTE: u32 = 0x0042_e680;
+
+/// The byte's word has other bits set in the rest, which the original clears.
+#[test]
+fn set_is_modding_reaches_its_replaced_callees() {
+    const IS_MODDING_NEW: u32 = 0x0042_e650;
+    setter(
+        Diff::new(entry!(
+            0x0042_e5a0,
+            extra_data::more_setters::set_is_modding(u32, u8)
+        )),
+        0x8e,
+        IS_MODDING_NEW,
+        Some(SET_BYTE),
+        &[0x5a5a_5a83],
+        |p| match p.extra {
+            0 => made_and_added(p, 0x10, IS_MODDING_NEW, &[0x83], None),
+            extra => vec![(SET_BYTE, vec![extra, 0x83])],
+        },
+    );
+}
+
+#[test]
+fn set_weapon_mod_flags_reaches_the_replaced_store() {
+    const SLOTS_NEW: u32 = 0x0042_cc40;
+    setter(
+        Diff::new(entry!(
+            0x0042_e4a0,
+            extra_data::more_setters::set_weapon_mod_flags(u32, u8)
+        )),
+        0x8d,
+        SLOTS_NEW,
+        Some(SET_BYTE),
+        &[0x5a5a_5a83],
+        |p| match p.extra {
+            0 => made_and_added(p, 0x10, SLOTS_NEW, &[], Some((SET_BYTE, vec![0x83]))),
+            extra => vec![(SET_BYTE, vec![extra, 0x83])],
+        },
+    );
+}
+
+/// A slot of zero with no extra data there gives the store null and makes nothing.
+#[test]
+fn set_weapon_mod_slot_reaches_its_replaced_callees() {
+    const FLAGS_NEW: u32 = 0x0042_e450;
+    const OR_BYTE: u32 = 0x0042_e480;
+    let diff = || {
+        Diff::new(entry!(
+            0x0042_e380,
+            extra_data::more_setters::set_weapon_mod_slot(u32, u8)
+        ))
+    };
+    setter(
+        diff(),
+        0x8d,
+        FLAGS_NEW,
+        Some(OR_BYTE),
+        &[0x5a5a_5a83],
+        |p| match p.extra {
+            0 => made_and_added(p, 0x10, FLAGS_NEW, &[0x83], Some((OR_BYTE, vec![0x83]))),
+            extra => vec![(OR_BYTE, vec![extra, 0x83])],
+        },
+    );
+    setter(
+        diff(),
+        0x8d,
+        FLAGS_NEW,
+        Some(OR_BYTE),
+        &[0x5a5a_5a00],
+        |p| vec![(OR_BYTE, vec![p.extra, 0])],
+    );
 }
