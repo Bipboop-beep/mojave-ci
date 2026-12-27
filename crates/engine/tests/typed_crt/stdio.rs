@@ -442,10 +442,33 @@ fn fclose_calls_its_family() {
         .assert_same();
 }
 
-/// `_fclose_nolock` of a stream with a temporary file's name, closed or not: the name is freed by
-/// `free` (`00ecd291`, overridable), which the translation calls plainly and the typed version by
-/// address, so a [`Diff`] can't list it either way. Run both by hand: the same answer, stream and
-/// heap, and the typed version's call to `free` with the name.
+/// A replacement keeps the allocation. Only a successful close hands it the temporary name.
+#[test]
+fn fclose_nolock_reaches_replaced_free() {
+    Diff::new(entry!(0x00ec_9890, stdio::fclose_nolock(Ptr) -> i32))
+        .io()
+        .family_with_doubles(&crt::CRT)
+        .inputs(&[Input::Of(&[0, u32::MAX])])
+        .setup(|e, case| {
+            streams(e);
+            io_stand_ins(e);
+            stream(e, STREAM, 0, 0x10, 1, OPEN, 8);
+            e.mem.set_u32(CLOSE_ANSWER, case.word(0));
+            let name = e.call(0x00ed_0cdf, &[8]).u32();
+            e.mem.set_u32(STREAM + 0x1c, name);
+            e.register_double(0x00ec_d291, move |e, a| {
+                assert_eq!(a, [name]);
+                assert_eq!(e.mem.u32(STREAM + 0x1c), name);
+                log(e, 0xd291, name);
+                ret(0xfeed)
+            });
+            vec![STREAM]
+        })
+        .run()
+        .assert_same();
+}
+
+/// Without a replacement both implementations release the same allocation on success.
 #[test]
 fn fclose_nolock_frees_the_name() {
     for close in [0u32, 0xffff_ffff] {
@@ -476,7 +499,7 @@ fn fclose_nolock_frees_the_name() {
             let kept = e.mem.asked_size(name).is_some();
             (result, page, kept, e.mem.u32(LOG), name, frees)
         };
-        let (result, page, kept, logged, name, _) = run(false);
+        let (result, page, kept, logged, name, translated_frees) = run(false);
         let (typed_result, typed_page, typed_kept, typed_logged, typed_name, frees) = run(true);
         assert_eq!(
             (result, &page, kept, logged, name),
@@ -494,6 +517,7 @@ fn fclose_nolock_frees_the_name() {
         } else {
             Vec::new()
         };
+        assert_eq!(translated_frees, expected);
         assert_eq!(frees, expected);
     }
 }

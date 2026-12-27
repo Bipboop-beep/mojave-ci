@@ -4445,7 +4445,7 @@ pub fn fclose_nolock(e: &mut Engine, stream: Ptr) -> i32 {
         } else {
             let name = e.mem.u32(stream + 0x1c);
             if name != 0 {
-                free(e, Ptr::new(name));
+                e.call(FREE_CRT, &[name]);
                 e.mem.set_u32(stream + 0x1c, 0);
             }
         }
