@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod cases {
+    use super::super::*;
     use crate::units::platform::tests::thread_engine;
     use crate::units::platform::*;
 
