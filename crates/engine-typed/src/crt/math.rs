@@ -13,8 +13,8 @@
 //! That report changes nothing but the control word, which it loads back (the flag it raises again is
 //! already set), so a square root that gives a number (a finite non-negative argument, or -0) is
 //! computed in place by the two entries ([`root_in_place`]): the same root, the same word and the same
-//! flag, with none of the ten calls. Only the domain errors and the NaNs take the body and the
-//! machinery.
+//! flag, with none of the ten calls. For `_CIsqrt` the shortcut also requires both families to go
+//! direct, so a replacement or a trace sees the calls.
 
 use super::{
     low_byte, low_half, low_word, signed, threads, unsigned, words, FAMILY, SSE2_AVAILABLE,
@@ -123,11 +123,16 @@ pub(super) fn restore_control_word(e: &mut Engine, saved: u16) {
 /// `_CIsqrt`, `ST0` in and out: `ST0` stored as a double (`FST`), its exponent taken (`00ed2808`,
 /// whose `ZF` says all ones), and the shared body with them. An argument that [`gives_a_root`] takes
 /// its root in place ([`root_in_place`]): the double stored is the argument, and `00ed2808` only
-/// reads it.
+/// reads it. Keep both calls when either family goes by address or the differential test
+/// records the direct calls.
 pub fn ci_sqrt(e: &mut Engine, st0: f64) -> f64 {
     let stored = x87_load64(st0.to_bits());
     let (low, high) = words(stored.to_bits());
-    if gives_a_root(low, high) {
+    if gives_a_root(low, high)
+        && e.typed_direct(leaf::FAMILY, 0x00ed_2808)
+        && e.typed_direct(FAMILY, 0x00ec_605d)
+        && !(cfg!(debug_assertions) && e.typed_noting_direct())
+    {
         return root_in_place(e, stored, high);
     }
     typed_call!(

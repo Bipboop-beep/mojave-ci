@@ -598,14 +598,29 @@ fn body_argument(x: f64) -> f64 {
     }
 }
 
-/// `_CIsqrt` of a number, computed in place: the body and the error machinery it ends in are left
-/// out of the translation's calls, and the result, memory and control word (held through the call
-/// under every word a caller may have saved) compare.
+#[test]
+fn ci_sqrt_reaches_each_replacement_on_positive_input() {
+    for addr in [0x00ed_2808, 0x00ec_605d] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&crt::CRT, &leaf::LEAVES], "");
+        world(&mut e);
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = calls.clone();
+        e.register_double(addr, move |_, _| {
+            seen.set(seen.get() + 1);
+            7.0_f64.into_ret()
+        });
+        let result = e.call(0x00ec_6040, &words(4.0)).st0;
+        assert_eq!(calls.get(), 1, "{addr:08x}");
+        assert_eq!(result, if addr == 0x00ec_605d { 7.0 } else { 2.0 });
+    }
+}
+
+/// `_CIsqrt` of a number under each saved word, including the calls visible to diagnostics.
 #[test]
 fn ci_sqrt_root() {
     Diff::new(entry!(0x00ec_6040, math::ci_sqrt(f64) -> f64))
         .common()
-        .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
         .control_words(&saved_words())
         .inputs(&[Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
@@ -627,7 +642,7 @@ fn ci_sqrt_body() {
         .assert_same();
 }
 
-/// `sqrt` of a number, computed in place, as [`ci_sqrt_root`].
+/// `sqrt` of a number, computed in place without the loader and body calls.
 #[test]
 fn sqrt_root() {
     Diff::new(entry!(0x00ec_6054, math::sqrt(f64) -> f64))
