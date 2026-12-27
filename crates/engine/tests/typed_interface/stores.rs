@@ -1,4 +1,5 @@
 use super::guest_writes::{answer, compare};
+use super::{arena, CALLEES};
 use engine_core::Engine;
 use engine_typed::interface::INTERFACE;
 
@@ -86,5 +87,26 @@ fn interface_isolate_menu_elements_initializes_cursor() {
         answer(e, 0x0047_0470, 0);
         let cursor = e.next_stack_local(4);
         (vec![1, 0], cursor, 4)
+    });
+}
+
+#[test]
+fn interface_populate_item_stats_display_advances_cursor() {
+    compare(&INTERFACE, 0x0070_7e30, |e| {
+        arena::world(e, 1, CALLEES, &[]);
+        let item = e.mem.alloc(16);
+        let form = e.mem.alloc(0x100);
+        e.mem.set_u32(item + 8, form);
+        let display = e.mem.alloc(64);
+        let mut link = display + 8;
+        for _ in 0..14 {
+            let node = e.mem.alloc(12);
+            let tile = e.mem.alloc(64);
+            e.mem.set_u32(link, node);
+            e.mem.set_u32(node + 8, tile);
+            link = node + 4;
+        }
+        answer(e, 0x004b_d820, 0);
+        (vec![item, display], e.next_stack_local(0x400), 4)
     });
 }

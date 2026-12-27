@@ -2816,11 +2816,13 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     let first_node = e.mem.u32(list.wrapping_add(4));
     let mut cells = [0u32; 13];
     let mut filled = 0usize;
-    // The walk's step (`00683520`): the item is the node's `+8`, the next its `+4`.
-    let mut node = first_node;
-    while node != 0 && filled < 13 {
-        let slot = node.wrapping_add(8);
-        node = e.mem.u32(node.wrapping_add(4));
+    e.mem.set_u32(frame, first_node);
+    while e.mem.u32(frame) != 0 && filled < 13 {
+        let slot = typed_call!(
+            crate::magic::FAMILY,
+            0x0068_3520,
+            crate::magic::methods::bstempeffectdebris_get_step(e, Ptr::new(list), Ptr::new(frame))
+        );
         cells[filled] = e.mem.u32(slot);
         filled += 1;
     }

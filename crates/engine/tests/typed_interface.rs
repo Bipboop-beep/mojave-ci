@@ -3269,6 +3269,7 @@ fn interface_populate_item_stats_display_diff() {
         interface::interface_cpp_p2::interface_populate_item_stats_display(u32, u32)
     ))
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
+    .compare_calls(&[0x0068_3520])
     .run()
     .assert_same();
 }
