@@ -238,3 +238,12 @@ fn fn_007bbcf0_takes_interlocked_reference() {
         (vec![], log, 4)
     });
 }
+
+#[test]
+fn fn_007db270_clears_group_byte() {
+    compare(&INTERFACE, 0x007d_b270, |e| {
+        let fade = e.mem.alloc(0x50);
+        e.mem.set_u32(fade + 0x34, u32::MAX);
+        (vec![fade, 0, 1, 2], fade + 0x34, 4)
+    });
+}

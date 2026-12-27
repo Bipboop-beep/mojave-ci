@@ -427,7 +427,8 @@ pub fn fn_007db270(e: &mut Engine, this: Ptr, group: u32, index: u32, value: u32
         .wrapping_add(0x34);
     let shift = index.wrapping_shl(3);
     let word = e.mem.u32(at) & !0xffu32.wrapping_shl(shift);
-    e.mem.set_u32(at, word | value.wrapping_shl(shift));
+    e.mem.set_u32(at, word);
+    e.mem.set_u32(at, e.mem.u32(at) | value.wrapping_shl(shift));
 }
 
 // Typed from 007db2c0
