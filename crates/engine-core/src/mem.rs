@@ -3612,6 +3612,35 @@ impl Span<'_> {
 mod tests {
     use super::*;
 
+    // The script extender's plugin translator depends on one fixed host offset for every page.
+    #[test]
+    fn guest_pages_keep_one_host_offset_across_sharing_and_remapping() {
+        fn offset(m: &Mem, a: u32) -> usize {
+            m.atomic_u32(a).unwrap().as_ptr() as usize - a as usize
+        }
+
+        let mut m = Mem::new();
+        let low = 0x10000;
+        let high = 0xfffff000;
+        m.map(low, 4096);
+        m.map(high, 4096);
+        let base = offset(&m, low);
+        assert_eq!(offset(&m, high), base);
+        m.start_sharing();
+        let mut other = m.view();
+        let check = |view: &Mem| {
+            assert_eq!(offset(view, low), base);
+            assert_eq!(offset(view, high), base);
+        };
+        check(&m);
+        check(&other);
+        other.unmap(high, 4096);
+        assert!(m.atomic_u32(high).is_none());
+        m.map(high, 4096);
+        check(&m);
+        check(&other);
+    }
+
     /// The pages the store track handed over since the last look.
     fn dirty(t: &track::Track) -> Vec<u32> {
         let mut v = Vec::new();
