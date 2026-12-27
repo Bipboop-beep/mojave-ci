@@ -572,8 +572,9 @@ fn spawn_particle_in<R: Real>(
         );
         let dir_roll = random_unit::<R>(e);
         let dir_chaos = R::load(e.mem.u32(this.addr() + SPAWN_DIR_CHAOS));
-        let pi = R::narrow(e.global::<f64>(PI_DOUBLE));
-        put(e, 0x48, (dir_chaos * R::load(dir_roll)) * pi);
+        let pi = e.global::<f64>(PI_DOUBLE);
+        let angle = (dir_chaos * R::load(dir_roll)).wide() * pi;
+        put(e, 0x48, R::narrow(angle));
         let turn_roll = random_unit::<R>(e);
         let two_pi = R::load(e.global::<u32>(TWO_PI));
         let table_size = R::narrow(e.global::<f64>(TABLE_SIZE));

@@ -3167,126 +3167,152 @@ fn spawn_spawn_particle_spawns_into_the_target() {
         Input::Flag,
     ])
     .max_cases(96)
-    .setup(|e, case| {
-        e.map(VALUES, 0x400);
-        e.mem.set_u32(VALUES, 0);
-        for i in 0..8 {
-            e.mem
-                .set_u32(RAND_VALUES + 4 * i, [0, 32767, 16384][(i % 3) as usize]);
+    .setup(spawn_case)
+    .run()
+    .assert_same();
+}
+
+fn spawn_case(e: &mut Engine, case: &engine_core::typed::diff::Case) -> Vec<u32> {
+    e.map(VALUES, 0x400);
+    e.mem.set_u32(VALUES, 0);
+    for i in 0..8 {
+        e.mem
+            .set_u32(RAND_VALUES + 4 * i, [0, 32767, 16384][(i % 3) as usize]);
+    }
+    e.register(0x00ec_adb8, |e, _| {
+        let index = e.mem.u32(VALUES);
+        e.mem.set_u32(VALUES, index + 1);
+        ret_word(e.mem.u32(RAND_VALUES + 4 * index))
+    });
+    for (address, value) in [
+        (0x0102_9790, 32767.0f64),
+        (0x0101_2070, 1.0f64),
+        (0x0101_ff40, std::f64::consts::PI),
+        (0x0102_8338, 512.0f64),
+        (0x0101_1588, 0.5f64),
+        (0x0101_2060, 0.0f64),
+    ] {
+        e.map(address, 8);
+        e.mem.set_u64(address, value.to_bits());
+    }
+    for (address, value) in [
+        (0x011a_eb34, 2.0 * std::f32::consts::PI),
+        (0x010c_09c0, 0.0001f32),
+        (0x0101_2054, -1.0f32),
+    ] {
+        e.map(address, 4);
+        e.mem.set_u32(address, value.to_bits());
+    }
+    e.map(0x010b_e248, 2);
+    e.mem.set_u16(0x010b_e248, 0xffff);
+    e.map(0x011a_9448, 0x24);
+    for i in 0..9u32 {
+        e.mem
+            .set_u32(0x011a_9448 + 4 * i, if i % 4 == 0 { ONE } else { 0 });
+    }
+    e.map(0x011f_52e0, 0x800);
+    e.map(0x011f_4ae0, 0x800);
+    for i in 0..512u32 {
+        e.mem.set_u32(0x011f_52e0 + 4 * i, case.word(3));
+        e.mem.set_u32(0x011f_4ae0 + 4 * i, case.word(3) + i);
+    }
+    e.register(0x00ec_62c0, |_, a| {
+        let v = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
+        ret_word(v as i32 as u32)
+    });
+    e.register(0x00ec_6040, |_, a| Ret {
+        st0: f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt(),
+        ..Ret::default()
+    });
+    e.register(0x0052_4c40, |e, a| {
+        let bytes = e.mem.bytes(a[2], 12);
+        e.mem.write(a[1], &bytes);
+        ret_word(a[1])
+    });
+    e.register(0x004b_4880, |e, a| {
+        let bytes = e.mem.bytes(a[0], 52);
+        e.mem.write(a[1], &bytes);
+        Ret::default()
+    });
+    e.register(0x00a8_5520, |e, a| {
+        let bytes = e.mem.bytes(a[0], 36);
+        e.mem.write(a[1], &bytes);
+        ret_word(a[1])
+    });
+    e.register(0x0043_f8d0, |e, a| {
+        let bytes = e.mem.bytes(a[2], 36);
+        e.mem.write(a[1], &bytes);
+        ret_word(a[1])
+    });
+    e.register(0x0047_6980, |e, a| {
+        for row in 0..3 {
+            let bytes = e.mem.bytes(a[1 + row], 12);
+            e.mem.write(a[0] + 12 * row as u32, &bytes);
         }
-        e.register(0x00ec_adb8, |e, _| {
-            let index = e.mem.u32(VALUES);
-            e.mem.set_u32(VALUES, index + 1);
-            ret_word(e.mem.u32(RAND_VALUES + 4 * index))
-        });
-        for (address, value) in [
-            (0x0102_9790, 32767.0f64),
-            (0x0101_2070, 1.0f64),
-            (0x0101_ff40, std::f64::consts::PI),
-            (0x0102_8338, 512.0f64),
-            (0x0101_1588, 0.5f64),
-            (0x0101_2060, 0.0f64),
-        ] {
-            e.map(address, 8);
-            e.mem.set_u64(address, value.to_bits());
-        }
-        for (address, value) in [
-            (0x011a_eb34, 2.0 * std::f32::consts::PI),
-            (0x010c_09c0, 0.0001f32),
-            (0x0101_2054, -1.0f32),
-        ] {
-            e.map(address, 4);
-            e.mem.set_u32(address, value.to_bits());
-        }
-        e.map(0x010b_e248, 2);
-        e.mem.set_u16(0x010b_e248, 0xffff);
-        e.map(0x011a_9448, 0x24);
-        for i in 0..9u32 {
-            e.mem
-                .set_u32(0x011a_9448 + 4 * i, if i % 4 == 0 { ONE } else { 0 });
-        }
-        e.map(0x011f_52e0, 0x800);
-        e.map(0x011f_4ae0, 0x800);
-        for i in 0..512u32 {
-            e.mem.set_u32(0x011f_52e0 + 4 * i, case.word(3));
-            e.mem.set_u32(0x011f_4ae0 + 4 * i, case.word(3) + i);
-        }
-        e.register(0x00ec_62c0, |_, a| {
-            let v = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
-            ret_word(v as i32 as u32)
-        });
-        e.register(0x00ec_6040, |_, a| Ret {
-            st0: f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt(),
-            ..Ret::default()
-        });
-        e.register(0x0052_4c40, |e, a| {
-            let bytes = e.mem.bytes(a[2], 12);
-            e.mem.write(a[1], &bytes);
-            ret_word(a[1])
-        });
-        e.register(0x004b_4880, |e, a| {
-            let bytes = e.mem.bytes(a[0], 52);
-            e.mem.write(a[1], &bytes);
-            Ret::default()
-        });
-        e.register(0x00a8_5520, |e, a| {
-            let bytes = e.mem.bytes(a[0], 36);
-            e.mem.write(a[1], &bytes);
-            ret_word(a[1])
-        });
-        e.register(0x0043_f8d0, |e, a| {
-            let bytes = e.mem.bytes(a[2], 36);
-            e.mem.write(a[1], &bytes);
-            ret_word(a[1])
-        });
-        e.register(0x0047_6980, |e, a| {
-            for row in 0..3 {
-                let bytes = e.mem.bytes(a[1 + row], 12);
-                e.mem.write(a[0] + 12 * row as u32, &bytes);
-            }
-            ret_word(a[0])
-        });
-        let this = e.mem.alloc(0x34);
-        let target = e.mem.alloc(0x110);
-        let target_data = spawn_data(e, 4);
-        e.mem.set_u32(target + 0xb8, target_data);
-        e.mem.set_u32(this + 0x10, target);
-        let source = if case.word(1) != 0 {
-            target
+        ret_word(a[0])
+    });
+    let this = e.mem.alloc(0x34);
+    let target = e.mem.alloc(0x110);
+    let target_data = spawn_data(e, 4);
+    e.mem.set_u32(target + 0xb8, target_data);
+    e.mem.set_u32(this + 0x10, target);
+    let source = if case.word(1) != 0 {
+        target
+    } else {
+        let source = e.mem.alloc(0x110);
+        let source_data = spawn_data(e, 4);
+        e.mem.set_u32(source + 0xb8, source_data);
+        let vertices = e.mem.u32(source_data + 0x20);
+        e.mem.set_u32(vertices, HALF);
+        e.mem.set_u32(vertices + 8, case.word(0));
+        let infos = e.mem.u32(source_data + 0x70);
+        e.mem.set_u32(infos + 8, case.word(0));
+        e.mem.set_u16(infos + 0x18, case.word(2) as u16);
+        source
+    };
+    let data = e.mem.u32(source + 0xb8);
+    let source_vtable = e.mem.alloc(0x100);
+    e.mem.set_u32(source_vtable + 0xa8, 0x00ff_60e0);
+    e.mem.set_u32(data, source_vtable);
+    let target_vtable = e.mem.alloc(0x100);
+    e.mem.set_u32(target_vtable + 0xa8, 0x00ff_60e0);
+    e.mem.set_u32(target_data, target_vtable);
+    scratch(e, &[u32::from(case.word(4) != 0)]);
+    e.register(0x00ff_60e0, |e, _| {
+        ret_word(if e.mem.u32(SCRATCH) != 0 {
+            0xffff
         } else {
-            let source = e.mem.alloc(0x110);
-            let source_data = spawn_data(e, 4);
-            e.mem.set_u32(source + 0xb8, source_data);
-            let vertices = e.mem.u32(source_data + 0x20);
-            e.mem.set_u32(vertices, HALF);
-            e.mem.set_u32(vertices + 8, case.word(0));
-            let infos = e.mem.u32(source_data + 0x70);
-            e.mem.set_u32(infos + 8, case.word(0));
-            e.mem.set_u16(infos + 0x18, case.word(2) as u16);
-            source
-        };
-        let data = e.mem.u32(source + 0xb8);
-        let source_vtable = e.mem.alloc(0x100);
-        e.mem.set_u32(source_vtable + 0xa8, 0x00ff_60e0);
-        e.mem.set_u32(data, source_vtable);
-        let target_vtable = e.mem.alloc(0x100);
-        e.mem.set_u32(target_vtable + 0xa8, 0x00ff_60e0);
-        e.mem.set_u32(target_data, target_vtable);
-        scratch(e, &[u32::from(case.word(4) != 0)]);
-        e.register(0x00ff_60e0, |e, _| {
-            ret_word(if e.mem.u32(SCRATCH) != 0 {
-                0xffff
-            } else {
-                0x7777_0001
-            })
-        });
-        vec![
-            this,
-            5.0f32.to_bits(),
-            1.0f32.to_bits(),
-            0xabcd_0000u32,
-            source,
-        ]
+            0x7777_0001
+        })
+    });
+    vec![
+        this,
+        5.0f32.to_bits(),
+        1.0f32.to_bits(),
+        0xabcd_0000u32,
+        source,
+    ]
+}
+
+#[test]
+fn spawn_particle_direction_chaos() {
+    use engine_core::typed::diff::{Case, Value};
+    Diff::new(entry!(
+        0x00c2_3ee0,
+        spawn::spawn_particle(Ptr<_>, u32, u32, u32, Ptr<_>)
+    ))
+    .by(particles_both)
+    .inputs(&[Input::Of(&[ONE])])
+    .setup(|e, _| {
+        let args = spawn_case(
+            e,
+            &Case([ONE, 0, 0, HALF, 0].into_iter().map(Value::Word).collect()),
+        );
+        e.mem.set_f32(args[0] + 0x28, 0.625);
+        for i in 0..512u32 {
+            e.mem.set_f32(0x011f_52e0 + 4 * i, i as f32 / 512.0);
+        }
+        args
     })
     .run()
     .assert_same();
