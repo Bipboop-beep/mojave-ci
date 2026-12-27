@@ -6765,3 +6765,8 @@ mod parameter_commands;
 mod quest_commands;
 #[path = "typed_scripts/reference_commands.rs"]
 mod reference_commands;
+
+#[path = "common/guest_writes.rs"]
+mod guest_writes;
+#[path = "typed_scripts/stores.rs"]
+mod stores;

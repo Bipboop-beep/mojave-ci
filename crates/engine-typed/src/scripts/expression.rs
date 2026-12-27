@@ -209,11 +209,11 @@ fn push_operand(e: &Engine, stack: u32, operand: Operand) {
 }
 
 #[inline]
-fn pop_operand(e: &Engine, stack: u32) -> Operand {
-    let index = e.mem.u32(stack + OPERAND_INDEX);
-    let operand = Operand::read(e, stack.wrapping_add(index.wrapping_mul(0x10)));
-    e.mem.set_u32(stack + OPERAND_INDEX, index.wrapping_sub(1));
-    operand
+fn pop_operand(e: &mut Engine, stack: u32) -> Operand {
+    e.with_stack(16, |e, out| {
+        pop_into(e, Ptr::new(stack), out);
+        Operand::read(e, out.addr())
+    })
 }
 
 #[inline]
@@ -260,7 +260,15 @@ pub fn operand_push(e: &mut Engine, this: Ptr, word0: u32, word1: u32, word2: u3
 // Typed from 00594cd0
 /// Pops the top operand into `out` (no bounds check) and answers `out`.
 pub fn operand_pop(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
-    pop_operand(e, this.addr()).write(e, out.addr());
+    pop_into(e, this, out)
+}
+
+fn pop_into(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
+    let stack = this.addr();
+    let index = e.mem.u32(stack + OPERAND_INDEX);
+    let slot = stack.wrapping_add(index.wrapping_mul(0x10));
+    Operand::read(e, slot).write(e, out.addr());
+    e.mem.set_u32(stack + OPERAND_INDEX, index.wrapping_sub(1));
     out
 }
 
@@ -920,12 +928,14 @@ pub fn eval(
             fail(e, base, 5);
             return 0.0;
         }
-        let last = pop_operand(e, operands);
-        last.write(e, current);
+        e.with_stack(16, |e, out| {
+            pop_into(e, Ptr::new(operands), out);
+            Operand::read(e, out.addr()).write(e, current);
+        });
         if !operands_empty(e, operands) {
             fail(e, base, 5);
             return 0.0;
         }
-        last.value()
+        Operand::read(e, current).value()
     })
 }
