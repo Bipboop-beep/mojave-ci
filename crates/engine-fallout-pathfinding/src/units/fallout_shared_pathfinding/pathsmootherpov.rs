@@ -1163,9 +1163,15 @@ pub fn fn_006aeb70(e: &mut Engine, this: Ptr) -> Ptr {
 /// A vertex position of `verts` element `index`: `0068f0a0` on its navmesh
 /// and `u16` vertex.
 fn vert_position(e: &mut Engine, verts: Ptr, index: u32) -> u32 {
-    let element = fn_006b3120(e, verts, index).addr();
+    let element = e
+        .inline_helper()
+        .call(0x006b_3120, &args![verts, index])
+        .u32();
     let vertex = u32::from(e.mem.u16(element + 4));
-    let element = fn_006b3120(e, verts, index).addr();
+    let element = e
+        .inline_helper()
+        .call(0x006b_3120, &args![verts, index])
+        .u32();
     let navmesh = e.mem.u32(element);
     e.call(NAVMESH_VERTEX, &args![navmesh, vertex]).u32()
 }

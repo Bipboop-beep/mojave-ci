@@ -576,9 +576,11 @@ fn equals_last(e: &mut Engine, s: u32, vert: u32, side: u32) -> bool {
 
 /// A vertex position of `verts` element `index`: `0068f0a0` on its navmesh and `u16` vertex.
 fn vert_position(e: &mut Engine, verts: u32, index: u32) -> u32 {
-    let element = edge_vert_at(e, Ptr::new(verts), index).addr();
+    let element =
+        typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(verts), index); inline).addr();
     let vertex = u32::from(e.mem.u16(element + 4));
-    let element = edge_vert_at(e, Ptr::new(verts), index).addr();
+    let element =
+        typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(verts), index); inline).addr();
     let navmesh = e.mem.u32(element);
     e.call(NAVMESH_VERTEX, &args![navmesh, vertex]).u32()
 }

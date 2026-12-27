@@ -51448,6 +51448,27 @@ fn pov29_corner_args(e: &mut Engine, case: &Case) -> Vec<u32> {
 }
 
 #[test]
+fn corner_pov_reaches_replaced_edge_lookup() {
+    use engine_core::typed::diff::Value::{Word, F32};
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&[&pathing::PATHING], "");
+    let mut values = vec![F32(0); 11];
+    for i in [2, 9, 10] {
+        values[i] = Word(0);
+    }
+    let args = pov29_corner_args(&mut e, &Case(values));
+    let indices = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = indices.clone();
+    e.register_double(0x006b_3120, move |e, a| {
+        seen.borrow_mut().push(a[1]);
+        ret(e.mem.u32(a[0] + 4) + 0x20 * a[1])
+    });
+    e.call(0x006a_eba0, &args);
+    // Two reads per position for the first vertex and its neighbour.
+    assert_eq!(*indices.borrow(), [0, 0, 1, 1]);
+}
+
+#[test]
 fn pov29_corner_pov() {
     Diff::new(entry!(
         0x006a_eba0,
