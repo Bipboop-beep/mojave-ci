@@ -165,17 +165,17 @@ pub fn update_player(e: &mut Engine, this: u32) {
     let x = e.mem.u32(position);
     let y = e.mem.u32(position.wrapping_add(4));
     let z = e.mem.u32(position.wrapping_add(8));
-    if cell == 0 || typed_call!(FAMILY, 0x0042_5fd0, cell_is_interior(e, cell)) {
-        return;
-    }
-    if holds(e, cell, x, y) {
-        return;
-    }
     e.with_stack(12, |e, local| {
         let local = local.addr();
         e.mem.set_u32(local, x);
         e.mem.set_u32(local.wrapping_add(4), y);
         e.mem.set_u32(local.wrapping_add(8), z);
+        if cell == 0 || typed_call!(FAMILY, 0x0042_5fd0, cell_is_interior(e, cell)) {
+            return;
+        }
+        if holds(e, cell, local) {
+            return;
+        }
         let world_space = typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_ddd0,
@@ -471,12 +471,12 @@ pub fn cell_grid_y(e: &mut Engine, this: u32) -> i32 {
 
 /// Whether the point (x, y as float bits) lies in the exterior cell: each rounded to an integer
 /// (`00406d90`, `FISTP` to nearest) and shifted down 12 bits is the cell's grid coordinate.
-fn holds(e: &Engine, cell: u32, x: u32, y: u32) -> bool {
+fn holds(e: &Engine, cell: u32, point: u32) -> bool {
     if e.mem.u8(cell.wrapping_add(CELL_FLAGS)) & 1 != 0 {
         return false;
     }
-    let cell_x = fistp(f64::from(f32::from_bits(x))) >> 12;
-    let cell_y = fistp(f64::from(f32::from_bits(y))) >> 12;
+    let cell_x = fistp(f64::from(e.mem.f32(point))) >> 12;
+    let cell_y = fistp(f64::from(e.mem.f32(point.wrapping_add(4)))) >> 12;
     let data = exterior_data(e, cell);
     let grid = |at: u32| if data == 0 { 0 } else { e.mem.u32(at) as i32 };
     cell_x == grid(data) && cell_y == grid(data.wrapping_add(4))
@@ -486,9 +486,7 @@ fn holds(e: &Engine, cell: u32, x: u32, y: u32) -> bool {
 /// `thiscall(cell, &point)`, `ret 4`: whether the point's x and y lie in this exterior cell (false
 /// for an interior one).
 pub fn cell_holds_point(e: &mut Engine, this: u32, point: u32) -> bool {
-    let x = e.mem.u32(point);
-    let y = e.mem.u32(point.wrapping_add(4));
-    holds(e, this, x, y)
+    holds(e, this, point)
 }
 
 // Typed from 00451530

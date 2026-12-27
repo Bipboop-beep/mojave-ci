@@ -3385,12 +3385,12 @@ pub fn main_on_idle_update_player(e: &mut Engine, this: Ptr) {
         e.mem.u32(position + 4),
         e.mem.u32(position + 8),
     ];
-    if cell == 0 || e.call(0x0042_5fd0, &args![cell]).u8() != 0 {
-        return;
-    }
     e.with_stack(12, |e, buffer| {
         for (index, word) in coordinates.iter().enumerate() {
             e.mem.set_u32(buffer.addr() + index as u32 * 4, *word);
+        }
+        if cell == 0 || e.call(0x0042_5fd0, &args![cell]).u8() != 0 {
+            return;
         }
         if e.call(0x0055_0200, &args![cell, buffer]).u8() != 0 {
             return;
