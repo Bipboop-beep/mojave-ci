@@ -365,3 +365,98 @@ fn matching_edge_of_reaches_the_replaced_search() {
     reached.check();
     report.assert_same();
 }
+
+const MAP_BASE_DESTROY: u32 = 0x0069_b730;
+
+/// The map's destructor hands on to the base's after the buckets are cleared.
+#[test]
+fn map_destroy_reaches_a_replaced_base_destructor() {
+    const CLEAR_BUCKETS: u32 = 0x0043_8af0;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x0069_b6d0, vertex_map::map_destroy(Ptr)))
+        .common()
+        .plain(0x0069_b6d0)
+        .inputs(&[Input::Flag])
+        .setup(move |e, _| {
+            stand_ins(e);
+            let map = e.mem.alloc(0x10);
+            seen.expect(
+                e,
+                vec![(CLEAR_BUCKETS, vec![map]), (MAP_BASE_DESTROY, vec![map])],
+            );
+            for addr in [CLEAR_BUCKETS, MAP_BASE_DESTROY] {
+                seen.stand_in(e, addr, |_, _| ret(0));
+            }
+            vec![map]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The base's own deleting destructor calls it before the block is freed.
+#[test]
+fn map_base_delete_reaches_a_replaced_base_destructor() {
+    const FREE: u32 = 0x0040_1030;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0069_b870,
+        vertex_map::vertex_map_base_delete(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .plain(0x0069_b870)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(move |e, case| {
+        stand_ins(e);
+        let map = e.mem.alloc(0x10);
+        let mut expected = vec![(MAP_BASE_DESTROY, vec![map])];
+        if case.word(0) & 1 != 0 {
+            expected.push((FREE, vec![map]));
+        }
+        seen.expect(e, expected);
+        for addr in [MAP_BASE_DESTROY, FREE] {
+            seen.stand_in(e, addr, |_, _| ret(0));
+        }
+        vec![map, case.word(0)]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The hash is another than the real one, with a high word the division has to leave out.
+#[test]
+fn hash_index_reaches_a_replaced_key_hash() {
+    const KEY_HASH: u32 = 0x0069_b640;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0069_b620,
+        vertex_map::vertex_key_hash_index(Ptr, u32, u32) -> u32
+    ))
+    .common()
+    .plain(0x0069_b620)
+    .local_at(KEY_HASH, 0, 8)
+    .inputs(&[Input::Word, Input::Word, Input::Of(&[7, 1, 0x25])])
+    .setup(move |e, case| {
+        stand_ins(e);
+        let map = e.mem.alloc(0x10);
+        e.mem.set_u32(map + 4, case.word(2));
+        seen.expect(e, vec![(KEY_HASH, vec![LOCAL])]);
+        let key = [case.word(0), case.word(1)];
+        seen.stand_in(e, KEY_HASH, move |e, a| {
+            assert_eq!([e.mem.u32(a[0]), e.mem.u32(a[0] + 4)], key);
+            Ret {
+                eax: key[0].wrapping_mul(3) ^ key[1],
+                edx: 0x5a5a_5a5a,
+                ..Ret::default()
+            }
+        });
+        vec![map, case.word(0), case.word(1)]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

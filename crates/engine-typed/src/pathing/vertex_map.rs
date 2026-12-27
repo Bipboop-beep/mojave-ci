@@ -237,7 +237,7 @@ pub fn vertex_key_hash_index(e: &mut Engine, this: Ptr, low: u32, high: u32) -> 
     let hash = e.with_stack(8, |e, key| {
         e.mem.set_u32(key.addr(), low);
         e.mem.set_u32(key.addr() + 4, high);
-        vertex_key_hash(e, key)
+        typed_call!(FAMILY, 0x0069_b640, vertex_key_hash(e, key))
     });
     super::low_word(hash as i64) % e.mem.u32(this.addr() + 4)
 }
@@ -319,7 +319,7 @@ pub fn map_destroy(e: &mut Engine, this: Ptr) {
         0x0043_8af0,
         crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
     );
-    map_base_destroy(e, this);
+    typed_call!(FAMILY, 0x0069_b730, map_base_destroy(e, this));
 }
 
 // Typed from 0069b730
@@ -363,7 +363,7 @@ pub fn map_item_release(e: &mut Engine, this: Ptr, item: Ptr) {
 /// Scalar-deleting destructor for the fast-vertex map base (`thiscall(this, flags) -> this`): the
 /// base destructor (`0069b730`), the object freed (`00401030`) when bit 0 of `flags` is set.
 pub fn vertex_map_base_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    map_base_destroy(e, this);
+    typed_call!(FAMILY, 0x0069_b730, map_base_destroy(e, this));
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

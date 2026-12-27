@@ -3283,11 +3283,11 @@ pub fn ni_t_map_fast_vertex_key_to_hash_index(
     let hash = e.with_stack(8, |e, key| {
         e.mem.set_u32(key.addr(), low);
         e.mem.set_u32(key.addr() + 4, high);
-        fn_0069b640(e, key)
+        e.call(0x0069_b640, &args![key]).u32()
     });
     // `DIV` in 0069b620 clears EDX before dividing, so only EAX (the low
     // word of this 64-bit hash) participates in the unsigned remainder.
-    (hash as u32) % e.mem.u32(this.addr() + 4)
+    hash % e.mem.u32(this.addr() + 4)
 }
 
 // Translated from 0069b640 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3342,7 +3342,7 @@ pub fn ni_t_map_fast_vertex_set_value(
 pub fn fn_0069b6d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0106_b184);
     e.call(0x0043_8af0, &args![this]);
-    fn_0069b730(e, this);
+    e.call(0x0069_b730, &args![this]);
 }
 
 // Translated from 0069b730 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3411,7 +3411,7 @@ pub fn fn_0069b840(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 0069b870 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar-deleting destructor for the fast-vertex map base.
 pub fn fn_0069b870(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0069b730(e, this);
+    e.call(0x0069_b730, &args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
