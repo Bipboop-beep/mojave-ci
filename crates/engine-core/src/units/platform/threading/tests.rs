@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod cases {
+    use super::super::*;
     use crate::units::platform::tests::{
         call, kernel_engine, log, thread_engine, CLOSE_HANDLE, CREATE_EVENT_A, CREATE_SEMAPHORE_A,
         CREATE_THREAD, GET_CURRENT_THREAD, GET_EXIT_CODE_THREAD, RELEASE_SEMAPHORE, RESET_EVENT,
