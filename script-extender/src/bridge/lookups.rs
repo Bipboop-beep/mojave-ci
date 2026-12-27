@@ -1,12 +1,19 @@
 //! What the bridge looks up while the game runs, looked up here first. A miss there is a stop in
-//! the middle of play, not an error of the compiler:
+//! the middle of play, or an answer of 0 to a plugin, not an error of the compiler:
 //! - the engine's Windows functions, which the bridge asks for by name (`win.rs`, `waits.rs`,
 //!   `x86.rs`). The names are read from those files, so a new one is covered as it is written;
+//! - the engine's Windows functions that a DLL can ask for by name (`FOR_DLLS`);
 //! - the methods of the engine's Direct3D, DirectInput, DirectSound and DirectShow objects, which
 //!   a DLL calls by the address in the object's table (`src/tables/com.txt`).
+//!
+//! These tests see that something is there, not what it does. Two functions exchanged behind their
+//! names or addresses stay green, so whoever moves such a function also needs a check of what it
+//! does: a call through its name or address whose result tells it from its neighbours.
+//! Not seen either: the number of words in a row of com.txt, and the import places in `waits.rs`
+//! and `mod.rs`.
 
 use super::{win, x86};
-use engine_core::Engine;
+use engine_core::{Engine, Ret};
 use engine_platform::machine_table::{display_part, DisplayInputs, Mode, Monitor};
 use engine_platform::{d3d9, d3d9device, d3d9query, d3d9resource, dinput, dsound};
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,7 +55,17 @@ fn no_code(b: &[u8], in_word: bool) -> Option<usize> {
     };
     match b {
         [b'/', b'/', ..] => Some(find(2, b"\n") - 1),
-        [b'/', b'*', ..] => Some(find(2, b"*/")),
+        [b'/', b'*', ..] => {
+            let (mut depth, mut i) = (1, 2);
+            while depth > 0 && i < b.len() {
+                match b[i..] {
+                    [b'/', b'*', ..] => (depth, i) = (depth + 1, i + 2),
+                    [b'*', b'/', ..] => (depth, i) = (depth - 1, i + 2),
+                    _ => i += 1,
+                }
+            }
+            Some(i)
+        }
         [b'"', ..] => {
             let mut i = 1;
             while b[i] != b'"' {
@@ -74,7 +91,14 @@ fn no_code(b: &[u8], in_word: bool) -> Option<usize> {
 impl Source {
     fn new(file: &str, text: &str) -> Source {
         // A file's own tests stand at its end.
-        let text = text.split("#[cfg(test)]\nmod tests {").next().unwrap();
+        let (text, tests) = text
+            .split_once("#[cfg(test)]\nmod tests {")
+            .unwrap_or((text, "\n}"));
+        assert_eq!(
+            tests.find("\n}"),
+            Some(tests.trim_end().len() - 2),
+            "{file}: code after its tests is not read"
+        );
         let mut code = text.as_bytes().to_vec();
         let mut i = 0;
         while i < code.len() {
@@ -229,14 +253,28 @@ impl Source {
             };
         }
         if !e.is_empty() && e.bytes().all(part_of_word) {
+            // Only where nothing else can have bound the word: its last mention before this one is
+            // the `let` of a block around this place, or there is none and it is a parameter.
             let declared = format!("let {e} = ");
-            if let Some(i) = self.code[f.body.start..start].rfind(&declared) {
-                let from = f.body.start + i + declared.len();
-                let end = from + self.code[from..].find(';').expect("a statement's end");
-                return self.names(f, from..end, names);
-            }
-            if let Some(&(i, _)) = f.texts.iter().find(|(_, name)| *name == e) {
-                return names.push(Name::Parameter(i));
+            match self.words(e, f.body.start..start).last() {
+                Some(&i) if self.code[..i + e.len() + 3].ends_with(&declared) => {
+                    let from = i + e.len() + 3;
+                    let end = from + self.code[from..].find(';').expect("a statement's end");
+                    let mut depth = 0;
+                    let around = self.code[end..start].bytes().all(|b| {
+                        depth += i32::from(b == b'{') - i32::from(b == b'}');
+                        depth >= 0
+                    });
+                    if around {
+                        return self.names(f, from..end, names);
+                    }
+                }
+                None => {
+                    if let Some(&(i, _)) = f.texts.iter().find(|(_, name)| *name == e) {
+                        return names.push(Name::Parameter(i));
+                    }
+                }
+                _ => {}
             }
         }
         self.stop(
@@ -277,7 +315,16 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
                         match name {
                             Name::Written(name) => found(open, &name),
                             Name::Parameter(i) => {
-                                askers.insert(f.name, i);
+                                let declared = s.code[..f.body.start].rfind("fn ").unwrap();
+                                if !s.words("self", declared..f.body.start).is_empty() {
+                                    s.stop(open, "a method asks: its calls are not read");
+                                }
+                                if askers.insert(f.name, i).is_some_and(|other| other != i) {
+                                    s.stop(
+                                        open,
+                                        "asks for two of its parameters: teach lookups.rs",
+                                    );
+                                }
                             }
                         }
                     }
@@ -290,8 +337,48 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
         for asker in askers.keys() {
             for at in s.words(asker, 0..s.code.len()) {
                 let line = s.code[..at].rfind('\n').map_or(0, |i| i + 1);
-                if s.code[line..at].starts_with("pub") && s.code[..at].ends_with("fn ") {
+                let before = s.code[line..at].trim_start();
+                if before.starts_with("pub") && before.ends_with("fn ") {
                     s.stop(at, "other files can ask through this: teach lookups.rs");
+                }
+            }
+        }
+
+        // An asker under another name, or handed on. A variable may have the name of one, where the
+        // function's first mention of the word declares it.
+        for asker in askers.keys() {
+            let bare = |&at: &usize| !s.code[at + asker.len()..].starts_with('(');
+            for at in s.words(asker, 0..s.code.len()).into_iter().filter(bare) {
+                let head = around(at).map(|f| s.code[..f.body.start].rfind("fn ").unwrap());
+                let first = s.words(asker, head.unwrap_or(at)..at + asker.len());
+                let first = first.into_iter().find(bare).unwrap();
+                let declared = s.code[first + asker.len()..].starts_with(": ")
+                    || s.code[..first].ends_with("let ");
+                if *asker == "eng" || !declared {
+                    s.stop(
+                        at,
+                        &format!("`{asker}` without a call: its calls are not read"),
+                    );
+                }
+            }
+        }
+        // The two tables that `engine_functions` joins, read past it. Both are in a module called
+        // so; under another name, or in a list of imports, they would not be found.
+        for module in ["engine_platform", "platform"] {
+            for at in s.words(module, 0..s.code.len()) {
+                let after = &s.code[at + module.len()..];
+                let item = after.strip_prefix("::").unwrap_or("");
+                if !item.starts_with(|c: char| c.is_ascii_alphabetic()) {
+                    s.stop(
+                        at,
+                        "write out what is used of this module: lookups.rs reads it",
+                    );
+                }
+                let imports = item.strip_prefix("imports");
+                if imports.is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic()))
+                    && around(at).is_none_or(|f| f.name != "engine_functions")
+                {
+                    s.stop(at, "reads the engine's functions past `engine_functions`");
                 }
             }
         }
@@ -300,7 +387,14 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
         for at in s.words("engine_table", 0..s.code.len()) {
             let place = around(at).map(|f| f.name);
             let declared = s.code[..at].ends_with("fn ");
-            if !declared && !matches!(place, Some("eng" | "windows" | "proc_address")) {
+            let by_name = [
+                "()\n        .get(name)",
+                "().get(name)",
+                "().contains_key(name",
+            ];
+            let by_name = by_name.iter().any(|b| s.code[at + 12..].starts_with(b));
+            let asker = matches!(place, Some("eng" | "windows" | "proc_address"));
+            if !declared && !(asker && by_name) {
                 s.stop(
                     at,
                     "reads the engine's functions: teach lookups.rs its names",
@@ -322,6 +416,7 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
             let table = before
                 .strip_prefix("let ")
                 .and_then(|l| l.strip_suffix(" = "))
+                .filter(|l| l.bytes().all(part_of_word))
                 .unwrap_or_else(|| s.stop(at, "teach lookups.rs which names this asks for"));
             for at in s.words(table, at..f.body.end) {
                 let open = at + table.len();
@@ -349,6 +444,7 @@ fn bridge() -> Vec<Source> {
     let mut files: Vec<_> = std::fs::read_dir(folder)
         .expect("the bridge's source")
         .map(|entry| entry.unwrap().path())
+        .inspect(|path| assert!(path.is_file(), "{path:?}: lookups.rs reads no subfolder"))
         .collect();
     files.sort();
     let name = |file: &std::path::Path| file.file_name().unwrap().to_str().unwrap().to_owned();
@@ -429,6 +525,65 @@ fn no_other_name_is_two_functions() {
     }
 }
 
+/// Every name in the engine's import table that a DLL can ask for too (it has a row in pops.txt).
+/// The bridge answers for some of these itself, mostly by asking the engine. For the others, a name
+/// that leaves the table stops nothing: the DLL's call is answered with 0, which means success for
+/// many functions. Who adds a function to the engine's table adds its name here.
+const FOR_DLLS: &str = "
+    AdjustWindowRect AdjustWindowRectEx CloseHandle CoCreateInstance CoFreeUnusedLibraries
+    CoInitialize CoInitializeEx CoTaskMemAlloc CoTaskMemFree CoUninitialize CommandLineToArgvW
+    CompareFileTime CopyFileA CreateDirectoryA CreateEventA CreateFileA CreateFileW CreateMutexA
+    CreateSemaphoreA CreateThread CreateWindowExA D3DPERF_SetOptions
+    D3DXCreateCubeTextureFromFileInMemory D3DXCreateTextureFromFileInMemory
+    D3DXGetImageInfoFromFileInMemory D3DXGetPixelShaderProfile D3DXGetVertexShaderProfile
+    D3DXMatrixInverse D3DXMatrixMultiply D3DXMatrixMultiplyTranspose D3DXMatrixRotationYawPitchRoll
+    D3DXMatrixTranspose D3DXPlaneNormalize D3DXPlaneTransform D3DXVec3Normalize
+    D3DXVec3TransformCoord D3DXVec3TransformNormal D3DXVec4Transform DefWindowProcA
+    DeleteCriticalSection DeleteFileA DirectInput8Create DispatchMessageA EnterCriticalSection
+    EnumDisplayDevicesA ExitProcess ExitThread FileTimeToLocalFileTime FileTimeToSystemTime
+    FindClose FindFirstFileA FindNextFileA FindWindowA FreeEnvironmentStringsW FreeLibrary GetACP
+    GetActiveWindow GetAsyncKeyState GetCPInfo GetClassLongA GetCommandLineA GetCommandLineW
+    GetCurrentDirectoryA GetCurrentProcess GetCurrentProcessId GetCurrentThread GetCurrentThreadId
+    GetDoubleClickTime GetEnvironmentStringsW GetExitCodeThread GetFileAttributesA GetFileSizeEx
+    GetFileType GetFullPathNameA GetLastError GetLocalTime GetModuleFileNameA GetModuleHandleA
+    GetModuleHandleW GetOEMCP GetPrivateProfileIntA GetPrivateProfileStringA GetProcAddress
+    GetStartupInfoA GetStdHandle GetStockObject GetStringTypeW GetSystemInfo GetSystemMetrics
+    GetSystemTimeAsFileTime GetTickCount GetTimeZoneInformation GetUserNameA GetWindowLongA
+    GlobalMemoryStatus GlobalMemoryStatusEx HeapAlloc HeapCreate HeapFree HeapReAlloc
+    InitializeCriticalSection InitializeCriticalSectionAndSpinCount InterlockedCompareExchange
+    InterlockedDecrement InterlockedExchange InterlockedExchangeAdd InterlockedIncrement
+    IsDebuggerPresent IsValidCodePage LCMapStringW LeaveCriticalSection LoadIconA LoadLibraryA
+    LocalFree MessageBoxA MoveFileA MultiByteToWideChar PeekMessageA QueryPerformanceCounter
+    QueryPerformanceFrequency RaiseException ReadFile RegCloseKey RegOpenKeyExA RegQueryValueExA
+    RegisterClassA ReleaseSemaphore ResetEvent ResumeThread SHGetFolderPathA SetEvent
+    SetFilePointer SetForegroundWindow SetHandleCount SetLastError SetThreadIdealProcessor
+    SetThreadPriority SetUnhandledExceptionFilter SetWindowPos SetWindowTextA ShellExecuteA Sleep
+    SuspendThread SwapMouseButton SystemTimeToTzSpecificLocalTime TlsAlloc TlsFree TlsGetValue
+    TlsSetValue TranslateMessage TryEnterCriticalSection VirtualAlloc VirtualFree
+    WaitForMultipleObjects WaitForSingleObject WideCharToMultiByte WriteFile
+    WritePrivateProfileStringA _BinkClose@4 _BinkCopyToBufferRect@44 _BinkDoFrame@4
+    _BinkNextFrame@4 _BinkOpen@8 _BinkOpenDirectSound@4 _BinkPause@8 _BinkSetSoundSystem@8
+    _BinkWait@4 lstrcatA lstrcpyA mmioAdvance mmioAscend mmioClose mmioDescend mmioGetInfo
+    mmioOpenA mmioRead timeGetTime
+";
+
+#[test]
+fn every_windows_function_a_dll_can_ask_for_is_there() {
+    let _engine = Engine::new();
+    let there: BTreeSet<&str> = win::engine_functions()
+        .into_keys()
+        .filter(|name| x86::pop_of(name).is_some())
+        .collect();
+    let listed: BTreeSet<&str> = FOR_DLLS.split_whitespace().collect();
+    let lost: Vec<_> = listed.difference(&there).collect();
+    assert!(
+        lost.is_empty(),
+        "these left the engine's table, so a DLL that asks may get 0: {lost:?}"
+    );
+    let new: Vec<_> = there.difference(&listed).collect();
+    assert!(new.is_empty(), "add these to FOR_DLLS: {new:?}");
+}
+
 /// The reader of the names on a source with every way to ask that the bridge has.
 #[test]
 fn the_names_are_read_from_every_way_to_ask() {
@@ -459,12 +614,35 @@ fn the_names_are_read_from_every_way_to_ask() {
         "let all = engine_functions(); all.get(other)",
         "engine_table().get(other)",
         "import(other)",
+        "let ask = eng; ask(e, \"A\")",
+        "with(e, eng, \"A\")",
+        "let all: Table = engine_functions(); all[\"A\"]",
+        "engine_platform::imports().iter().find(|i| i.1 == \"A\")",
+        "use engine_platform::{imports as all}; all()",
+        "use engine_core::units::platform as p; p::imports()",
+        "let ask = outer; ask(e, &[], \"A\")",
+        "let a = \"A\"; for a in [\"B\"] { eng(e, a) }",
+        "if x { let a = \"A\"; } eng(e, a)",
     ] {
         assert!(
             std::panic::catch_unwind(|| asks(unread)).is_err(),
             "{unread} was not noticed"
         );
     }
+    for unread in [
+        "impl X { fn ask(&self, e: &mut Engine, name: &str) { eng(e, name) } }",
+        "fn ask(e: &mut Engine, name: &str) { for name in [\"A\"] { eng(e, name) } }",
+        "fn ask(e: &mut Engine, a: &str, b: &str) { eng(e, a); eng(e, b) }",
+        "#[cfg(test)]\nmod tests {\n}\nfn ask(e: &mut Engine) { eng(e, \"A\") }\n",
+    ] {
+        let text = format!("{through}{unread}");
+        assert!(
+            std::panic::catch_unwind(|| read(&text)).is_err(),
+            "{unread} was not noticed"
+        );
+    }
+    assert_eq!(asks("let outer = 1; other(outer); eng(e, \"A\")"), ["A"]);
+    assert_eq!(asks("/* /* \" */ \" */ eng(e, \"A\")"), ["A"]);
 }
 
 // ---- methods by address ----
@@ -752,6 +930,20 @@ fn objects(rows: &Rows) -> (Engine, Vec<Methods>) {
     let distortion = m.method(buffer, 23, &[class, 0, iid], &[]);
     let (class, iid) = (m.id(&FILTER_GRAPH), m.id(&GRAPH_BUILDER));
     let graph = m.import("ole32.dll", "CoCreateInstance", &[class, 0, 1, iid], &[]);
+    // The pin that `Render` hands to the other side's `Connect`, which takes note and says no.
+    let connect = 0x7f00_0000;
+    m.e.register(connect, |e, words| {
+        let table = e.mem.u32(words[1]);
+        e.mem.set_u32(words[0] + 4, table);
+        Ret {
+            eax: 0x8000_4005,
+            ..Ret::default()
+        }
+    });
+    let other_table = m.put(&[0, 0, 0, connect]);
+    let other = m.put(&[other_table, 0]);
+    m.e.vcall(graph, 4 * 12, &[other]);
+    let pin = other + 4;
     // com.txt has numbers for the names of these. A graph's five interfaces lie side by side.
     for (object, interface) in [
         (listener, &["Listener"]),
@@ -762,6 +954,7 @@ fn objects(rows: &Rows) -> (Engine, Vec<Methods>) {
         (graph + 8, &["MediaPosition"]),
         (graph + 12, &["BasicAudio"]),
         (graph + 16, &["MediaEvent"]),
+        (pin, &["Pin"]),
     ] {
         let count = rows.values().filter(|r| r.0 == interface[0]).count();
         tables.push(Methods {
@@ -937,7 +1130,8 @@ fn every_device_method_a_dll_can_reach_has_its_row() {
     let new: Vec<_> = known.difference(&not_there).collect();
     assert!(
         new.is_empty(),
-        "listed as leading to no method, but they do: {new:#?}"
+        "these lead to a method now: take them out of the list they are in (NOT_MADE, \
+         ON_WINDOWS or IN_NO_TABLE): {new:#?}"
     );
     let reached: BTreeSet<u32> = tables
         .iter()
