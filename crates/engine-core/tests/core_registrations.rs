@@ -1244,3 +1244,56 @@ fn the_plugin_mappings_leave_too_little_space_for_a_scrap_buffer() {
         }
     }
 }
+
+#[test]
+fn suspend_and_resume_keep_both_counts_until_the_worker_can_exit() {
+    let mut e = Engine::new();
+    let out = e.mem.alloc(4);
+    e.register(0x00ab_0200, |e, a| {
+        let id = kernel(e, "GetCurrentThreadId", &[]);
+        e.mem.set_u32(a[0], id);
+        kernel(e, "ExitThread", &[27]);
+        unreachable!("ExitThread returned")
+    });
+    let t = kernel(&mut e, "CreateThread", &[0, 0, 0x00ab_0200, out, 0, 0]);
+    for (name, old, new) in [
+        ("SuspendThread", 0, 1),
+        ("SuspendThread", 1, 2),
+        ("ResumeThread", 2, 1),
+        ("ResumeThread", 1, 0),
+        ("ResumeThread", 0, 0),
+    ] {
+        assert_eq!(kernel(&mut e, name, &[t]), old);
+        assert!(
+            matches!(e.kernel.object(t),Some(platform::KernelObject::Thread{suspend_count,..}) if *suspend_count==new)
+        );
+        assert_eq!(
+            engine_core::thread_host::by_handle(&mut e, t)
+                .unwrap()
+                .suspend_count,
+            new
+        );
+        if new != 0 {
+            kernel(&mut e, "Sleep", &[0]);
+            assert_eq!(e.mem.u32(out), 0);
+        }
+    }
+    assert_eq!(kernel(&mut e, "WaitForSingleObject", &[t, u32::MAX]), 0);
+    assert_eq!(e.mem.u32(out), 2);
+    assert_eq!(kernel(&mut e, "GetExitCodeThread", &[t, out]), 1);
+    assert_eq!(e.mem.u32(out), 27);
+    assert_eq!(kernel(&mut e, "GetExitCodeThread", &[0xffff_fffe, out]), 1);
+    assert_eq!(e.mem.u32(out), 0x103);
+    e.mem.set_u32(out, 0xfeed);
+    assert_eq!(kernel(&mut e, "GetExitCodeThread", &[0x99, out]), 0);
+    assert_eq!(e.mem.u32(out), 0xfeed);
+    assert_eq!(e.kernel.last_error, 6);
+}
+
+#[test]
+#[should_panic(expected = "is not a thread")]
+fn a_window_cannot_supply_a_thread_control_word() {
+    let mut e = Engine::new();
+    let window = e.kernel.insert(platform::KernelObject::Window);
+    platform::run_as_thread(&mut e, window, |_| ());
+}

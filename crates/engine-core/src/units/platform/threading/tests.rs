@@ -1010,4 +1010,44 @@ mod cases {
             crate::thread_host::RunState::Finished { code: 5 }
         ));
     }
+
+    #[test]
+    fn tls_slots_have_a_fixed_limit_and_free_clears_all_threads() {
+        let mut e = thread_engine();
+        let slots = ["TlsAlloc", "TlsFree", "TlsGetValue", "TlsSetValue"];
+        let imports: Vec<_> = slots
+            .iter()
+            .enumerate()
+            .map(|(i, name)| crate::exe::Import {
+                slot: 0x00ab_1000 + 4 * i as u32,
+                dll: "KERNEL32.dll".into(),
+                name: (*name).into(),
+            })
+            .collect();
+        assert_eq!(e.register_imports(&imports), 4);
+        let [alloc, free, get, set] = [0x00ab_1000, 0x00ab_1004, 0x00ab_1008, 0x00ab_100c];
+        assert_eq!(call(&mut e, set, &[1087, 42]), 1);
+        assert_eq!(call(&mut e, get, &[1087]), 42);
+        assert_eq!(call(&mut e, set, &[1088, 43]), 0);
+        for index in 0..1088 {
+            assert_eq!(call(&mut e, alloc, &[]), index);
+        }
+        assert_eq!(call(&mut e, alloc, &[]), u32::MAX);
+        assert_eq!(call(&mut e, free, &[1087]), 1);
+        assert_eq!(call(&mut e, set, &[2, 17]), 1);
+        e.register(0x00ab_1100, |e, a| {
+            assert_eq!(call(e, a[0], &[1, 8]), 1);
+            assert_eq!(call(e, a[0], &[2, 9]), 1);
+            Ret::default()
+        });
+        let t = call(&mut e, CREATE_THREAD, &[0, 0, 0x00ab_1100, set, 0, 0]);
+        assert_eq!(call(&mut e, WAIT_FOR_SINGLE_OBJECT, &[t, u32::MAX]), 0);
+        assert_eq!(tls_values_of(&e, 1), [0, 0, 17]);
+        assert_eq!(tls_values_of(&e, 2), [0, 8, 9]);
+        assert_eq!(call(&mut e, free, &[2]), 1);
+        assert_eq!(call(&mut e, alloc, &[]), 2);
+        assert_eq!(call(&mut e, get, &[2]), 0);
+        assert!(tls_values_of(&e, 1).is_empty());
+        assert_eq!(tls_values_of(&e, 2), [0, 8]);
+    }
 }
