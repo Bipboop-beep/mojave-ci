@@ -196,3 +196,45 @@ fn update_knobs_stores_overshoot() {
         (vec![manager, 0.75f32.to_bits()], manager + 0x10c, 4)
     });
 }
+
+#[test]
+fn fn_007bbcf0_takes_interlocked_reference() {
+    compare(&INTERFACE, 0x007b_bcf0, |e| {
+        manager(e);
+        e.map(0x011f_4000, 4096);
+        e.map(0x011d_a000, 4096);
+        e.map(0x0103_0000, 4096);
+        for at in [
+            0x0043_c4b0,
+            0x0071_48c0,
+            0x0045_c670,
+            0x008d_80e0,
+            0x00c4_f270,
+            0x0070_9d50,
+            0x004a_0fd0,
+            0x0066_29f0,
+            0x0045_0b80,
+            0x00b6_bee0,
+            0x00b6_c0d0,
+            0x0066_b0d0,
+            0x00c4_f2d0,
+            0x0045_cec0,
+        ] {
+            answer(e, at, 0);
+        }
+        let target = e.mem.alloc(8);
+        e.mem.set_u32(target + 4, 1);
+        answer(e, 0x007f_d640, target);
+        let log = e.mem.alloc(4);
+        e.register_double(0x00fd_f1c0, move |e, args| {
+            e.mem.set_u32(log, args[0]);
+            let eax = e.mem.u32(args[0]) + 1;
+            e.mem.set_u32(args[0], eax);
+            Ret {
+                eax,
+                ..Ret::default()
+            }
+        });
+        (vec![], log, 4)
+    });
+}

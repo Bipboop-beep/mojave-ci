@@ -1357,7 +1357,11 @@ fn roulette_render_draw(e: &mut Engine) {
         crate::interface::operations::ni_pointer_get_offset(e, crate::word_as(interface))
     );
     e.with_stack(4, |e, local| {
-        in_place::pointer_init(e, local.addr(), target);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(e, local, Ptr::new(target))
+        );
         let pointer = e.mem.u32(local.addr());
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(accumulator), crate::word_as(pointer)));
         let scene = if camera != 0 {

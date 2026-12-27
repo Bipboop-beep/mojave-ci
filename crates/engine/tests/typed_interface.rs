@@ -15060,6 +15060,7 @@ fn roulette_render_diff() {
     // The camera is null, so the camera set-up's native (00709d50) returns before any of its
     // own callees: the render's own calls are all stand-ins.
     .in_arena_after(&[], ROULETTE_CALLEES, &[], clear_roulette_camera)
+    .compare_calls(&[0x0063_3c90])
     .run()
     .assert_same();
 }
@@ -15169,9 +15170,8 @@ fn clear_roulette_camera(e: &mut Engine, _words: &[u32]) {
     quiet_increment(e);
 }
 
-/// The interlocked increment at 00fdf1c0 (under the smart pointer constructor the roulette
-/// render's native does in place) does its one increment without using the stand-ins' sequence
-/// or its log page.
+/// The roulette smart pointer constructor reaches the interlocked increment at 00fdf1c0.
+/// Increment without consuming the stand-ins' sequence or writing their log page.
 fn quiet_increment(e: &mut Engine) {
     e.register_double(0x00fd_f1c0, |e, words| {
         let at = words[0];
