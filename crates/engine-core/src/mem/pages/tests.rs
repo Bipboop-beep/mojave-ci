@@ -858,6 +858,8 @@ fn a_small_unmap_skips_a_page_marked_for_read_audit() {
     m.read_audit_begin();
     m.unmap(0x10000, 4096);
     assert_eq!(m.page_state(0x10), TOUCH);
+    assert_eq!(m.kept_pages(), 0);
+    m.check_pages();
     assert_eq!(m.u8(0x10000), 7);
     assert_eq!(m.read_audit_end(), [(0x10000, 1)]);
     assert_eq!(m.page_state(0x10), MAPPED);

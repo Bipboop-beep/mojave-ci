@@ -110,6 +110,15 @@ fn guest_pages_keep_one_host_offset_across_sharing_and_remapping() {
     m.map(high, 4096);
     check(&m);
     check(&other);
+    // What the translated code reads and writes there is what the game's own accesses see.
+    let at = |a: u32| (base + a as usize) as *mut u32;
+    m.set_u32(high, 0x12345678);
+    // SAFETY: both pages are mapped, and no other thread uses this memory.
+    unsafe {
+        assert_eq!(at(high).read(), 0x12345678);
+        at(low).write(7);
+    }
+    assert_eq!(other.u32(low), 7);
 }
 
 #[test]
