@@ -87,7 +87,7 @@ pub(super) fn heap_alloc(e: &mut Engine, heap: u32, flags: u32, size: u32) -> u3
         matches!(e.kernel.object(heap), Some(KernelObject::Heap)) && flags & !8 == 0,
         "HeapAlloc(heap {heap:#x}, flags {flags:#x}) is not provided"
     );
-    let block = crate::units::crt::crt_alloc(e, size);
+    let block = crate::units::crt::allocation::crt_alloc(e, size);
     if flags & 8 != 0 {
         e.mem.write(block, &vec![0u8; size as usize]);
     }

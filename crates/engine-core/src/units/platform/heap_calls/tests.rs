@@ -40,7 +40,7 @@ mod cases {
         assert_ne!(block, 0);
         assert_eq!(e.mem.asked_size(block), Some(0x20));
         e.mem.set_u32(block, 0xdead_beef);
-        crate::units::crt::free(&mut e, Ptr::new(block));
+        crate::units::crt::allocation::free(&mut e, Ptr::new(block));
         let zeroed = heap_alloc(&mut e, heap, 8, 0x10);
         assert_eq!(e.mem.u32(zeroed), 0);
     }

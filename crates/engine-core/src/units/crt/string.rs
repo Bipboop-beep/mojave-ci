@@ -2,9 +2,9 @@
 //! FalloutNV.exe 1.4.0.525), translated from the exe: `_strlwr_s_l_stat` (`00ec8e34`), the
 //! body of `_strlwr_s` (`00ec8feb`) and `__strlwr_s_l` (`00ec8fb7`), and the two functions it
 //! calls that nothing had translated: `strnlen` (`00ed5d55`) and `strcpy_s` (`00ec65a6`).
-//! `__crtLCMapStringA` (`00ed0883`) is in `crt/stat.rs`; `_errno`, the invalid-parameter
-//! handler, `malloc` and `_freea` are in `crt.rs`. Every call is made by address, as the exe
-//! makes it, so a test can double each one.
+//! `__crtLCMapStringA` (`00ed0883`) is in `crt/stat.rs`. `_errno` and the invalid-parameter
+//! handler are in `crt.rs`, `malloc` and `_freea` in `crt/allocation.rs`. Every call is made
+//! by address, as the exe makes it, so a test can double each one.
 //!
 //! `strcpy_s` (`00ec65a6`) replaces the platform stand-in `crt.rs` had for it (taken out).
 

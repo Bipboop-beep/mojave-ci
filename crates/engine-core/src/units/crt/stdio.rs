@@ -1254,6 +1254,6 @@ pub mod test_support {
 
     /// [`crate::units::crt`]'s `crt_alloc`.
     pub fn crt_alloc(e: &mut crate::Engine, n: u32) -> u32 {
-        super::crt_alloc(e, n)
+        crate::units::crt::allocation::crt_alloc(e, n)
     }
 }

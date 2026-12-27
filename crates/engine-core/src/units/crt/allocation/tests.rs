@@ -4,6 +4,7 @@
 #[cfg(test)]
 mod cases {
     use super::super::super::runtime_support_tests::{calls_to, engine, freed};
+    use super::super::super::{errno_value, ERRNO_FALLBACK, GETPTD_NOEXIT};
     use super::super::*;
 
     #[test]
