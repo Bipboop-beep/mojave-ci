@@ -21,12 +21,18 @@ def visible(body):
 
 
 # The version can precede the family (GPT-6.3 Astra) or follow it (Opus 5.6).
-FAMILY = r"(?:Astra|Sol|Neon|Fable|Opus)"
 VERSION = r"[0-9]+(?:\.[0-9]+)*"
-MODEL = re.compile(
-    rf"(?:(?:OpenAI|Anthropic) )?(?:(?:GPT-|Claude )?{VERSION} {FAMILY}|"
-    rf"(?:Claude )?{FAMILY} {VERSION})", re.I
-)
+
+
+def model_name(prefix, family):
+    return rf"(?:{prefix})(?:{VERSION} {family}|{family} {VERSION})"
+
+
+MODEL = re.compile("|".join((
+    model_name(r"(?:OpenAI )?(?:GPT[- ])?", r"(?:Astra|Sol)"),
+    model_name(r"(?:Anthropic )?(?:Claude )?", r"(?:Fable|Opus)"),
+    model_name(r"(?:Google )?(?:Gemini )?", "Neon"),
+)), re.I)
 
 
 def disclosure_errors(body):
@@ -103,16 +109,24 @@ def repair_evidence(details, path):
     return bool(span and int(span[1], 16) <= int(span[2], 16))
 
 
+CLOSING = re.compile(
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+"
+    r"((?:(?:[\w.-]+/[\w.-]+)?#|https?://github\.com/[\w.-]+/[\w.-]+/issues/)[0-9]+)\b",
+    re.I,
+)
+INVITATION = r"(?:(?:phase-1ne/mojave-ci)?#|https?://github\.com/phase-1ne/mojave-ci/issues/)40\b"
+
+
 def batch_errors(body, title):
     body = visible(body)
     names = field(body, "Batch")
     batches = catalog()[1]
     mentioned = set(re.findall(r"\b" + BATCH + r"\b", title)) & batches.keys()
     # The guide and tooling can discuss #40 without submitting a batch.
-    invitation = r"(?:#40|https://github\.com/phase-1ne/mojave-ci/issues/40)\b"
-    if re.search(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+" + invitation, body, re.I):
+    closing = CLOSING.findall(body)
+    if any(re.fullmatch(INVITATION, ref, re.I) for ref in closing):
         return ["Keep #40 open. Only close the claim issue for your batch."]
-    work = r"(?:^|\b(?:for|part of|related to|refs?)\s+)" + invitation
+    work = r"(?:^|\b(?:for|part of|related to|refs?)\s+)" + INVITATION
     if not names and not mentioned and not re.search(work, title + "\n" + body, re.I | re.M):
         return []
     if len(names) != 1 or names[0].strip() not in batches:
@@ -123,8 +137,8 @@ def batch_errors(body, title):
     if mentioned != {batch}:
         errors.append(f"Include only the batch ID {batch} in the PR title.")
     claims = re.findall(r"^Closes #([1-9][0-9]*)[.]?[ \t]*$", body, re.I | re.M)
-    if len(claims) != 1 or claims[0] == "40":
-        errors.append("Add one 'Closes #123' line for your claim issue. Keep #40 open.")
+    if len(claims) != 1 or len(closing) != 1 or claims[0] == "40":
+        errors.append("Add one 'Closes #123' line for your claim issue. Don't close any other issue.")
     results = {}
     for status, addr, details in re.findall(r"^(match|fixed|unchecked) ([0-9a-f]{8})\b(.*)$", body, re.M):
         if addr in results or addr not in batches[batch]:
