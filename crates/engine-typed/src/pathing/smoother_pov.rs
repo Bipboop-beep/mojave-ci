@@ -266,7 +266,7 @@ pub fn search_dtor_body(e: &mut Engine, this: Ptr) {
     e.call(POV_ARRAY_DTOR, &args![s + AVOID_NODE_POVS]);
     e.call(POV_ARRAY_DTOR, &args![s + RIGHT_POVS]);
     e.call(POV_ARRAY_DTOR, &args![s + LEFT_POVS]);
-    astar_dtor(e, this);
+    typed_call!(FAMILY, 0x006b_3270, astar_dtor(e, this); inline);
 }
 
 // Typed from 006ae120
@@ -489,7 +489,7 @@ const ADD_LEFT_VERT: u32 = 0x006a_ea90;
 const ADD_RIGHT_VERT: u32 = 0x006a_eb00;
 const LINK_TO_GOAL: u32 = 0x006b_1970;
 const NARROW_EDGES: u32 = 0x006b_2fc0;
-/// Array element getters the translations reach with plain Rust calls.
+/// Array element getters.
 const TRI_AT: u32 = 0x006b_3160;
 const LINK_AT: u32 = 0x006b_30e0;
 const ADD_START_NODE: u32 = 0x006b_32f0;
@@ -591,15 +591,18 @@ fn vert_position(e: &mut Engine, verts: u32, index: u32) -> u32 {
 fn link_other_side(e: &mut Engine, s: u32, side: u32, other: u32, povs: u32) {
     let mut i = 0u32;
     while i < array_size(e, s + side) {
-        let vert = edge_vert_at(e, Ptr::new(s + side), i).addr();
+        let vert =
+            typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(s + side), i); inline).addr();
         if e.mem.u32(vert + 0x1c) != 0xffff_ffff {
-            let vert = edge_vert_at(e, Ptr::new(s + side), i).addr();
+            let vert =
+                typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(s + side), i); inline)
+                    .addr();
             let mut j = e.mem.u32(vert + 0x14);
             while j < array_size(e, s + other) {
-                let candidate = edge_vert_at(e, Ptr::new(s + other), j).addr();
+                let candidate = typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(s + other), j); inline).addr();
                 if e.mem.u32(candidate + 0x1c) != 0xffff_ffff {
-                    let candidate = edge_vert_at(e, Ptr::new(s + other), j).addr();
-                    let vert = edge_vert_at(e, Ptr::new(s + side), i).addr();
+                    let candidate = typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(s + other), j); inline).addr();
+                    let vert = typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(s + side), i); inline).addr();
                     let index = e.mem.u32(vert + 0x1c);
                     let slot = typed_call!(
                         leaf::FAMILY,
@@ -816,7 +819,7 @@ pub fn corner_pov(e: &mut Engine, this: Ptr, verts: Ptr, index: u32, left: u8) {
         let pov = new_pov(e);
         e.mem.set_u32(l.at(0x48), pov);
         e.mem.set_u32(pov, u32::from(left == 0));
-        let vert = edge_vert_at(e, Ptr::new(verts.addr()), index).addr();
+        let vert = typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(verts.addr()), index); inline).addr();
         e.call(EDGE_HANDLE_COPY, &args![pov + POV_EDGE_HANDLE, vert + 8]);
         copy3(e, pov + POV_EDGE1, l.at(0x44));
         copy3(e, pov + POV_EDGE2, l.at(0x38));
@@ -827,7 +830,7 @@ pub fn corner_pov(e: &mut Engine, this: Ptr, verts: Ptr, index: u32, left: u8) {
             pov + POV_RADIUS,
             (x87_step(radius) * f64_at(e, D_1_2)).single(),
         );
-        let vert = edge_vert_at(e, Ptr::new(verts.addr()), index).addr();
+        let vert = typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(verts.addr()), index); inline).addr();
         let vertex = e.mem.u16(vert + 4);
         e.mem.set_u16(pov + POV_VERTEX, vertex);
         e.mem.set_u32(pov + POV_OTHER_SIDE, 0xffff_ffff);
@@ -837,7 +840,7 @@ pub fn corner_pov(e: &mut Engine, this: Ptr, verts: Ptr, index: u32, left: u8) {
             array_size(e, s + RIGHT_POVS)
         };
         e.mem.set_u32(pov + POV_THIS_SIDE, count);
-        let vert = edge_vert_at(e, Ptr::new(verts.addr()), index).addr();
+        let vert = typed_call!(FAMILY, 0x006b_3120, edge_vert_at(e, Ptr::new(verts.addr()), index); inline).addr();
         e.mem.set_u32(vert + 0x1c, count);
         append_pov(e, s, ALL_POVS, l.at(0x48));
         if left != 0 {
@@ -1052,9 +1055,11 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
         // Start.
         e.call(LOCATION_RECORD_CONSTRUCT, &args![l.at(0x3c)]);
         let triangles = e.mem.u32(s + TRIANGLES);
-        let first = triangle_first(e, Ptr::new(triangles)).addr();
+        let first =
+            typed_call!(FAMILY, 0x006b_3180, triangle_first(e, Ptr::new(triangles)); inline).addr();
         let triangle = u32::from(e.mem.u16(first + 4));
-        let first = triangle_first(e, Ptr::new(triangles)).addr();
+        let first =
+            typed_call!(FAMILY, 0x006b_3180, triangle_first(e, Ptr::new(triangles)); inline).addr();
         let navmesh = e.mem.u32(first);
         let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();
         engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(l.at(0x8c)), crate::word_as(s + START), crate::word_as(info), crate::word_as(triangle)); words l.at(0x8c), s + START, info, triangle);
@@ -1104,9 +1109,11 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
         // Goal.
         e.call(LOCATION_RECORD_CONSTRUCT, &args![l.at(0x24)]);
         let triangles = e.mem.u32(s + TRIANGLES);
-        let last = triangle_last(e, Ptr::new(triangles)).addr();
+        let last =
+            typed_call!(FAMILY, 0x006b_31a0, triangle_last(e, Ptr::new(triangles)); inline).addr();
         let triangle = u32::from(e.mem.u16(last + 4));
-        let last = triangle_last(e, Ptr::new(triangles)).addr();
+        let last =
+            typed_call!(FAMILY, 0x006b_31a0, triangle_last(e, Ptr::new(triangles)); inline).addr();
         let navmesh = e.mem.u32(last);
         let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();
         engine_core::typed_call!(FAMILY, 0x006d_d010, super::location::new_in_triangle(e, crate::word_as(l.at(0x64)), crate::word_as(s + GOAL), crate::word_as(info), crate::word_as(triangle)); words l.at(0x64), s + GOAL, info, triangle);
@@ -1345,14 +1352,16 @@ pub fn run(
         e.mem.set_u32(s + SOLUTION, solution.addr());
         e.mem.set_u32(s + 0x210c, detailed_infos.addr());
 
-        let first = triangle_first(e, Ptr::new(triangles.addr())).addr();
+        let first =
+            typed_call!(FAMILY, 0x006b_3180, triangle_first(e, Ptr::new(triangles.addr())); inline)
+                .addr();
         let navmesh = e.mem.u32(first);
         let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
         let start_under = if cell != 0 {
             under_water(
                 e,
                 triangles.addr(),
-                triangle_first,
+                |e, array| typed_call!(FAMILY, 0x006b_3180, triangle_first(e, array); inline),
                 start.addr(),
                 l.at(0x48),
             )
@@ -1360,22 +1369,43 @@ pub fn run(
             true
         };
         if !start_under {
-            snap_point_z(e, s, triangles.addr(), triangle_first, START, l.at(0x14));
+            snap_point_z(
+                e,
+                s,
+                triangles.addr(),
+                |e, array| typed_call!(FAMILY, 0x006b_3180, triangle_first(e, array); inline),
+                START,
+                l.at(0x14),
+            );
         }
 
         let mut goal_under = false;
         let field = e.call(REQUEST_FIELD_34, &args![request]).u32();
         if !e.call(BYTE_26_BIT_1, &args![field]).bool() {
-            let last = triangle_last(e, Ptr::new(triangles.addr())).addr();
+            let last = typed_call!(FAMILY, 0x006b_31a0, triangle_last(e, Ptr::new(triangles.addr())); inline).addr();
             let navmesh = e.mem.u32(last);
             let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
-            if cell != 0 && under_water(e, triangles.addr(), triangle_last, goal.addr(), l.at(0x54))
+            if cell != 0
+                && under_water(
+                    e,
+                    triangles.addr(),
+                    |e, array| typed_call!(FAMILY, 0x006b_31a0, triangle_last(e, array); inline),
+                    goal.addr(),
+                    l.at(0x54),
+                )
             {
                 goal_under = true;
             }
         }
         if !goal_under {
-            snap_point_z(e, s, triangles.addr(), triangle_last, GOAL, l.at(0x18));
+            snap_point_z(
+                e,
+                s,
+                triangles.addr(),
+                |e, array| typed_call!(FAMILY, 0x006b_31a0, triangle_last(e, array); inline),
+                GOAL,
+                l.at(0x18),
+            );
         }
         if start_under && goal_under {
             e.mem.set_u8(s + UNDER_WATER, 1);
@@ -1686,10 +1716,12 @@ fn node_radius(e: &mut Engine, s: u32, index: u32) -> f32 {
 /// the cell of the navmesh at `link + mesh`; a point not above it is raised to it.
 #[allow(clippy::cast_possible_truncation)] // The exe keeps the water height in a float.
 fn clamp_to_water(e: &mut Engine, s: u32, index: u32, mesh: u32, point: u32) {
-    let link = link_at(e, Ptr::new(s + LINKS), index).addr();
+    let link =
+        typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(s + LINKS), index); inline).addr();
     let navmesh = e.mem.u32(link + mesh);
     let cell = crate::forms::unplaced_a_005::read_word_24(e, navmesh);
-    let link = link_at(e, Ptr::new(s + LINKS), index).addr();
+    let link =
+        typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(s + LINKS), index); inline).addr();
     let tes = e.mem.u32(TES_SINGLETON);
     let water = typed_call!(
         game_update::FAMILY,
@@ -1701,10 +1733,12 @@ fn clamp_to_water(e: &mut Engine, s: u32, index: u32, mesh: u32, point: u32) {
             Ptr::new(cell)
         )
     );
-    let link = link_at(e, Ptr::new(s + LINKS), index).addr();
+    let link =
+        typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(s + LINKS), index); inline).addr();
     let z = f64::from(e.mem.f32(link + point + 8));
     if z <= f64::from(water) {
-        let link = link_at(e, Ptr::new(s + LINKS), index).addr();
+        let link =
+            typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(s + LINKS), index); inline).addr();
         e.mem.set_f32(link + point + 8, x87_quiet(water));
     }
 }
@@ -1751,14 +1785,22 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         let links = s + LINKS;
         let mut i = 0u32;
         while i < array_size(e, s + LINKS) {
-            let exit = link_at(e, Ptr::new(links), i).addr() + 0x1c;
-            let entry = link_at(e, Ptr::new(links), i).addr() + 0x34;
+            let exit = typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline)
+                .addr()
+                + 0x1c;
+            let entry = typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline)
+                .addr()
+                + 0x34;
             e.call(POINT_SUB, &args![entry, l.at(0x58), exit]);
             let length = e.call(POINT_LENGTH, &args![l.at(0x58)]).f64() as f32;
             let mut add_exit = true;
             if i > 0 {
-                let previous = link_at(e, Ptr::new(links), i - 1).addr() + 8;
-                let link = link_at(e, Ptr::new(links), i).addr();
+                let previous =
+                    typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i - 1); inline)
+                        .addr()
+                        + 8;
+                let link =
+                    typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
                 e.call(ANGLE_SUB, &args![link, l.at(0x60), previous]);
                 let half_pi = pushed_float(e, HALF_PI);
                 let upper = e.call(ANGLE_COS, &args![l.at(0xf8), half_pi]).u32();
@@ -1777,18 +1819,25 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
                 }
             }
             if add_exit {
-                let link = link_at(e, Ptr::new(links), i).addr();
+                let link =
+                    typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
                 let navmesh = e.mem.u32(link + 0x10);
                 let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();
-                let link = link_at(e, Ptr::new(links), i).addr();
+                let link =
+                    typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
                 e.call(LOCATION_NEW_IN, &args![l.at(0xac), link + 0x1c, info]);
                 let node = e.call(NODE_AT, &args![s + NODES, i]).u32();
                 let direction = e.mem.u32(node + 4);
-                let link = link_at(e, Ptr::new(links), i).addr();
+                let link =
+                    typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
                 e.call(SIDE_DIRECTION, &args![this, l.at(0x84), link, direction]);
                 if i > 0 {
-                    let previous = link_at(e, Ptr::new(links), i - 1).addr() + 8;
-                    let link = link_at(e, Ptr::new(links), i).addr();
+                    let previous =
+                        typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i - 1); inline)
+                            .addr() + 8;
+                    let link =
+                        typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline)
+                            .addr();
                     let angle = angle_between(e, link, l.at(0xb4), previous);
                     let radius = node_radius(e, s, i);
                     scale_offset(e, l.at(0x84), radius, Some(angle), length);
@@ -1814,28 +1863,41 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
                     clamp_to_water(e, s, i, 0x28, 0x34);
                 }
             }
-            let link = link_at(e, Ptr::new(links), i).addr();
+            let link =
+                typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
             let navmesh = e.mem.u32(link + 0x28);
             let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();
-            let link = link_at(e, Ptr::new(links), i).addr();
+            let link =
+                typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
             e.call(LOCATION_NEW_IN, &args![l.at(0x48), link + 0x34, info]);
             let node = e.call(NODE_AT, &args![s + NODES, i + 1]).u32();
             let direction = e.mem.u32(node + 4);
-            let link = link_at(e, Ptr::new(links), i).addr();
+            let link =
+                typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
             e.call(
                 SIDE_DIRECTION,
                 &args![this, l.at(0x1c), link + 8, direction],
             );
-            let to = link_at(e, Ptr::new(links), i).addr() + 0x34;
-            let from = link_at(e, Ptr::new(links), i).addr() + 0x1c;
-            let link = link_at(e, Ptr::new(links), i).addr();
+            let to = typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline)
+                .addr()
+                + 0x34;
+            let from = typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline)
+                .addr()
+                + 0x1c;
+            let link =
+                typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
             let triangle = e.mem.u16(link + 0x14);
-            let link = link_at(e, Ptr::new(links), i).addr();
+            let link =
+                typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr();
             let navmesh = e.mem.u32(link + 0x10);
             e.call(WALK_SEGMENT, &args![this, navmesh, triangle, from, to]);
             if i < array_size(e, s + LINKS).wrapping_sub(1) {
-                let this_entry = link_at(e, Ptr::new(links), i).addr() + 8;
-                let next = link_at(e, Ptr::new(links), i + 1).addr();
+                let this_entry =
+                    typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i); inline).addr()
+                        + 8;
+                let next =
+                    typed_call!(FAMILY, 0x006b_30e0, link_at(e, Ptr::new(links), i + 1); inline)
+                        .addr();
                 let angle = angle_between(e, next, l.at(0xc4), this_entry);
                 let radius = node_radius(e, s, i + 1);
                 scale_offset(e, l.at(0x1c), radius, Some(angle), length);
@@ -2339,11 +2401,13 @@ fn try_way(
     e.call(LOCATION_RECORD_CONSTRUCT, &args![l.at(0x120)]);
     if e.call(PARENT, &args![node]).u32() == 0 {
         let triangles = e.mem.u32(s + TRIANGLES);
-        let first = triangle_first(e, Ptr::new(triangles)).addr();
+        let first =
+            typed_call!(FAMILY, 0x006b_3180, triangle_first(e, Ptr::new(triangles)); inline).addr();
         let navmesh = e.mem.u32(first);
         e.mem.set_u32(l.at(0x120), navmesh);
         let triangles = e.mem.u32(s + TRIANGLES);
-        let first = triangle_first(e, Ptr::new(triangles)).addr();
+        let first =
+            typed_call!(FAMILY, 0x006b_3180, triangle_first(e, Ptr::new(triangles)); inline).addr();
         let triangle = e.mem.u16(first + 4);
         e.mem.set_u16(l.at(0x11c), triangle);
         e.mem.set_u32(l.at(0x118), 0xffff_ffff);
@@ -2481,8 +2545,7 @@ fn try_way(
     cost = (x87_step(segment) * factor * (x87_step(1.0) - share) + f64::from(cost)).single();
     let way = e.mem.u32(dir_slot);
     let key = e.call(SUM_OF_TWO, &args![s, target, way]).u32();
-    // The translation plain-calls `fn_006b3420` here, so a plain Rust call too.
-    let opened = find_or_add_node(e, this, key, cost, Ptr::new(l.at(0xbc)));
+    let opened = typed_call!(FAMILY, 0x006b_3420, find_or_add_node(e, this, key, cost, Ptr::new(l.at(0xbc))); inline);
     match opened {
         0 => {
             let reached = e.mem.u32(l.at(0xbc));
@@ -2696,7 +2759,8 @@ pub fn link_to_goal(e: &mut Engine, this: Ptr) -> bool {
     }
     with_frame(e, 0x12c, |e, l| {
         let last_node = e.call(NODE_ARRAY_LAST, &args![s + NODES]).u32();
-        let last_link = link_last(e, Ptr::new(s + LINKS)).addr();
+        let last_link =
+            typed_call!(FAMILY, 0x006b_3100, link_last(e, Ptr::new(s + LINKS)); inline).addr();
         let pov = e.mem.u32(last_node);
         let radius = x87_quiet(e.mem.f32(pov + POV_RADIUS));
         let pov = e.mem.u32(last_node);

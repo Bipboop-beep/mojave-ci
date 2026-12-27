@@ -51464,8 +51464,8 @@ fn corner_pov_reaches_replaced_edge_lookup() {
         ret(e.mem.u32(a[0] + 4) + 0x20 * a[1])
     });
     e.call(0x006a_eba0, &args);
-    // Two reads per position for the first vertex and its neighbour.
-    assert_eq!(*indices.borrow(), [0, 0, 1, 1]);
+    // Two reads per position, then the corner's handle, vertex and POV index.
+    assert_eq!(*indices.borrow(), [0, 0, 1, 1, 0, 0, 0]);
 }
 
 #[test]
@@ -52117,6 +52117,28 @@ fn pov29_search(e: &mut Engine, case: &Case, w: &World, tri: u32, edge_count: u3
 }
 
 #[test]
+fn search_teardown_reaches_replaced_astar_destructor() {
+    use engine_core::typed::diff::Value::{Word, F32};
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&[&pathing::PATHING], "");
+    let mut values = vec![F32(0); 11];
+    for i in [2, 9, 10] {
+        values[i] = Word(0);
+    }
+    let args = pov29_setup(2, 2)(&mut e, &Case(values));
+    let search = args[0];
+    let calls = std::rc::Rc::new(Cell::new(0));
+    let seen = calls.clone();
+    e.register_double(0x006b_3270, move |_, a| {
+        assert_eq!(a, [search]);
+        seen.set(seen.get() + 1);
+        ret(0)
+    });
+    e.call(0x006a_d690, &args);
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
 fn pov29_search_dtor_body() {
     Diff::new(entry!(0x006a_d690, smoother_pov::search_dtor_body(Ptr)))
         .common()
@@ -52366,8 +52388,8 @@ fn pov29_stubs(e: &mut Engine, _found: &Cell<bool>) {
     e.register(0x0076_b610, |e, a| ret(u32::from(e.mem.u32(a[0] + 8) == 0)));
     // The 12-byte record append `006cf4c0` is a pathing member: it runs for real.
     // The element getters, the A* steps and the record constructor run their real
-    // translations on both sides: the translations reach them plainly or they are family
-    // members, so the setup may not replace them (0x006b30e0, 0x006b3100, 0x006b3120,
+    // implementations on both sides. The differential fixture leaves these family
+    // members in place (0x006b30e0, 0x006b3100, 0x006b3120,
     // 0x006b3140, 0x006b3180, 0x006b31a0, 0x006b3270, 0x006b32f0, 0x006b3380, 0x006c4350).
     // The handle constructor.
     e.register(0x0062_40d0, |e, a| {
