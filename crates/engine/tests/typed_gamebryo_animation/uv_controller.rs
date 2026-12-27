@@ -636,3 +636,16 @@ fn uv_controller_streams_clone_and_viewer_strings() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn uv_controller_get_viewer_strings_slot() {
+    super::viewer_slot(
+        entry!(
+            0x00a4_6150,
+            uv_controller::get_viewer_strings(Ptr<NiUVController>, u32)
+        ),
+        0x00a6_d830,
+        0x011f_3f18,
+        4,
+    );
+}

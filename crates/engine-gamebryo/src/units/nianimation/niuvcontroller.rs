@@ -611,12 +611,13 @@ pub fn ni_uv_controller_get_viewer_strings(
     let class_name = e.mem.u32(NI_UV_CONTROLLER_RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
+    let capacity = u32::from(e.mem.u16(strings + 8));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
+        if size >= capacity {
+            let step = u32::from(e.mem.u16(strings + 0xe));
+            e.call(STRINGS_GROW, &args![strings, step + size]);
+        }
         e.call(STRINGS_SET_AT, &args![strings, size, slot]);
     });
 }
