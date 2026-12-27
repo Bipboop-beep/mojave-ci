@@ -171,3 +171,13 @@ fn link_object_passes_this_and_the_stream() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn interp_controller_get_viewer_strings_slot() {
+    super::viewer_slot(
+        entry!(0x00a2_f980, interp_controller::get_viewer_strings(Ptr, Ptr)),
+        0x00a6_d830,
+        0x011f_36b4,
+        0,
+    );
+}

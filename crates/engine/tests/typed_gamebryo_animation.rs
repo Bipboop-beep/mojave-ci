@@ -261,3 +261,38 @@ pub(crate) fn interp_ctor_env(e: &mut engine_core::prelude::Engine) {
     }
     e.register(0x00a5_d3a0, |_, a| a[0].into_ret());
 }
+
+// Observe the viewer's argument word when the string is formatted and when the array grows.
+fn viewer_slot((addr, typed): (u32, engine_core::abi::AbiFn), parent: u32, rtti: u32, size: u16) {
+    use engine_core::prelude::*;
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        e.map(rtti & !0xfff, 0x1000);
+        e.mem.set_u32(rtti, 0x0108_5555);
+        let this = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x20);
+        e.mem.set_u16(strings + 8, size);
+        e.mem.set_u16(strings + 0xa, size);
+        e.mem.set_u16(strings + 0xe, 2);
+        let slot = e.with_stack(4, |_, p| p.addr());
+        e.register(parent, |_, _| Ret::default());
+        e.register_double(0x00a7_d330, move |e, a| {
+            e.mem.set_u32(strings + 0x10, e.mem.u32(slot));
+            a[0].into_ret()
+        });
+        e.register(0x00a7_d370, |_, _| Ret::default());
+        e.register_double(0x0096_ad30, move |e, a| {
+            e.mem.set_u32(strings + 0x14, e.mem.u32(slot));
+            e.mem.set_u16(strings + 8, a[1] as u16);
+            Ret::default()
+        });
+        e.register(0x0096_ae90, |_, _| Ret::default());
+        if rewrite {
+            typed(&mut e, &[this, strings]);
+        } else {
+            e.call(addr, &[this, strings]);
+        }
+        (e.mem.u32(strings + 0x10), e.mem.u32(strings + 0x14))
+    };
+    assert_eq!(run(false), run(true));
+}
