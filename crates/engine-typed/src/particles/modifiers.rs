@@ -721,7 +721,11 @@ fn bound_update_in<R: Real>(
     }
     if e.get(this, NiPSysBoundUpdateModifier::m_sUpdateSkip) == -1 {
         let capacity = i32::from(e.get(data, NiPSysData::m_usVertices));
-        set_update_skip(e, this, (capacity / 50 + 1) as u32);
+        typed_call!(
+            FAMILY,
+            0x00c2_d720,
+            set_update_skip(e, this, (capacity / 50 + 1) as u32)
+        );
     }
     let count = i32::from(count);
     let limit = count / 50 + 1;

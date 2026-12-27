@@ -225,7 +225,7 @@ pub fn ni_p_sys_bound_update_modifier_update(
     }
     if e.get(this, NiPSysBoundUpdateModifier::m_sUpdateSkip) == -1 {
         let capacity = i32::from(e.get(data, NiPSysData::m_usVertices));
-        fn_00c2d720(e, this, (capacity / 50 + 1) as u32);
+        e.call(0x00c2_d720, &args![this, (capacity / 50 + 1) as u32]);
     }
     let count = i32::from(count);
     let limit = count / 50 + 1;

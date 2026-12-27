@@ -458,8 +458,11 @@ impl Common for Diff {
 
 /// [`Common`]'s families but dispatch and culling, and the rest it adds.
 fn families(d: Diff) -> Diff {
-    d.family(&particles::PARTICLES)
-        .family(&pathing::PATHING)
+    comparison(d.family(&particles::PARTICLES))
+}
+
+fn comparison(d: Diff) -> Diff {
+    d.family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         // What the translations of the dispatch family's matrix functions
         // call plainly (its PLAIN list).
@@ -794,6 +797,47 @@ fn particles_grow_fade() {
         .run()
         .assert_same();
     }
+}
+
+#[test]
+fn particles_bound_update_reaches_replaced_skip() {
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    comparison(
+        Diff::new(entry!(
+            0x00c2_df20,
+            modifiers::bound_update(Ptr<_>, f32, Ptr<_>)
+        ))
+        .family_with_doubles(&particles::PARTICLES),
+    )
+    .control_words(&[OTHER_THREADS])
+    .inputs(&inputs(&[&FIXED, &[Input::Of(&[1, 0xffff])]]))
+    .setup(move |e, case| {
+        stand_ins(e);
+        let d = particle_data(e, case, 1, 100, 0);
+        let chain = block(e, 8, &[0x0120_2558, 0]);
+        set_answer(e, d, chain);
+        let s = particle_system(e, case, d, &[], 0);
+        let m = modifier(e, 0x20, s);
+        let skip = case.word(3) as u16;
+        e.mem.set_u16(m + 0x18, skip);
+        e.mem.set_u16(m + 0x1a, 0);
+        let bounds = block(e, 0x10, &[ONE, TWO, HALF, ONE]);
+        e.mem.set_u32(m + 0x1c, bounds);
+        let count = seen.clone();
+        e.register_double(0x00c2_d720, move |e, a| {
+            assert_eq!(skip, 0xffff);
+            assert_eq!(a, [m, 3]);
+            count.set(count.get() + 1);
+            // Keep the existing bound and select one slot instead of allocating three.
+            e.mem.set_u16(m + 0x18, 1);
+            ret(0)
+        });
+        vec![m, ONE, d]
+    })
+    .run()
+    .assert_same();
+    assert_ne!(calls.get(), 0);
 }
 
 #[test]
