@@ -1,18 +1,19 @@
 //! The translator under several of the engine's real threads at once, without the game: code made
 //! here, the helper DLL (`nt/nt.c`) and the engine's own `CreateThread`.
 //!
-//! One test, because a process has one translator. Most of what it looks for shows only when two
-//! threads meet, so it does each thing many times; with the translator from before threads ran side
-//! by side it failed or stopped every time it was tried (README.md).
+//! One test, and one that is run by itself, because a process has one translator. Most of what it
+//! looks for shows only when two threads meet, so it does each thing many times; with the
+//! translator from before threads ran side by side it failed or stopped every time it was tried
+//! (README.md).
 
 use super::listing::Lister;
-use super::{counts, win, x86, HELPER};
+use super::{counts, jit, win, x86, HELPER};
 use engine_core::exe::Import;
 use engine_core::{Engine, Ret};
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU32, Ordering::*};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 /// Where the import places of the engine's own Windows functions lie here.
@@ -68,8 +69,33 @@ fn program(imports: &[Import]) -> Vec<u8> {
     file
 }
 
-/// An engine with the engine's own imports, its threads side by side, and the bridge started.
-fn engine() -> (Engine, Vec<Import>, &'static x86::Module) {
+/// Code made here in the game's place: the changed functions, and one of each [`Method`]'s kind.
+fn made_code() -> Vec<u8> {
+    let mut code = vec![0xccu8; (x86::TEXT.end - x86::TEXT.start) as usize];
+    for &Method(at, stack, this) in &METHODS {
+        let mut b = vec![0x55, 0x8b, 0xec]; // push ebp; mov ebp, esp
+        b.extend(if this {
+            vec![0x51, 0x89, 0x4d, 0xfc] // push ecx; mov [ebp-4], ecx
+        } else {
+            vec![0x8b, 0x4d, 0x08] // mov ecx, [ebp+8]
+        });
+        // `call METHOD_CODE; mov esp, ebp; pop ebp`: without a call it would run as x86.
+        b.push(0xe8);
+        b.extend(
+            METHOD_CODE
+                .wrapping_sub(at + b.len() as u32 + 4)
+                .to_le_bytes(),
+        );
+        b.extend([0x8b, 0xe5, 0x5d, 0xc2, 4 * stack as u8, 0]); // ret 4 * stack
+        let i = (at - x86::TEXT.start) as usize;
+        code[i..i + b.len()].copy_from_slice(&b);
+    }
+    code
+}
+
+/// An engine with the engine's own imports, its threads side by side, and the bridge started over
+/// `code`.
+fn engine(mut code: Vec<u8>) -> (Engine, Vec<Import>, &'static x86::Module) {
     let mut e = Engine::new();
     let imports: Vec<Import> = engine_core::units::platform::imports()
         .into_iter()
@@ -87,7 +113,6 @@ fn engine() -> (Engine, Vec<Import>, &'static x86::Module) {
     engine_core::real_threads::start(&mut e).expect("real threads");
     let own = std::env::temp_dir();
     let lister = Lister::find(&own, &[]).expect("objdump");
-    let mut code = vec![0xccu8; (x86::TEXT.end - x86::TEXT.start) as usize];
     // `mov eax, 0; ret` in every changed function's place.
     for s in CHANGED {
         let i = (s - x86::TEXT.start) as usize;
@@ -255,8 +280,9 @@ fn windows(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
 
 #[test]
 fn the_mods_code_runs_on_several_threads_at_once() {
-    let (mut e, imports, helper) = engine();
+    let (mut e, imports, helper) = engine(made_code());
     let e = &mut e;
+    assert_eq!(methods_get_their_words(e), METHODS.len());
     a_mapping_leaves_the_file_where_it_stands(e);
     // Tab is the engine's to answer, as every key the bridge has no answer for.
     assert_eq!(windows(e, "GetAsyncKeyState", &[0x09]) & 0x8000, 0);
@@ -396,6 +422,153 @@ fn the_mods_code_runs_on_several_threads_at_once() {
         .map(|l| l.split('\t').nth(3).unwrap().parse::<u64>().unwrap())
         .sum();
     assert_eq!(blocks, helper[0], "the blocks add up to the totals");
+}
+
+/// A game function whose row says `this`, and whose Rust function takes as many words as the
+/// original pops: its address, the words it pops, and whether the original reads ECX (its own
+/// instructions say so). Where it does, the Rust function leaves out the last word, which the
+/// original never reads; where it does not, the row is wrong and there is no `this`.
+struct Method(u32, u32, bool);
+const METHODS: [Method; 13] = [
+    // Not of that kind: `native_words` once held a test's count of words for it.
+    Method(0x0040_2310, 1, true),
+    Method(0x0041_ce50, 2, true),
+    Method(0x0045_9750, 1, true),
+    Method(0x0045_9840, 1, true),
+    Method(0x008d_7340, 1, true),
+    Method(0x008d_74a0, 1, true),
+    Method(0x0095_ea30, 2, true),
+    Method(0x0095_eb10, 2, true),
+    Method(0x009f_a4e0, 2, false),
+    Method(0x00b7_c0e0, 3, false),
+    Method(0x00b7_c290, 3, false),
+    Method(0x00c9_9210, 4, false),
+    Method(0x00e9_3000, 1, false),
+];
+/// Guest memory for them: code, then the words that it writes down.
+const METHOD_CODE: u32 = 0x3300_0000;
+const METHOD_WORDS: u32 = 0x3300_8000;
+/// What the Rust side was given last.
+static GIVEN: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+
+fn take_down(_: &mut Engine, words: &[u32]) -> Ret {
+    *GIVEN.lock().unwrap() = words.to_vec();
+    Ret::default()
+}
+
+/// The addresses of [`METHODS`]' kind by the tables alone: a new one needs its line above.
+fn methods_by_the_tables() -> Vec<u32> {
+    let counts = |table: &'static str| -> HashMap<u32, u32> {
+        let row = |l: &str| {
+            let mut v = l.split(' ');
+            let at = u32::from_str_radix(v.next()?, 16).ok()?;
+            Some((at, v.next()?.parse().ok()?))
+        };
+        table.lines().filter_map(row).collect()
+    };
+    let (pops, native) = (counts(table!("code_pops")), counts(table!("native_words")));
+    let known = |l: &str| {
+        let v: Vec<&str> = l.splitn(6, ' ').collect();
+        let at = u32::from_str_radix(v[0], 16).unwrap();
+        let words = v[2].parse::<u32>().ok().filter(|&n| n > 0)?;
+        let this = v[1] == "1" && !v.get(5).is_some_and(|marks| marks.contains('I'));
+        (this && pops.get(&at) == Some(&words) && native.get(&at) == Some(&words)).then_some(at)
+    };
+    table!("conv").lines().filter_map(known).collect()
+}
+
+/// Calls each of [`METHODS`] as the game's code does, and as the engine does once a plugin has
+/// changed it: each side must get the words that the original's caller hands over, with an empty
+/// last word and with one that is not, and the stack must be as the original leaves it. Returns
+/// how many crossed.
+fn methods_get_their_words(e: &mut Engine) -> usize {
+    let kind: Vec<u32> = METHODS[1..].iter().map(|m| m.0).collect();
+    let (before, after) = (METHOD_WORDS, METHOD_WORDS + 4);
+    e.mem.map(METHOD_CODE, 0x1_0000);
+    e.mem.write(METHOD_CODE, &[0xc3]);
+    let mut wrong = vec![];
+    if methods_by_the_tables() != kind {
+        wrong.push(format!("the tables name {:08x?}", methods_by_the_tables()));
+    }
+    let mut crossed = 0;
+    for (n, &Method(at, stack, this)) in METHODS.iter().enumerate() {
+        // A small function that calls nothing runs as x86: nothing crosses.
+        if jit::is_leaf(at, true) {
+            continue;
+        }
+        crossed += 1;
+        // `push ebp; mov ebp, esp; mov [before], esp`, the words from the last to the first,
+        // `mov ecx, [ebp+8]; call at; mov [after], esp; mov esp, ebp; pop ebp; ret`.
+        let caller = METHOD_CODE + 0x100 + 0x80 * n as u32;
+        let mut b = vec![0x55, 0x8b, 0xec, 0x89, 0x25];
+        b.extend(before.to_le_bytes());
+        for i in (0..stack).rev() {
+            b.extend([0xff, 0x75, 12 + 4 * i as u8]);
+        }
+        b.extend([0x8b, 0x4d, 8, 0xe8]);
+        b.extend(at.wrapping_sub(caller + b.len() as u32 + 4).to_le_bytes());
+        b.extend([0x89, 0x25]);
+        b.extend(after.to_le_bytes());
+        b.extend([0x8b, 0xe5, 0x5d, 0xc3]);
+        e.mem.write(caller, &b);
+        // What a plugin puts there: ECX and the words written down, `ret 4 * stack`.
+        let hook = METHOD_CODE + 0x1000 + 0x80 * n as u32;
+        let mut b = vec![0x89, 0x0d];
+        b.extend((METHOD_WORDS + 0x10).to_le_bytes());
+        for i in 0..stack {
+            b.extend([0x8b, 0x44, 0x24, 4 + 4 * i as u8, 0xa3]);
+            b.extend((METHOD_WORDS + 0x14 + 4 * i).to_le_bytes());
+        }
+        b.extend([0xc2, 4 * stack as u8, 0]);
+        e.mem.write(hook, &b);
+
+        x86::register(e, at, take_down);
+        let calls = |last: u32| {
+            let mut words = vec![0x1111_0000 + n as u32];
+            words.extend((1..stack).map(|i| 0x2222_0000 + i));
+            words.push(last);
+            words
+        };
+        for last in [0, 0x3333_0000] {
+            let words = calls(last);
+            run(e, caller, &words);
+            let got = GIVEN.lock().unwrap().clone();
+            if got != words[usize::from(!this)..] {
+                wrong.push(format!("{at:08x} from x86: {got:x?} of {words:x?}"));
+            }
+            if e.mem.u32(before) != e.mem.u32(after) {
+                wrong.push(format!("{at:08x} from x86: the stack is not cleaned"));
+            }
+        }
+        let mut jump = vec![0xe9];
+        jump.extend(hook.wrapping_sub(at + 5).to_le_bytes());
+        e.mem.write(at, &jump);
+        x86::take_patches(e);
+        for last in [0, 0x3333_0000] {
+            let words = &calls(last)[usize::from(!this)..];
+            e.call(at, words);
+            let got: Vec<u32> = (u32::from(!this)..=stack)
+                .map(|i| e.mem.u32(METHOD_WORDS + 0x10 + 4 * i))
+                .collect();
+            if got != words {
+                wrong.push(format!("{at:08x} from Rust: {got:x?} of {words:x?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "wrong words:\n{}", wrong.join("\n"));
+    crossed
+}
+
+/// The same with the game's own code in place of the code made here, which holds the last column
+/// of [`METHODS`] against the original. By itself: a process has one translator.
+/// `NV_EXE=.../FalloutNV.exe cargo test ... the_original -- --ignored`
+#[test]
+#[ignore = "needs an unencrypted FalloutNV.exe (set NV_EXE)"]
+fn the_original_s_methods_get_their_words() {
+    let exe = std::env::var_os("NV_EXE").expect("NV_EXE: an unencrypted FalloutNV.exe");
+    let code = super::code(&std::fs::read(exe).unwrap()).unwrap();
+    let (mut e, _, _) = engine(code);
+    assert!(methods_get_their_words(&mut e) >= 8, "all that take `this`");
 }
 
 /// CellOffsetGenerator maps plugin files by the handles the game has open and goes on to read.

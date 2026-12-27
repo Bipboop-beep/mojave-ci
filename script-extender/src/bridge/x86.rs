@@ -221,6 +221,7 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
         }
     }
     // The game's own `ret N` and the engine's own declarations correct what the names say.
+    let mut unclear = vec![];
     for l in table!("code_pops").lines() {
         let (a, n) = l.split_once(' ').unwrap();
         let (a, n): (u32, u32) = (u32::from_str_radix(a, 16).unwrap(), n.parse().unwrap());
@@ -237,10 +238,19 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
             }
             if let Some((w, _)) = native_words(a) {
                 if c.this && w == c.words && n == c.words {
-                    c.this = false;
+                    if n == 0 {
+                        c.this = false;
+                    } else {
+                        unclear.push(a);
+                    }
                 }
             }
         }
+    }
+    // As many words in the engine as the code pops: either there is no `this`, or the engine leaves
+    // out a last word that the function never reads. The counts cannot tell; `conv` reads the code.
+    for a in unclear {
+        convs.remove(&a);
     }
     for l in table!("takes_this").lines() {
         if let Some(c) = convs.get_mut(&u32::from_str_radix(l, 16).unwrap()) {
@@ -932,10 +942,12 @@ impl State {
                     }
                 })
         });
-        // The engine's own count settles it where the code pops its words.
+        // The engine's own count settles it where the code pops its words: one more is `this`. With
+        // as many, only code that reads ECX takes `this`, and the engine leaves out the last word.
         let this = match native_words(at) {
-            Some((n, _)) if TEXT.contains(&at) && pops > 0 && (n == pops || n == pops + 1) => {
-                n == pops + 1
+            Some((n, _)) if TEXT.contains(&at) && pops > 0 && n == pops + 1 => true,
+            Some((n, _)) if TEXT.contains(&at) && pops > 0 && n == pops => {
+                reads(&l[..=end], "ecx", "cl") == Some(true)
             }
             _ => this,
         };
