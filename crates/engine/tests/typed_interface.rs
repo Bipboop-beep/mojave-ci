@@ -4245,6 +4245,7 @@ fn menu_manager_is_menu_open_diff() {
         put_menu_list,
     )
     .max_cases(480)
+    .compare_calls(&[0x0057_cbe0])
     .run()
     .assert_same();
 }

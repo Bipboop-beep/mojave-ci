@@ -177,3 +177,11 @@ fn map_menu_set_root_map_space_visits_child() {
         (vec![child], menu + 0x10c, 4)
     });
 }
+
+#[test]
+fn menu_manager_is_menu_open_steps_cursor() {
+    compare(&INTERFACE, 0x0072_0f90, |e| {
+        menu_node(e);
+        (vec![0, 0x3f1], e.next_stack_local(4), 4)
+    });
+}
