@@ -264,9 +264,11 @@ pub fn update_high(e: &mut Engine, this: Ptr, time: f32, _unused: u32) {
         // `008c8bd0`, in place.
         e.mem.set_u8(LEVEL_0_BYTE, 0);
         e.mem.set_u32(this.addr().wrapping_add(CHARACTER_COUNT), 0);
+        e.mem.set_u32(scope.addr() + 4, 0);
         let mut index = level_start(e, this, 0);
         while index < level_end(e, this, 0) {
             let actor = object_at(e, this, index);
+            e.mem.set_u32(scope.addr() + 4, actor);
             if actor != 0
                 && !typed_call!(leaf::FAMILY, 0x0057_6d30, leaf::form_flag_200000(e, actor))
             {

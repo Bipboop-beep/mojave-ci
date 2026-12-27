@@ -4966,3 +4966,19 @@ fn process_lists_p3_frame_update() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn update_high_actor_scratch() {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        let lists = world(&mut e, SEEDS[0]);
+        let slot = e.with_stack(8, |_, scope| scope.addr() + 4);
+        if rewrite {
+            process_lists::update_high(&mut e, Ptr::new(lists), 1.0, 0);
+        } else {
+            e.call(0x0096_bcd0, &[lists, 1f32.to_bits(), 0]);
+        }
+        e.mem.u32(slot)
+    };
+    assert_eq!(run(false), run(true));
+}
