@@ -975,3 +975,29 @@ fn facegen_skip_gives_the_same_vertices() {
     ];
     run(&past, listed.len() + 41);
 }
+
+#[test]
+fn morph_pass_forced_copy_precedes_reset() {
+    let run = |rewrite: bool| {
+        let mut e = if rewrite {
+            Engine::new()
+        } else {
+            Engine::new_untyped_for_test()
+        };
+        let (n, data, geometries) = head(&mut e);
+        e.mem.set_u32(CHILDREN, 1);
+        frame(&mut e, n, data, &geometries, Change::Nothing);
+        e.mem.set_f32(NODE_POSITION, 5000.0);
+        e.mem.set_u32(MARKS, 0);
+        e.mem.set_u32(RESETS, 0);
+        e.register(D_RESET, |e, _| {
+            e.mem.set_u32(RESETS, 1 + e.mem.u32(MARKS));
+            ret(0)
+        });
+        e.call(0x0066_3050, &[n, 1]);
+        e.mem.u32(RESETS)
+    };
+    let expected = run(false);
+    assert!(expected > 1);
+    assert_eq!(expected, run(true));
+}

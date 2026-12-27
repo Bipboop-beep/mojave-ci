@@ -1028,6 +1028,7 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                     all_applied = true;
                 }
             }
+            let mut reset = false;
             let animation = animation_data(e, node);
             if e.vcall(animation, 0xd4, &[]).bool() {
                 if !all_applied && modifier(e, node, 0) > 0.0 {
@@ -1038,19 +1039,11 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                 }
             } else if !base_applied {
                 let far = setting(e, at::FAR_SETTING);
-                let outside = if single {
+                reset = if single {
                     beyond::<f32>(distance, far, ten)
                 } else {
                     beyond::<f64>(distance, far, ten)
                 };
-                if outside {
-                    let animation = animation_data(e, node);
-                    e.vcall(
-                        animation,
-                        0xb4,
-                        &args![0.0f32, 1u32, 1u32, 1u32, 1u32, 0u32],
-                    );
-                }
             }
             if !sink.ops.is_empty() {
                 match mode {
@@ -1065,6 +1058,14 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                     }
                     skip::Mode::Plain => {}
                 }
+            }
+            if reset {
+                let animation = animation_data(e, node);
+                e.vcall(
+                    animation,
+                    0xb4,
+                    &args![0.0f32, 1u32, 1u32, 1u32, 1u32, 0u32],
+                );
             }
             NOTES.with(|n| *n.borrow_mut() = std::mem::take(&mut sink.ops));
             let data = typed_call!(
