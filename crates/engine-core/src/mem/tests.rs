@@ -1464,3 +1464,84 @@ fn bulk_accesses_fault_at_the_first_unmapped_byte() {
     assert_eq!(panic_text(r), "write to unmapped memory at 00006000");
     assert_eq!(m.bytes(0x5ff0, 0x10), [0; 0x10]);
 }
+
+#[test]
+fn shared_freed_blocks_name_both_threads_functions_and_inner_paths() {
+    let mut m = Mem::new();
+    m.enable_freed_check(false);
+    m.start_sharing();
+    let mut other = m.view();
+    m.set_view_thread(7);
+    m.set_check_frame(0x1111, 0x1110);
+    m.note_path(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    let a = m.alloc_asked(12);
+    other.set_view_thread(9);
+    other.set_check_frame(0x2222, 0x2220);
+    other.note_path(&[21, 22]);
+    other.free_asked(a);
+    assert_eq!(m.asked_size(a), None);
+    assert_eq!(
+        m.freed_block_info(a).unwrap(),
+        format!(
+            "the freed block {a:08x}: 0xc bytes, allocated while 00001111 ran (in \
+             0000000c < 0000000b < 0000000a < 00000009 < 00000008 < 00000007 < 00000006 < \
+             00000005 < 00000004 < 00000003), freed while 00002222 ran (in 00000016 < \
+             00000015); allocated on game thread 7, freed on game thread 9"
+        )
+    );
+}
+
+#[test]
+fn views_forget_an_asked_size_only_outside_a_run() {
+    for pooled in [false, true] {
+        let mut m = Mem::new();
+        if pooled {
+            m.enable_thread_heap();
+        } else {
+            m.pools = None;
+        }
+        m.start_sharing();
+        let mut other = m.view();
+        let a = m.alloc_asked(0);
+        assert_eq!(other.asked_size(a), Some(1));
+        assert_eq!(other.block_size(a), Some(8));
+        other.set_asked(a, 5);
+        assert_eq!(m.asked_size(a), Some(5));
+        assert_eq!(other.forget_asked(a), Some(5));
+        assert_eq!(other.forget_asked(a), if pooled { Some(5) } else { None });
+        other.free_asked(a);
+        assert_eq!(m.asked_size(a), None);
+        assert_eq!(m.block_size(a), None);
+    }
+}
+
+#[test]
+fn tracking_marks_a_run_free_then_bypasses_the_run() {
+    let mut m = Mem::new();
+    m.enable_thread_heap();
+    let a = m.alloc_asked(12);
+    assert!(m.pools.as_ref().unwrap().run_of(a).is_some());
+    let page = a & !0xfff;
+    let t = m.enable_track().unwrap();
+    t.set_tracked(page, 4096, true);
+    let _ = dirty(&t);
+    m.free_asked(a);
+    assert_eq!(dirty(&t), [page]);
+    let b = m.alloc_asked(12);
+    assert!(m.pools.as_ref().unwrap().run_of(b).is_none());
+    assert_eq!(m.asked_size(b), Some(12));
+    assert_eq!(m.block_size(b), Some(16));
+}
+
+#[test]
+fn a_large_request_under_the_work_limit_leaves_the_heap_and_load_budget_alone() {
+    let mut m = Mem::new();
+    m.map(0x10000, 4096);
+    m.set_u8(0x10000, 7);
+    let top = m.heap_top();
+    m.limit_work(1);
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.alloc(0x100001)));
+    assert_eq!(panic_text(result), "a block over the work limit's size");
+    assert_eq!(m.heap_top(), top);
+    assert_eq!(m.u8(0x10000), 7);
+}
