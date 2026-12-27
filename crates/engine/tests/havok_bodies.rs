@@ -22,6 +22,9 @@
 //! NV_DATA="C:\...\Fallout New Vegas\Data" cargo test -p engine --test havok_bodies -- --ignored --nocapture
 //! ```
 
+#[path = "support/exe_startup.rs"]
+mod exe_startup;
+
 use engine::{Engine, Ret};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -318,20 +321,7 @@ fn havok_engine() -> Engine {
     let exe = engine::exe::installed_exe(&data());
     engine::exe::verify(&exe).unwrap_or_else(|e| panic!("{e}"));
     let mut e = Engine::with_exe(&exe).expect("checked installation");
-    // The C runtime's start as the host runs it (`mainCRTStartup`): `_heap_init(1)`, `__mtinit` (the
-    // locks `atexit` takes), `_RTC_Initialize`, `_ioinit`, `_FPinit` and `_initp_misc_cfltcvt_tab`.
-    e.call(0x00ed_db6a, &[1]);
-    e.call(0x00ed_1327, &[]);
-    e.call(0x00ed_db1e, &[]);
-    e.call(0x00ed_7e18, &[]);
-    let fp_init = e.mem.u32(0x010f_1f1c);
-    if fp_init != 0 {
-        e.call(fp_init, &[1]);
-    }
-    e.call(0x00ed_248e, &[]);
-    // The exe's static initializers as the host runs them (the settings, Havok's singletons and its
-    // reference lock, the gravity global).
-    engine::static_init::run(&mut e, &[(0x00fb_66a0, start_allocator)]);
+    exe_startup::start(&mut e, start_allocator);
     // The one stand-in: `bhkWorld::InitSystem` registers its NIF stream loaders with
     // `NiStream::RegisterLoader`, whose map Gamebryo's start-up makes (not run here); loading
     // NIF files is no part of this test.

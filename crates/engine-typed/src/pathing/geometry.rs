@@ -192,7 +192,9 @@ pub fn distance_to_line(
 #[inline(always)]
 fn dot_2d_r<R: Real>(e: &Engine, this: Ptr<Point2>, other: Ptr<Point2>) -> f32 {
     let (x, y): (R, R) = (get(e, this, Point2::x), get(e, this, Point2::y));
-    let (ox, oy): (R, R) = (get(e, other, Point2::x), get(e, other, Point2::y));
+    // FMUL reads the other component directly from memory, without a quieting FLD.
+    let ox = R::operand(e.get(other, Point2::x).to_bits());
+    let oy = R::operand(e.get(other, Point2::y).to_bits());
     float(x * ox + y * oy)
 }
 
@@ -200,11 +202,7 @@ fn dot_2d_r<R: Real>(e: &Engine, this: Ptr<Point2>, other: Ptr<Point2>) -> f32 {
 /// The 2D dot product `this.x * other.x + this.y * other.y` (`cdecl(this, other)`, `RET 4`): each
 /// product and the sum at the thread's precision, stored to a float.
 pub fn dot_2d(e: &mut Engine, this: Ptr<Point2>, other: Ptr<Point2>) -> f32 {
-    if float_precision() {
-        dot_2d_r::<f32>(e, this, other)
-    } else {
-        dot_2d_r::<f64>(e, this, other)
-    }
+    dot_2d_r::<crate::native::Main24>(e, this, other)
 }
 
 // Typed from 006b9a10

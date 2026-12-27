@@ -798,6 +798,50 @@ mod bstimer_cases {
             e.set_global(GLOBAL_TIME_MULTIPLIER, 2.0f32);
         }
 
+        // A 13 ms frame can land on the same Windows tick as its predecessor.
+        // The original sleeps, but stores the timestamp sampled before Sleep.
+        #[test]
+        fn a_repeated_tick_adds_ten_ms_without_shortening_the_next_step() {
+            for typed in [false, true] {
+                let mut e = Engine::new_untyped_for_test();
+                timer_engine(&mut e);
+                for (_, name, function) in engine_core::units::platform::imports() {
+                    match name {
+                        "GetTickCount" => e.register(GET_TICK_COUNT_IMPORT, function),
+                        "Sleep" => e.register(0x00fd_f104, function),
+                        _ => {}
+                    }
+                }
+                let timer: Ptr<BSTimer> = e.new_object();
+                e.clock_ms = 1000;
+                e.set(timer, BSTimer::iFirstTime, 1000);
+                // Frame time, sampled tick relative to start, simulated step, sleep.
+                for (frame, tick, step, sleep) in [
+                    (13, 0, 10, 9),
+                    (26, 15, 15, 0),
+                    (39, 31, 16, 0),
+                    (52, 46, 15, 0),
+                    (65, 62, 16, 0),
+                    (78, 62, 10, 9),
+                    (91, 78, 16, 0),
+                ] {
+                    e.wait_clock_until_us((1000 + frame) * 1000);
+                    let now = e.call(GET_TICK_COUNT_IMPORT, &[]).u32();
+                    if typed {
+                        bstimer::fn_00aa4ee0(&mut e, timer, now);
+                    } else {
+                        e.call(0x00aa_4ee0, &args![timer, now]);
+                    }
+                    assert_eq!(e.clock_now_us(), (1000 + frame + sleep) * 1000);
+                    assert_eq!(e.get(timer, BSTimer::iLastTime), tick);
+                    assert_eq!(e.get(timer, BSTimer::bZeroDelta), sleep != 0);
+                    let seconds = step as f32 * 0.001;
+                    assert_eq!(e.get(timer, BSTimer::fDeltaUnmodified), seconds);
+                    assert_eq!(e.get(timer, BSTimer::fDelta), seconds * 2.0);
+                }
+            }
+        }
+
         #[test]
         fn fn_00aa4ee0_matches() {
             Diff::new(entry!(0x00aa_4ee0, bstimer::fn_00aa4ee0(Ptr<BSTimer>, u32)))

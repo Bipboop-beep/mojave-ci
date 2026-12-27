@@ -49,7 +49,7 @@ fn put3<R: Real>(e: &mut Engine, at: u32, words: [R; 3]) {
 }
 
 // Typed from 00a2b1d0
-/// [`tangents_typed`] as the exe computes it at the running thread's precision.
+/// Compute both tangents with the running thread's x87 precision and NaN selection.
 pub fn tangents(
     e: &mut Engine,
     this: Ptr,
@@ -58,11 +58,7 @@ pub fn tangents(
     previous_span: f32,
     next_span: f32,
 ) {
-    if crate::native::float_precision() {
-        tangents_at::<f32>(e, this, previous, next, previous_span, next_span);
-    } else {
-        tangents_at::<f64>(e, this, previous, next, previous_span, next_span);
-    }
+    tangents_at::<crate::native::Main24>(e, this, previous, next, previous_span, next_span);
 }
 
 /// [`tangents`] at precision `R`.
@@ -77,12 +73,12 @@ fn tangents_at<R: Real>(
     let k = this.addr();
     let p = previous.addr();
     let n = next.addr();
-    let d0 = round(ld::<R>(e, k + 4) - ld::<R>(e, p));
-    let d1 = round(ld::<R>(e, k + 8) - ld::<R>(e, p + 4));
-    let d2 = round(ld::<R>(e, k + 0xc) - ld::<R>(e, p + 8));
-    let e0 = round(ld::<R>(e, n) - ld::<R>(e, k + 4));
-    let e1 = round(ld::<R>(e, n + 4) - ld::<R>(e, k + 8));
-    let e2 = round(ld::<R>(e, n + 8) - ld::<R>(e, k + 0xc));
+    let d0 = round(ld::<R>(e, k + 4) - R::operand(e.mem.u32(p)));
+    let d1 = round(ld::<R>(e, k + 8) - R::operand(e.mem.u32(p + 4)));
+    let d2 = round(ld::<R>(e, k + 0xc) - R::operand(e.mem.u32(p + 8)));
+    let e0 = round(ld::<R>(e, n) - R::operand(e.mem.u32(k + 4)));
+    let e1 = round(ld::<R>(e, n + 4) - R::operand(e.mem.u32(k + 8)));
+    let e2 = round(ld::<R>(e, n + 8) - R::operand(e.mem.u32(k + 0xc)));
     let bias_plus = round(ld::<R>(e, k + 0x18) + R::ONE);
     let bias_minus = round(R::ONE - ld::<R>(e, k + 0x18));
     let half = double::<R>(e, HALF_DOUBLE);

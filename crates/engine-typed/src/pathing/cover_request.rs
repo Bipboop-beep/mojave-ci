@@ -2,7 +2,7 @@
 //! the request's constructor, `CopyTo`, the destructor and setters (Xbox PDB names), and the cover
 //! location's assignment, height set-up, key, owner tests, right-vertex test and save/load.
 //!
-//! The floats are only stored (`fstps`), so they are set plain; everything else is words.
+//! The float setters quiet signalling NaNs as the x87 loads do.
 
 use super::layout::PathingRequestCover;
 use super::{copy_point, FAMILY};
@@ -11,7 +11,7 @@ use crate::image;
 use crate::{dispatch, extra_data};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::typed::leaf;
-use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
 image! {
@@ -90,13 +90,21 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 // Typed from 006e4320
 /// Sets `fMaxCoverDistance` (+0xBC).
 pub fn set_max_cover_distance(e: &mut Engine, this: Ptr<PathingRequestCover>, value: f32) {
-    e.set(this, PathingRequestCover::fMaxCoverDistance, value);
+    e.set(
+        this,
+        PathingRequestCover::fMaxCoverDistance,
+        x87_quiet(value),
+    );
 }
 
 // Typed from 006e4340
 /// Sets `fMaxHeightChange` (+0xC4).
 pub fn set_max_height_change(e: &mut Engine, this: Ptr<PathingRequestCover>, value: f32) {
-    e.set(this, PathingRequestCover::fMaxHeightChange, value);
+    e.set(
+        this,
+        PathingRequestCover::fMaxHeightChange,
+        x87_quiet(value),
+    );
 }
 
 // Typed from 006e4360

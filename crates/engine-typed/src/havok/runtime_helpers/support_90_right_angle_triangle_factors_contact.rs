@@ -4,7 +4,7 @@ use crate::havok::box_contacts::hkpboxmotion_contact::sum3_sse as sum_of_three;
 use crate::havok::convex_geometry::hkpconvexradiusbuilder_display_shapes::shufps;
 use engine_core::prelude::*;
 use engine_core::sse::{mulps, subps};
-use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::{rsqrt_estimate, x87_div, x87_mul, x87_sub};
 pub(in crate::havok) fn load(e: &Engine, at: Ptr) -> Vec4 {
     let at = at.addr();
     [
@@ -63,23 +63,22 @@ pub fn right_angle_triangle_factors(e: &mut Engine, triangle: Ptr, out: Ptr) {
     let n1_loaded = x87_load32(n1.to_bits());
     let n2_loaded = x87_load32(n2.to_bits());
     let d_loaded = x87_load32(d.to_bits());
-    let product = through_memory(rounded(n1_loaded * n2_loaded));
+    let product = through_memory(x87_mul(n1_loaded, n2_loaded));
     // The cross product `v x u` in SSE.
     let first = mulps(shufps(v, v, 0xd2), shufps(u, u, 0xc9));
     let second = mulps(shufps(v, v, 0xc9), shufps(u, u, 0xd2));
     let cross = subps(first, second);
-    let square = through_memory(rounded(d_loaded * d_loaded));
-    let det = through_memory(rounded(product - square));
-    let inverse = through_memory(rounded(1.0 / det));
+    let square = through_memory(x87_mul(d_loaded, d_loaded));
+    let det = through_memory(x87_sub(product, square));
+    let inverse = through_memory(x87_div(1.0, det));
     let out = out.addr();
+    e.mem.set_u32(out, store_float(x87_mul(n1_loaded, inverse)));
     e.mem
-        .set_u32(out, store_float(rounded(n1_loaded * inverse)));
+        .set_u32(out + 4, store_float(x87_mul(n2_loaded, inverse)));
     e.mem
-        .set_u32(out + 4, store_float(rounded(n2_loaded * inverse)));
-    e.mem
-        .set_u32(out + 8, store_float(rounded(d_loaded * inverse)));
+        .set_u32(out + 8, store_float(x87_mul(d_loaded, inverse)));
     let length = engine_core::sse::sqrt(sum_of_three(mulps(cross, cross)));
-    let reciprocal = rounded(1.0 / x87_m32(length.to_bits()));
+    let reciprocal = x87_div(1.0, x87_m32(length.to_bits()));
     e.mem.set_u32(out + 0xc, store_float(reciprocal));
 }
 
@@ -171,7 +170,7 @@ pub fn frame_matrix_and_normal_follow_the_formulas(
     let last = x87_load32(e.mem.u32(factors.addr() + 0x10));
     let first = x87_load32(e.mem.u32(factors.addr()));
     e.mem
-        .set_u32(matrix + 0x30, store_float(rounded(last * -first)));
+        .set_u32(matrix + 0x30, store_float(x87_mul(last, -first)));
 }
 
 fn store_float(v: f64) -> u32 {

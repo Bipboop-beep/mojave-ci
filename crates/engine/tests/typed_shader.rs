@@ -1629,27 +1629,11 @@ fn alpha_test_of() {
         .assert_same();
 }
 
-/// The range runs on the main thread and another game thread: its difference is `f64` rounded at the
-/// store. Under the other threads' word bit for bit (NaN payloads aside: the stores no longer quiet a
-/// signalling NaN), every input; under the main thread's within one ulp (the difference of two floats
-/// far apart in size rounds to 53 bits, then to a float, where the exe's 24-bit `FSUB` rounds once).
+/// Compare both x87 control words bit for bit, including the quiet bit on stored NaNs.
 #[test]
 fn range() {
     Diff::new(entry!(0x00e8_8730, state::set_range(Ptr<_>, f32, f32)))
         .common()
-        .other_threads()
-        .inputs(&[Input::F32, Input::F32])
-        .translation_calls_plainly(&[])
-        .float_sweep(FLOAT_SWEEP)
-        .setup(|_e, c| {
-            let w = world(_e);
-            vec![w.cache, bits(c, 0), bits(c, 1)]
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x00e8_8730, state::set_range(Ptr<_>, f32, f32)))
-        .common()
-        .main_thread(1)
         .inputs(&[Input::F32, Input::F32])
         .translation_calls_plainly(&[])
         .float_sweep(FLOAT_SWEEP)

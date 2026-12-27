@@ -13,6 +13,7 @@ use super::{height_field, FAMILY};
 use crate::native::to_float;
 use crate::slot_target;
 use engine_core::ptr::Ptr;
+use engine_core::sse::{add, mul};
 use engine_core::x87::x87_step;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -63,10 +64,17 @@ pub fn calc_aabb(e: &mut Engine, transform: Ptr, half: Ptr, centre: Ptr, toleran
     let mut high = [0.0f32; 4];
     for lane in 0..4 {
         let (a0, a1, a2) = (columns[0][lane], columns[1][lane], columns[2][lane]);
-        let extent = (abs(hx * a0) + abs(hy * a1)) + (abs(hz * a2) + tolerance);
-        let middle = (cx * a0 + cy * a1) + (cz * a2 + columns[3][lane]);
-        low[lane] = negated(extent) + middle;
-        high[lane] = middle + extent;
+        // MULPS and ADDPS keep the destination payload when both operands are NaNs.
+        let extent = add(
+            add(abs(mul(hx, a0)), abs(mul(hy, a1))),
+            add(abs(mul(hz, a2)), tolerance),
+        );
+        let middle = add(
+            add(mul(cx, a0), mul(cy, a1)),
+            add(mul(cz, a2), columns[3][lane]),
+        );
+        low[lane] = add(negated(extent), middle);
+        high[lane] = add(middle, extent);
     }
     store(e, out.addr().wrapping_add(0x10), high);
     store(e, out.addr(), low);

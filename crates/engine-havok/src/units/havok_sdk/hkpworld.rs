@@ -331,16 +331,26 @@ pub fn fn_00c90e60(e: &mut Engine, this: Ptr, a: f32, b: f32) {
     e.mem.set_f32(base + 0xc, half_a);
     let b = x87_quiet(b);
     e.mem.set_f32(base + 8, b);
-    e.mem.set_f32(base + 0x50, (b as f64 / a as f64) as f32);
-    e.mem
-        .set_f32(base + 0x58, (b as f64 / half_a as f64) as f32);
-    e.mem.set_f32(base + 0x54, (a as f64 / b as f64) as f32);
+    e.mem.set_f32(
+        base + 0x50,
+        (x87_step(f64::from(b)) / f64::from(a)).single(),
+    );
+    e.mem.set_f32(
+        base + 0x58,
+        (x87_step(f64::from(b)) / f64::from(half_a)).single(),
+    );
+    e.mem.set_f32(
+        base + 0x54,
+        (x87_step(f64::from(a)) / f64::from(b)).single(),
+    );
     let a_over_b = e.mem.u32(base + 0x54);
     splat_float(e, a_over_b, base + 0x30);
     let b_over_a = e.mem.u32(base + 0x50);
     splat_float(e, b_over_a, base + 0x40);
-    e.mem
-        .set_f32(base + 0x5c, (half_a as f64 / b as f64) as f32);
+    e.mem.set_f32(
+        base + 0x5c,
+        (x87_step(f64::from(half_a)) / f64::from(b)).single(),
+    );
 }
 
 // Translated from 00c90ed0 (decompiled, FalloutNV.exe 1.4.0.525)

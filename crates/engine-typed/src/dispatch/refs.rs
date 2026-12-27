@@ -8,7 +8,7 @@ use crate::culling::layout::NiPoint3;
 use crate::pathing;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::x87_step;
+use engine_core::x87::{x87_quiet, x87_step};
 use engine_core::{args, typed_call, Engine};
 
 /// The spins the lock makes with `Sleep(0)` before it sleeps a millisecond at a time.
@@ -462,7 +462,7 @@ pub fn compute_last_time_processed(e: &mut Engine, this: Ptr) {
 // Typed from 00693d50
 /// The float at `+0x20` becomes `value`.
 pub fn set_hour(e: &mut Engine, this: Ptr, value: f32) {
-    e.mem.set_f32(this.addr() + 0x20, value);
+    e.mem.set_f32(this.addr() + 0x20, x87_quiet(value));
 }
 
 // Typed from 007037c0

@@ -7,8 +7,8 @@
 //! destructor (`00a712f0`, about 11 calls a frame on the street in the 2026-11-16 profile;
 //! `00a70050`).
 //!
-//! The arithmetic is written once over [`Real`]: the exe's operations in its order at the running
-//! thread's precision, a float rounded where the exe stores one. A float the exe moves through the
+//! The matrix uses the x87 stack's NaN selection. Other arithmetic uses [`Real`] at the running
+//! thread's precision, rounding to float where the exe stores one. A float the exe moves through the
 //! x87 stack is moved quiet (`FLD`/`FSTP`).
 
 use super::{update, FAMILY};
@@ -72,27 +72,35 @@ fn rounded<R: Real>(value: R) -> R {
 
 /// The world-to-camera matrix from the world transform and the frustum (see [`world_to_camera`]).
 #[allow(clippy::many_single_char_names)]
-fn world_to_camera_body<R: Real>(e: &mut Engine, me: u32) {
-    let ld = |e: &Engine, at: u32| R::load(e.mem.u32(me + at));
-    let quiet = |e: &Engine, at: u32| R::load(x87_quiet_bits(e.mem.u32(me + at)));
-    let r: [[R; 3]; 3] =
-        [0u32, 12, 24].map(|row| [0u32, 4, 8].map(|column| quiet(e, ROTATE + row + column)));
-    let t: [R; 3] = [0u32, 4, 8].map(|k| quiet(e, TRANSLATE + k));
+fn world_to_camera_body(e: &mut Engine, me: u32) {
+    use engine_core::x87::{x87_load32, x87_m32, x87_step, X87Step};
+
+    // FLD quiets a signalling NaN. FADD and FSUB take the other frustum
+    // field straight from memory, where it can still be signalling.
+    let ld = |e: &Engine, at: u32| x87_step(x87_load32(e.mem.u32(me + at)));
+    let operand = |e: &Engine, at: u32| x87_m32(e.mem.u32(me + at));
+    let rounded = |value: X87Step| x87_step(f64::from(value.single()));
+    let one = x87_step(1.0);
+    let r: [[X87Step; 3]; 3] =
+        [0u32, 12, 24].map(|row| [0u32, 4, 8].map(|column| ld(e, ROTATE + row + column)));
+    let t: [X87Step; 3] = [0u32, 4, 8].map(|k| ld(e, TRANSLATE + k));
     // Minus the dot product of the translation with columns 2, 1 and 0, each stored.
     let dot =
         |column: usize| rounded((t[0] * r[0][column] + t[1] * r[1][column]) + t[2] * r[2][column]);
     let (n2, n1, n0) = (-dot(2), -dot(1), -dot(0));
-    let sum_horizontal = rounded(ld(e, RIGHT) + ld(e, LEFT));
-    let sum_vertical = rounded(ld(e, BOTTOM) + ld(e, TOP));
-    let inverse_width = rounded(R::ONE / (ld(e, RIGHT) - ld(e, LEFT)));
-    let inverse_height = rounded(R::ONE / (ld(e, TOP) - ld(e, BOTTOM)));
-    let inverse_depth = rounded(R::ONE / (ld(e, FAR) - ld(e, NEAR)));
+    let sum_horizontal = rounded(ld(e, RIGHT) + operand(e, LEFT));
+    let sum_vertical = rounded(ld(e, BOTTOM) + operand(e, TOP));
+    let inverse_width = rounded(one / (ld(e, RIGHT) - operand(e, LEFT)));
+    let inverse_height = rounded(one / (ld(e, TOP) - operand(e, BOTTOM)));
+    let inverse_depth = rounded(one / (ld(e, FAR) - operand(e, NEAR)));
     // The double 2.0: exact at either precision.
-    let two = R::narrow(e.global::<f64>(TWO));
+    let two = x87_step(e.global::<f64>(TWO));
     let a = rounded(two * inverse_width);
-    let put = |e: &mut Engine, row: u32, column: u32, value: R| {
-        e.mem
-            .set_u32(me + TO_CAMERA + 4 * (4 * row + column), value.store());
+    let put = |e: &mut Engine, row: u32, column: u32, value: X87Step| {
+        e.mem.set_u32(
+            me + TO_CAMERA + 4 * (4 * row + column),
+            value.single().to_bits(),
+        );
     };
     if e.mem.u8(me + ORTHO) != 0 {
         let b = rounded(two * inverse_height);
@@ -111,10 +119,10 @@ fn world_to_camera_body<R: Real>(e: &mut Engine, me: u32) {
         put(e, 2, 2, inverse_depth * r[2][0]);
         let near_shift = rounded(-ld(e, NEAR) * inverse_depth);
         put(e, 2, 3, n0 * inverse_depth + near_shift);
-        put(e, 3, 0, R::ZERO);
-        put(e, 3, 1, R::ZERO);
-        put(e, 3, 2, R::ZERO);
-        put(e, 3, 3, R::ONE);
+        put(e, 3, 0, x87_step(0.0));
+        put(e, 3, 1, x87_step(0.0));
+        put(e, 3, 2, x87_step(0.0));
+        put(e, 3, 3, one);
     } else {
         let p = rounded(-sum_horizontal * inverse_width);
         let b = rounded(two * inverse_height);
@@ -149,11 +157,7 @@ fn world_to_camera_body<R: Real>(e: &mut Engine, me: u32) {
 /// frustum's centre; row 2 scales the depth by `far / (far - near)` (`1 / (far - near)` when
 /// orthographic). The rotation and translation are moved through locals first (loaded quiet).
 pub fn world_to_camera(e: &mut Engine, this: Ptr) {
-    if float_precision() {
-        world_to_camera_body::<f32>(e, this.addr());
-    } else {
-        world_to_camera_body::<f64>(e, this.addr());
-    }
+    world_to_camera_body(e, this.addr());
 }
 
 // Typed from 00a70b40
@@ -212,26 +216,28 @@ pub fn set_view_frustum(e: &mut Engine, this: Ptr, frustum: Ptr) {
     e.mem.set_u8(t + ORTHO, ortho);
 }
 
-/// The aspect refit's arithmetic (see [`fit_aspect`]).
-fn fit_aspect_body<R: Real>(e: &mut Engine, me: u32, ratio: u32, vertical: bool) {
+// Typed from 00a6fb90
+/// `thiscall(this, ratio, vertical)`: the view frustum refitted to an aspect `ratio` about its
+/// centre: with `vertical` the top and bottom become `centre_y +/- (right - left) / ratio * 0.5`,
+/// otherwise the right and left `centre_x +/- (top - bottom) * ratio * 0.5` (the double 0.5 at
+/// `01011588`, exact at either precision).
+pub fn fit_aspect(e: &mut Engine, this: Ptr, ratio: f32, vertical: bool) {
+    use crate::native::Main24 as R;
+
+    // The span and the edge sum can exceed f32::MAX before they are halved.
+    // Keep x87's exponent range at both precisions. Only FLD quiets a
+    // signalling NaN before it meets the other operand.
+    let me = this.addr();
+    let ratio = R::operand(ratio.to_bits());
+    let op = |e: &Engine, at: u32| R::operand(e.mem.u32(me + at));
     let ld = |e: &Engine, at: u32| R::load(e.mem.u32(me + at));
     let half = R::narrow(e.global::<f64>(HALF));
     let (span, sum, low, high) = if vertical {
-        let width = rounded(ld(e, RIGHT) - ld(e, LEFT));
-        (
-            width / R::load(ratio),
-            ld(e, BOTTOM) + ld(e, TOP),
-            BOTTOM,
-            TOP,
-        )
+        let width = rounded(ld(e, RIGHT) - op(e, LEFT));
+        (width / ratio, ld(e, BOTTOM) + op(e, TOP), BOTTOM, TOP)
     } else {
-        let height = rounded(ld(e, TOP) - ld(e, BOTTOM));
-        (
-            height * R::load(ratio),
-            ld(e, RIGHT) + ld(e, LEFT),
-            LEFT,
-            RIGHT,
-        )
+        let height = rounded(ld(e, TOP) - op(e, BOTTOM));
+        (height * ratio, ld(e, RIGHT) + op(e, LEFT), LEFT, RIGHT)
     };
     let delta = rounded(span * half);
     let centre = rounded(half * sum);
@@ -239,53 +245,53 @@ fn fit_aspect_body<R: Real>(e: &mut Engine, me: u32, ratio: u32, vertical: bool)
     e.mem.set_u32(me + low, (centre - delta).store());
 }
 
-// Typed from 00a6fb90
-/// `thiscall(this, ratio, vertical)`: the view frustum refitted to an aspect `ratio` about its
-/// centre: with `vertical` the top and bottom become `centre_y +/- (right - left) / ratio * 0.5`,
-/// otherwise the right and left `centre_x +/- (top - bottom) * ratio * 0.5` (the double 0.5 at
-/// `01011588`, exact at either precision).
-pub fn fit_aspect(e: &mut Engine, this: Ptr, ratio: f32, vertical: bool) {
-    if float_precision() {
-        fit_aspect_body::<f32>(e, this.addr(), ratio.to_bits(), vertical);
-    } else {
-        fit_aspect_body::<f64>(e, this.addr(), ratio.to_bits(), vertical);
-    }
+/// Row `row` of the world-to-camera matrix applied to the point `p`: `((m0 p0 + m1 p1) + m2 p2) + m3`.
+pub(crate) fn project_row(e: &Engine, me: u32, row: u32, point: u32) -> u32 {
+    use crate::native::Main24 as R;
+    // Keep x87's exponent range until the complete row is stored.
+    let base = me + TO_CAMERA + 16 * row;
+    let product =
+        |offset: u32| R::load(e.mem.u32(base + offset)) * R::operand(e.mem.u32(point + offset));
+    (product(0) + product(4) + product(8) + R::operand(e.mem.u32(base + 12))).store()
 }
 
-/// Row `row` of the world-to-camera matrix applied to the point `p`: `((m0 p0 + m1 p1) + m2 p2) + m3`.
-fn project_row<R: Real>(e: &Engine, me: u32, row: u32, p: [R; 3]) -> R {
-    let m = |column: u32| R::load(e.mem.u32(me + TO_CAMERA + 4 * (4 * row + column)));
-    ((m(0) * p[0] + m(1) * p[1]) + m(2) * p[2]) + m(3)
+/// Both projections reread the viewport between stores because outputs may overlap it.
+pub(crate) fn map_to_port(e: &mut Engine, me: u32, out_x: u32, out_y: u32) {
+    use crate::native::Main24 as R;
+    let ld = |e: &Engine, at: u32| R::load(e.mem.u32(at));
+    let op = |e: &Engine, at: u32| R::operand(e.mem.u32(at));
+    let half = R::narrow(e.global::<f64>(HALF));
+    let width = (ld(e, me + PORT_RIGHT) - op(e, me + PORT_LEFT)) * half;
+    e.mem.set_u32(out_x, (width * ld(e, out_x)).store());
+    let height = (ld(e, me + PORT_TOP) - op(e, me + PORT_BOTTOM)) * half;
+    e.mem.set_u32(out_y, (height * op(e, out_y)).store());
+    let centre_x = (ld(e, me + PORT_RIGHT) + op(e, me + PORT_LEFT)) * half;
+    e.mem.set_u32(out_x, (centre_x + op(e, out_x)).store());
+    let centre_y = half * (ld(e, me + PORT_BOTTOM) + op(e, me + PORT_TOP));
+    e.mem.set_u32(out_y, (centre_y + op(e, out_y)).store());
 }
 
 /// The projection's arithmetic (see [`project`]).
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the exe's flag test.
-fn project_body<R: Real>(e: &mut Engine, me: u32, point: u32, out: [u32; 3], min_w: u32) -> bool {
-    let p: [R; 3] = [0u32, 4, 8].map(|k| R::load(e.mem.u32(point + k)));
-    let w = f32::from_bits(project_row(e, me, 3, p).store());
+fn project_body(e: &mut Engine, me: u32, point: u32, out: [u32; 3], min_w: u32) -> bool {
+    use crate::native::Main24 as R;
+    // An output can overlap the input, so each row reads the point anew.
+    let w = f32::from_bits(project_row(e, me, 3, point));
     let magnitude = f32::from_bits(x87_quiet_bits(w.to_bits())).abs();
     if !(f32::from_bits(min_w) < magnitude) {
         return false;
     }
     let inverse = rounded(R::ONE / R::load(magnitude.to_bits()));
     let [out_x, out_y, out_depth] = out;
-    e.mem.set_u32(out_x, project_row(e, me, 0, p).store());
-    e.mem.set_u32(out_y, project_row(e, me, 1, p).store());
+    e.mem.set_u32(out_x, project_row(e, me, 0, point));
+    e.mem.set_u32(out_y, project_row(e, me, 1, point));
     let ld = |e: &Engine, at: u32| R::load(e.mem.u32(at));
     let x = (ld(e, out_x) * inverse).store();
     e.mem.set_u32(out_x, x);
     let y = (ld(e, out_y) * inverse).store();
     e.mem.set_u32(out_y, y);
-    let half = R::narrow(e.global::<f64>(HALF));
-    let width = (ld(e, me + PORT_RIGHT) - ld(e, me + PORT_LEFT)) * half;
-    e.mem.set_u32(out_x, (width * ld(e, out_x)).store());
-    let height = (ld(e, me + PORT_TOP) - ld(e, me + PORT_BOTTOM)) * half;
-    e.mem.set_u32(out_y, (height * ld(e, out_y)).store());
-    let centre_x = (ld(e, me + PORT_RIGHT) + ld(e, me + PORT_LEFT)) * half;
-    e.mem.set_u32(out_x, (centre_x + ld(e, out_x)).store());
-    let centre_y = half * (ld(e, me + PORT_BOTTOM) + ld(e, me + PORT_TOP));
-    e.mem.set_u32(out_y, (centre_y + ld(e, out_y)).store());
-    let depth = rounded(project_row(e, me, 2, p));
+    map_to_port(e, me, out_x, out_y);
+    let depth = R::operand(project_row(e, me, 2, point));
     e.mem.set_u32(out_depth, (inverse * depth).store());
     true
 }
@@ -307,11 +313,7 @@ pub fn project(
 ) -> bool {
     let out = [out_x.addr(), out_y.addr(), out_depth.addr()];
     let (me, p, w) = (this.addr(), point.addr(), min_w.to_bits());
-    if float_precision() {
-        project_body::<f32>(e, me, p, out, w)
-    } else {
-        project_body::<f64>(e, me, p, out, w)
-    }
+    project_body(e, me, p, out, w)
 }
 
 // Typed from 00a71b70

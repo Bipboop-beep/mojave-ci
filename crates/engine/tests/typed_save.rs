@@ -326,6 +326,59 @@ fn with_game(e: &mut Engine, map: u32) {
     e.mem.set_u32(SAVE_LOAD_GAME, game);
 }
 
+#[test]
+fn inventory_count_expansion_preserves_stack_bytes() {
+    // GOG 004d4090 skips null nodes and backpatches the number of stacks.
+    // 004bed60 writes the created form, signed quantity and empty extra list.
+    for typed in [false, true] {
+        for (count, prefix) in [(63u32, &[0xfc, b'|'][..]), (64, &[1, 1, b'|'][..])] {
+            let mut e = Engine::new_untyped_for_test();
+            if typed {
+                e.typed_apply_for_test(&engine_core::typed::all_families(), "all");
+            }
+            stand_ins(&mut e);
+            with_game(&mut e, 0);
+            e.register(VT_FN, |e, a| ret(e.mem.u32(a[0] + 0x20)));
+            let vt = block(&mut e, 4, &[VT_FN]);
+            let bytes = e.mem.alloc(1024);
+            e.mem.write(bytes, &[0xcc; 1024]);
+            let buffer = block(&mut e, 0x30, &[vt, bytes, 1024, 0, 0]);
+            e.mem.set_u32(buffer + 0x17, 0x33);
+            e.mem.set_u32(buffer + 0x20, 0x11);
+
+            let mut head = 0;
+            for i in (0..count).rev() {
+                let form = block(&mut e, 0x10, &[0, 0, 0, 0xff00_0100 + i]);
+                let entry = block(&mut e, 12, &[0, i.wrapping_sub(32), form]);
+                head = block(&mut e, 8, &[entry, head]);
+                if i == 32 {
+                    head = block(&mut e, 8, &[0, head]);
+                }
+            }
+            let inventory = block(&mut e, 0x14, &[head]);
+            e.call(0x004d_4090, &args![inventory, buffer]);
+
+            let mut expected = prefix.to_vec();
+            for i in 0..count {
+                expected.extend([0x80, 1, i as u8, b'|']);
+                expected.extend((i as i32 - 32).to_le_bytes());
+                expected.extend([b'|', 0, b'|']);
+            }
+            let end = e.mem.u32(buffer + 0xc);
+            assert_eq!(end as usize, expected.len());
+            assert_eq!(e.mem.u8(bytes + end), 0xcc);
+            assert_eq!(
+                e.mem.bytes(bytes, end),
+                expected.as_slice(),
+                "typed={typed} count={count}"
+            );
+            assert_eq!(e.mem.u32(buffer + 0x10), 1 + 3 * count);
+            assert_eq!(e.mem.u32(buffer + 0x17), 0x33);
+            assert_eq!(e.mem.u32(buffer + 0x20), 0x11);
+        }
+    }
+}
+
 /// The index's three bytes (high first) in a 4-byte block whose fourth byte is 0xee.
 fn index_block(e: &mut Engine, index: u32) -> u32 {
     let [_, high, middle, low] = index.to_be_bytes();
@@ -369,6 +422,48 @@ fn set_numeric_id() {
         })
         .run()
         .assert_same();
+}
+
+#[test]
+fn numeric_id_index_crosses_the_created_form_bit() {
+    // SetNumericID (00853570) writes the low three bytes. GetNumericID (00853500)
+    // treats bit 23 as a created form even when the map assigned that index.
+    for new_engine in [Engine::new_untyped_for_test, typed_save_engine] {
+        let mut e = new_engine();
+        stand_ins(&mut e);
+        let map = form_id_map(&mut e, 37, 0, 0x7f_ffff);
+        with_game(&mut e, map);
+        let index = index_block(&mut e, 0);
+        for (id, packed, decoded) in [
+            (0x0100_1234u32, 0x7f_ffffu32, 0x0100_1234u32),
+            (0x0200_1234, 0x80_0000, 0xff00_0000),
+            (0x0300_1234, 0x80_0001, 0xff00_0001),
+            (0xff00_0001, 0x80_0001, 0xff00_0001),
+            (0xff80_0001, 0x80_0001, 0xff00_0001),
+            (0xffff_ffff, 0xff_ffff, 0xff7f_ffff),
+            (0x0200_1234, 0x80_0000, 0xff00_0000),
+        ] {
+            e.call(0x0085_3570, &args![index, id]);
+            let [_, hi, mid, lo] = packed.to_be_bytes();
+            assert_eq!(e.mem.bytes(index, 4), [hi, mid, lo, 0xee], "{id:#010x}");
+            assert_eq!(
+                e.call(0x0085_3500, &args![index]).u32(),
+                decoded,
+                "{id:#010x}"
+            );
+        }
+        // The two high indices still exist in the reverse map. Created ids and
+        // repeated lookups leave the next free slot alone.
+        assert_eq!(
+            e.call(0x0084_6d20, &args![map, 0x80_0000u32]).u32(),
+            0x0200_1234
+        );
+        assert_eq!(
+            e.call(0x0084_6d20, &args![map, 0x80_0001u32]).u32(),
+            0x0300_1234
+        );
+        assert_eq!(e.mem.u32(map + 0x20), 0x80_0002);
+    }
 }
 
 #[test]
@@ -528,10 +623,21 @@ fn many_form_ids_through_one_map() {
         .assert_same();
 }
 
+// Keep the typed half of each round trip independent of NV_TYPED and tracing.
+fn typed_save_engine() -> Engine {
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&engine_core::typed::all_families(), "all");
+    e
+}
+
 /// What one save-then-load gives with the family on or off: the three-byte indices `SaveFormID`
 /// wrote, the map's own `Save` (`00846e00`) bytes, and the ids `GetNumericID` reads back for each
 /// index after the map's own `Load` (`00846e70`) into a fresh map.
-fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
+fn save_and_load(
+    e: &mut Engine,
+    ids: &[u32],
+    load_order: &[(u8, u8)],
+) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
     use std::cell::RefCell;
     use std::rc::Rc;
     for page in [0x011c_3000, 0x011d_d000] {
@@ -540,7 +646,7 @@ fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
     e.mem.set_u32(DATA_HANDLER, 0x0123_4560);
     // The save/load manager (not only sizing), the saved bytes and the read position.
     e.map(0x011d_e000, 0x1000);
-    let manager = block(&mut e, 0x10, &[0, 0, 0, 0]);
+    let manager = block(e, 0x10, &[0, 0, 0, 0]);
     e.mem.set_u32(0x011d_e134, manager);
     const FILE_HANDLE: u32 = 0x104;
     const REAL_READ: u32 = 0x0046_2d80;
@@ -566,7 +672,7 @@ fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
         e.mem.write(a[1], &bytes);
         ret(n as u32)
     });
-    // The save/load game: the form id map at +8, the load order table at +0x44 (the same order).
+    // The save/load game: the form id map at +8, the load order table at +0x44 (initially unchanged).
     let game = e.mem.alloc(0x250);
     for i in 0..0xffu32 {
         e.mem.set_u8(game + 0x44 + i, i as u8);
@@ -574,17 +680,17 @@ fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
     e.mem.set_u32(0x011d_df38, game);
     // A fresh form id map of 37 buckets with index 0 kept for the null id, as its constructor
     // (`00846b60`) leaves it.
-    let map = form_id_map(&mut e, 37, 0, 0);
+    let map = form_id_map(e, 37, 0, 0);
     e.call(0x0084_6c90, &args![map, 0u32]);
     e.mem.set_u32(game + 8, map);
-    let buffer = block(&mut e, 0x14, &[0x0108_2324, 0, 0, 0, 0]);
-    for (i, id) in save_ids().into_iter().enumerate() {
+    let buffer = block(e, 0x14, &[0x0108_2324, 0, 0, 0, 0]);
+    for (i, &id) in ids.iter().enumerate() {
         if i % 11 == 5 {
             // Through a form (and a null form now and then).
-            let form = if i % 22 == 5 {
+            let form = if i % 22 == 5 && id == 0 {
                 0
             } else {
-                block(&mut e, 0x10, &[0, 0, 0, id])
+                block(e, 0x10, &[0, 0, 0, id])
             };
             e.call(0x0086_5df0, &args![buffer, form, 0u32]);
         } else {
@@ -592,7 +698,10 @@ fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
         }
     }
     e.call(0x0084_6e00, &args![map, save_file]);
-    let loaded = form_id_map(&mut e, 37, 0, 0);
+    for &(old, new) in load_order {
+        e.mem.set_u8(game + 0x44 + u32::from(old), new);
+    }
+    let loaded = form_id_map(e, 37, 0, 0);
     e.call(0x0084_6e70, &args![loaded, save_file]);
     e.mem.set_u32(game + 8, loaded);
     let index = e.mem.alloc(4);
@@ -621,18 +730,78 @@ fn save_and_load(mut e: Engine) -> (Vec<[u8; 3]>, Vec<u8>, Vec<u32>) {
 /// as the id that was written (a null form as 0).
 #[test]
 fn save_then_load_gives_the_same_ids_with_the_family_on_and_off() {
-    let off = save_and_load(Engine::new_untyped_for_test());
-    let on = save_and_load(Engine::new());
-    assert_eq!(off.0, on.0, "the indices SaveFormID wrote");
-    assert_eq!(off.1, on.1, "the map's saved bytes");
-    assert_eq!(off.2, on.2, "the ids read back");
     let expected: Vec<u32> = save_ids()
         .into_iter()
         .enumerate()
         .map(|(i, id)| if i % 22 == 5 { 0 } else { id })
         .collect();
+    let off = save_and_load(&mut Engine::new_untyped_for_test(), &expected, &[]);
+    let on = save_and_load(&mut typed_save_engine(), &expected, &[]);
+    assert_eq!(off.0, on.0, "the indices SaveFormID wrote");
+    assert_eq!(off.1, on.1, "the map's saved bytes");
+    assert_eq!(off.2, on.2, "the ids read back");
     assert_eq!(on.2, expected, "every index reads back as the id written");
     assert!(on.1.len() > 4 * 40, "more than 37 ids were saved");
+}
+
+#[test]
+fn moved_and_missing_plugins_keep_the_saved_form_indices() {
+    // All four plugins use the same local id. Slot 2 disappears and slots 1 and 3 swap.
+    let ids = [
+        0x0100_1234,
+        0x0200_1234,
+        0x0300_1234,
+        0x0200_1234,
+        0xff00_0abc,
+        0x0000_1234,
+        0,
+    ];
+    let order = [(1, 3), (2, 0xff), (3, 1)];
+    let expected = [ids[2], 0, ids[0], 0, ids[4], ids[5], 0];
+    let indices = [
+        [0, 0, 1],
+        [0, 0, 2],
+        [0, 0, 3],
+        [0, 0, 2],
+        [0x80, 0x0a, 0xbc],
+        [0, 0, 4],
+        [0, 0, 0],
+    ];
+    let (written, saved, original) = save_and_load(&mut Engine::new_untyped_for_test(), &ids, &[]);
+    assert_eq!(written, indices);
+    assert_eq!(original, ids);
+    // GOG 00846e00 writes the count without the null slot, then the ids in index order.
+    assert_eq!(
+        saved,
+        [4, ids[0], ids[1], ids[2], ids[5]]
+            .map(u32::to_le_bytes)
+            .concat()
+    );
+
+    for new_engine in [Engine::new_untyped_for_test, typed_save_engine] {
+        let mut e = new_engine();
+        let (written, bytes, loaded) = save_and_load(&mut e, &ids, &order);
+        assert_eq!(written, indices);
+        assert_eq!(bytes, saved);
+        assert_eq!(loaded, expected);
+
+        // GOG 00846e70 skips only the forward insert for a missing form. A reverse lookup
+        // through GetNumericID would also return zero for an absent entry, so check the map.
+        let map = e.mem.u32(e.mem.u32(SAVE_LOAD_GAME) + 8);
+        let out = e.mem.alloc(4);
+        e.mem.set_u32(out, u32::MAX);
+        let found = e.call(0x0085_3130, &args![map + 0x10, 2u32, out]).u8();
+        assert_eq!(found, 1);
+        assert_eq!(e.mem.u32(out), 0);
+        // Null still owns index zero. A new form takes the next index after all four slots.
+        for (id, index) in [(0, 0), (ids[2], 1), (ids[0], 3), (ids[5], 4), (ids[1], 5)] {
+            assert_eq!(
+                e.call(0x0084_6c90, &args![map, id]).u32(),
+                index,
+                "{id:#010x}"
+            );
+        }
+    }
 }
 
 // ---- The reference maps ----
@@ -1386,6 +1555,64 @@ mod references_map_tests {
         let this = references_map_of(e, case.word(3) != 0, cells);
         fill_map(e, this + 0x10, CELL_MAP, 37, &held);
         vec![this, cell, case.word(4)]
+    }
+
+    #[test]
+    fn load_cell_visits_appended_references_then_removes_only_that_cell() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        for typed in [false, true] {
+            let mut e = Engine::new_untyped_for_test();
+            if typed {
+                e.typed_apply_for_test(&engine_core::typed::all_families(), "all");
+            }
+            world(&mut e);
+            changes(&mut e);
+            let key = 0x1111u32;
+            let cell = dirty(&mut e, 0xe0);
+            e.mem.set_u32(cell + 0xc, key);
+            e.mem.set_u32(cell + 0x24, 1);
+            let this = dirty(&mut e, 0x40);
+            let cells = this + 0x10;
+            let list = array(&mut e, &[ID_BASE], 4);
+            let other = array(&mut e, &[ID_BASE], 4);
+            fill_map(
+                &mut e,
+                cells,
+                CELL_MAP,
+                37,
+                &[(key, list), (key + 37, other)],
+            );
+
+            // GOG 00852dd2 reads the size again after each LoadChangedReference.
+            // Append another kind-5 entry during the first CreateReference.
+            let seen = Rc::new(RefCell::new(Vec::new()));
+            let calls = Rc::clone(&seen);
+            e.register_double(0x0084_f8e0, move |e, a| {
+                // GOG 00852e03 removes the cell only after all callbacks have returned.
+                assert_eq!(e.mem.u32(cells + 0xc), 2);
+                let mut ids = calls.borrow_mut();
+                ids.push(a[0]);
+                if ids.len() == 1 {
+                    let buffer = e.mem.u32(list + 4);
+                    e.mem.set_u32(buffer + 4, ID_BASE + 3);
+                    e.mem.set_u32(list + 8, 2);
+                }
+                ret(0)
+            });
+
+            // Loading the same cell again must do nothing. The other cell shares its bucket.
+            let out = e.mem.alloc(4);
+            for _ in 0..2 {
+                e.call(0x0085_2d20, &args![this, cell, 0u32]);
+                assert_eq!(e.mem.u32(cells + 0xc), 1);
+                assert_eq!(seen.borrow().as_slice(), &[ID_BASE, ID_BASE + 3]);
+                assert_eq!(e.call(0x0085_3130, &args![cells, key, out]).u8(), 0);
+                assert_eq!(e.call(0x0085_3130, &args![cells, key + 37, out]).u8(), 1);
+                assert_eq!(e.mem.u32(out), other);
+            }
+        }
     }
 
     #[test]

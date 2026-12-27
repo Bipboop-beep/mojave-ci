@@ -1,6 +1,5 @@
 use super::HkpVehicleDefaultAnalogDriverInput;
 use super::HkpVehicleDriverInputAnalogStatus;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 use engine_core::x87::x87_step;
 fn pedal(
@@ -117,28 +116,18 @@ pub fn calc_steering_input(
     // Arithmetic in the exe's operand order with the x87 NaN choice (#199): `FSUB`/`FMUL
     // dword ptr` read the field from memory (`x87_m32`); `FLD` values are quiet.
     let dead_zone_m = x87_m32(dead_zone.to_bits());
-    if point > a {
-        // FSUB dword deadZone; FMUL dword initialSlope; FSTP/FLD; FMUL dword sign.
-        let y = crate::native::to_float(rounded(
-            rounded((x87_step(wide(a)) - dead_zone_m).value()) * x87_m32(slope.to_bits()),
-        ));
-        return x87_quiet(crate::native::to_float(rounded(
-            (x87_step(wide(y)) * x87_m32(sign.to_bits())).value(),
-        )));
-    }
-    // FLD point; FSUB dword deadZone; FLD initialSlope; FMUL ST0,ST1 (D8 C9).
-    let span = rounded((x87_step(wide(x87_quiet(point))) - dead_zone_m).value());
-    let c = crate::native::to_float(rounded(wide(x87_quiet(slope)) * span));
-    // FSUBRP ST2 (1 - c); FSUB dword deadZone; FSUBRP ST3; FDIVRP ST2.
-    let one_minus_c = rounded((x87_step(1.0) - wide(c)).value());
-    let q = crate::native::to_float(rounded(
-        one_minus_c / rounded(rounded((x87_step(1.0) - dead_zone_m).value()) - span),
-    ));
-    // FLD point; FSUBP ST3 (a - point); FMULP ST2; FADDP.
-    let z = crate::native::to_float(rounded(
-        rounded(rounded((x87_step(wide(a)) - wide(x87_quiet(point))).value()) * wide(q)) + wide(c),
-    ));
-    x87_quiet(crate::native::to_float(rounded(
-        (x87_step(wide(z)) * x87_m32(sign.to_bits())).value(),
-    )))
+    // Keep x87 NaN selection through both slopes. Only the original FSTP
+    // dword stores round the stack values to single precision.
+    let magnitude = x87_step(wide(a));
+    let y = if point > a {
+        ((magnitude - dead_zone_m) * x87_m32(slope.to_bits())).single()
+    } else {
+        let point = x87_step(wide(x87_quiet(point)));
+        let span = point - dead_zone_m;
+        let c = (x87_step(wide(x87_quiet(slope))) * span).single();
+        let remaining = (x87_step(1.0) - dead_zone_m) - span;
+        let q = ((x87_step(1.0) - wide(c)) / remaining).single();
+        ((magnitude - point) * wide(q) + wide(c)).single()
+    };
+    (x87_step(wide(y)) * x87_m32(sign.to_bits())).single()
 }

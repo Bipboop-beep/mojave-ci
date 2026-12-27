@@ -316,7 +316,7 @@ fn transform_row_x87(e: &Engine, this: Ptr<NiCamera>, row: u32, point: u32) -> f
     x87_add(sum, x87_m32(e.mem.u32(entry(3))))
 }
 
-/// [`map_to_port`] as `NiCamera::WorldPtToScreenPt` inlines it, on the x87
+/// Map normalised coordinates to the port as both projections do on the x87
 /// stack: `FLD right`, `FSUB left` (and `FLD top`, `FSUB bottom`; `FLD right`,
 /// `FADD left`; `FLD bottom`, `FADD top`), the double `0.5`, the coordinates
 /// read back from `out_x` / `out_y`, with the x87 choice of NaN.
@@ -530,27 +530,6 @@ pub fn ni_camera_world_pt_to_screen_pt(
     true
 }
 
-/// Maps normalised coordinates in `[-1, 1]` at `out_x` / `out_y` to the port:
-/// `x * (right - left) * 0.5 + (right + left) * 0.5` and the same for y with
-/// `(top - bottom)` and `(bottom + top)`.
-fn map_to_port(e: &mut Engine, this: Ptr<NiCamera>, out_x: Ptr, out_y: Ptr) {
-    let half = e.global::<f64>(HALF);
-    let left = e.get(this, NiCamera::m_kPort_m_left) as f64;
-    let right = e.get(this, NiCamera::m_kPort_m_right) as f64;
-    let top = e.get(this, NiCamera::m_kPort_m_top) as f64;
-    let bottom = e.get(this, NiCamera::m_kPort_m_bottom) as f64;
-    let x = e.mem.f32(out_x.addr()) as f64;
-    let scaled_x = ((x87_step(right) - left) * half * x).single();
-    e.mem.set_f32(out_x.addr(), scaled_x);
-    let y = e.mem.f32(out_y.addr()) as f64;
-    let scaled_y = ((x87_step(top) - bottom) * half * y).single();
-    e.mem.set_f32(out_y.addr(), scaled_y);
-    let shifted_x = ((x87_step(right) + left) * half + scaled_x as f64).single();
-    e.mem.set_f32(out_x.addr(), shifted_x);
-    let shifted_y = (x87_step(half) * (x87_step(bottom) + top) + scaled_y as f64).single();
-    e.mem.set_f32(out_y.addr(), shifted_y);
-}
-
 // Translated from 00a6fdb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Like [`ni_camera_world_pt_to_screen_pt`] but on `|w|` and without the
 /// view test (the engine map has no name): when `min_w < |w|` it writes the
@@ -566,25 +545,28 @@ pub fn fn_00a6fdb0(
     out_depth: Ptr,
     min_w: f32,
 ) -> bool {
-    let (x, y, z) = point(e, world_point);
-    let w = transform_row(e, this, 3, x, y, z) as f32;
-    let magnitude = w.abs();
+    let point = world_point.addr();
+    let w = x87_store32(transform_row_x87(e, this, 3, point));
+    let magnitude = f32::from_bits(w).abs();
     if !(min_w < magnitude) {
         return false;
     }
-    let inverse = (1.0 / magnitude as f64) as f32;
-    let screen_x = transform_row(e, this, 0, x, y, z) as f32;
-    e.mem.set_f32(out_x.addr(), screen_x);
-    let screen_y = transform_row(e, this, 1, x, y, z) as f32;
-    e.mem.set_f32(out_y.addr(), screen_y);
-    let normalised_x = (screen_x as f64 * inverse as f64) as f32;
-    e.mem.set_f32(out_x.addr(), normalised_x);
-    let normalised_y = (screen_y as f64 * inverse as f64) as f32;
-    e.mem.set_f32(out_y.addr(), normalised_y);
-    map_to_port(e, this, out_x, out_y);
-    let depth = transform_row(e, this, 2, x, y, z) as f32;
-    e.mem
-        .set_f32(out_depth.addr(), (inverse as f64 * depth as f64) as f32);
+    let inverse = x87_load32(x87_store32(x87_div(1.0, x87_load32(magnitude.to_bits()))));
+    // The point can overlap an output. Read each row's operands after the preceding stores.
+    let x = x87_store32(transform_row_x87(e, this, 0, point));
+    e.mem.set_u32(out_x.addr(), x);
+    let y = x87_store32(transform_row_x87(e, this, 1, point));
+    e.mem.set_u32(out_y.addr(), y);
+    for out in [out_x, out_y] {
+        let scaled = x87_mul(x87_load32(e.mem.u32(out.addr())), inverse);
+        e.mem.set_u32(out.addr(), x87_store32(scaled));
+    }
+    map_to_port_x87(e, this, out_x, out_y);
+    let depth = x87_store32(transform_row_x87(e, this, 2, point));
+    e.mem.set_u32(
+        out_depth.addr(),
+        x87_store32(x87_mul(inverse, x87_m32(depth))),
+    );
     true
 }
 

@@ -43,48 +43,6 @@ fn round_f32<R: Real>(value: R) -> R {
     R::load(value.store())
 }
 
-fn update_world_plane_in<R: Real>(e: &mut Engine, base: u32) {
-    let row = |e: &Engine, c0: u32, c1: u32, c2: u32| {
-        let a = ld::<R>(e, base + c0) * ld::<R>(e, base + FIELD_MODEL_PLANE);
-        let b = ld::<R>(e, base + c1) * ld::<R>(e, base + FIELD_MODEL_PLANE + 4);
-        let sum = a + b;
-        sum + ld::<R>(e, base + c2) * ld::<R>(e, base + FIELD_MODEL_PLANE + 8)
-    };
-    let a = ld::<R>(e, base + FIELD_WORLD_ROTATE + 4) * ld::<R>(e, base + FIELD_MODEL_PLANE + 4);
-    let b = ld::<R>(e, base + FIELD_MODEL_PLANE) * ld::<R>(e, base + FIELD_WORLD_ROTATE);
-    let sum = a + b;
-    let w0 = (sum
-        + ld::<R>(e, base + FIELD_WORLD_ROTATE + 8) * ld::<R>(e, base + FIELD_MODEL_PLANE + 8))
-    .store();
-    let w1 = row(
-        e,
-        FIELD_WORLD_ROTATE + 0x0c,
-        FIELD_WORLD_ROTATE + 0x10,
-        FIELD_WORLD_ROTATE + 0x14,
-    )
-    .store();
-    let w2 = row(
-        e,
-        FIELD_WORLD_ROTATE + 0x18,
-        FIELD_WORLD_ROTATE + 0x1c,
-        FIELD_WORLD_ROTATE + 0x20,
-    )
-    .store();
-    let p = ld::<R>(e, base + FIELD_WORLD_TRANSLATE + 4) * R::load(w1);
-    let q = ld::<R>(e, base + FIELD_WORLD_TRANSLATE) * R::load(w0);
-    let sum = p + q;
-    e.mem.set_u32(base + FIELD_WORLD_PLANE, w0);
-    let r = ld::<R>(e, base + FIELD_WORLD_TRANSLATE + 8) * R::load(w2);
-    e.mem.set_u32(base + FIELD_WORLD_PLANE + 4, w1);
-    e.mem.set_u32(base + FIELD_WORLD_PLANE + 8, w2);
-    let distance = round_f32(sum + r);
-    let constant =
-        ld::<R>(e, base + FIELD_MODEL_PLANE + 0x0c) * ld::<R>(e, base + FIELD_WORLD_SCALE);
-    let total = round_f32(distance + constant);
-    e.mem
-        .set_u32(base + FIELD_WORLD_PLANE + 0x0c, total.store());
-}
-
 fn transform_plane_in<R: Real>(
     e: &mut Engine,
     base: u32,
@@ -269,11 +227,31 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00a9a760
 pub fn update_world_plane(e: &mut Engine, this: Ptr) {
-    if float_precision() || directed_rounding() {
-        update_world_plane_in::<Main24>(e, this.addr());
-    } else {
-        update_world_plane_in::<f64>(e, this.addr());
-    }
+    // Main24 follows the active x87 precision and NaN rules on both threads.
+    // FLD quiets a signalling NaN, while FMUL reads its memory operand as-is.
+    let base = this.addr();
+    let load = |offset| Main24::load(e.mem.u32(base + offset));
+    let op = |offset| Main24::operand(e.mem.u32(base + offset));
+    let m = FIELD_WORLD_ROTATE;
+    let n = FIELD_MODEL_PLANE;
+    // Only the first row starts with y and loads the model's x component.
+    let x = load(m + 4) * op(n + 4) + load(n) * op(m) + load(m + 8) * op(n + 8);
+    let row = |r| load(r) * op(n) + load(r + 4) * op(n + 4) + load(r + 8) * op(n + 8);
+    let w0 = x.store();
+    let w1 = row(m + 0x0c).store();
+    let w2 = row(m + 0x18).store();
+    let t = FIELD_WORLD_TRANSLATE;
+    let distance = round_f32(
+        load(t + 4) * Main24::operand(w1)
+            + load(t) * Main24::operand(w0)
+            + load(t + 8) * Main24::operand(w2),
+    );
+    let constant = load(n + 0x0c) * op(FIELD_WORLD_SCALE);
+    let plane = base + FIELD_WORLD_PLANE;
+    e.mem.set_u32(plane, w0);
+    e.mem.set_u32(plane + 4, w1);
+    e.mem.set_u32(plane + 8, w2);
+    e.mem.set_u32(plane + 0x0c, (distance + constant).store());
 }
 
 // Typed from 00a9a840
