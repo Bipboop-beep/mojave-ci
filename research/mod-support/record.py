@@ -1,5 +1,6 @@
 """Record all differential programs from successful cargo test --no-run logs."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
@@ -38,6 +39,7 @@ def main():
     parser.add_argument("logs", nargs="+", type=Path)
     parser.add_argument("--runner", type=Path, help="Optional wrapper taking program name and command")
     parser.add_argument("--initial-reason", default="")
+    parser.add_argument("--jobs", type=int, default=1, help="Programs at a time")
     args = parser.parse_args()
     binaries = executables(args.logs)
     owners = programs()
@@ -45,17 +47,40 @@ def main():
     if missing:
         parser.error(f"Missing test executables: {sorted(missing)}")
     output = args.folder.resolve()
-    output.mkdir()
-    for name, owner in sorted(owners.items()):
+    output.mkdir(exist_ok=True)
+
+    def record(name):
+        """Whether the program passed. One that passed with this very binary is not run again."""
+        rows, passed = output / (name + ".tsv"), output / (name + ".passed")
+        stat = binaries[name].stat()
+        build = f"{binaries[name]} {stat.st_size} {stat.st_mtime_ns}"
+        if passed.exists() and passed.read_text(encoding="utf-8") == build:
+            return True
+        passed.unlink(missing_ok=True)
+        rows.unlink(missing_ok=True)
         print(f"Recording {name}", flush=True)
         cmd = [binaries[name]]
         if args.runner:
             cmd = [args.runner.resolve(), name, *cmd]
         with (output / (name + ".log")).open("wb") as log:
-            subprocess.run(cmd, check=True, cwd=owner, stdout=log, stderr=subprocess.STDOUT,
-                           env=dict(os.environ, MCI_RECORD_IN_PLACE=str(output)))
+            status = subprocess.run(cmd, cwd=owners[name], stdout=log, stderr=subprocess.STDOUT,
+                                    env=dict(os.environ, MCI_RECORD_IN_PLACE=str(output))).returncode
+        if status:
+            # Half a recording must never be merged.
+            rows.unlink(missing_ok=True)
+            print(f"{name} ended with {status}: {output / (name + '.log')}", flush=True)
+            return False
         # Programs without any Diff cases still completed successfully.
-        (output / (name + ".tsv")).touch(exist_ok=True)
+        rows.touch(exist_ok=True)
+        passed.write_text(build, encoding="utf-8")
+        return True
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        names = sorted(owners)
+        failed = [name for name, ok in zip(names, pool.map(record, names)) if not ok]
+    if failed:
+        sys.exit(f"Nothing merged. Repair {failed} and run the same command again: "
+                 "programs that passed are kept.")
     subprocess.run([sys.executable, "-B", Path(__file__).with_name("permissions.py"), output,
                     "--complete", "--initial-reason", args.initial_reason], check=True)
 

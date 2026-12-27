@@ -64,21 +64,35 @@ def validate(path, raw, plan, markdown):
     return rows
 
 
-def absolute(path, parts):
-    if TYPED not in path.parents or parts[0] not in ("crate", "self", "super"):
+def absolute(path, parts, names={}):
+    if parts[0] in names:
+        parts = names[parts[0]] + parts[1:]
+    if TYPED not in path.parents:
+        # An engine test names the typed crate from outside.
+        return ("crate", *parts[1:]) if parts[0] == "engine_typed" else parts
+    if parts[0] not in ("crate", "self", "super"):
         return parts
     return resolve(parts, ("crate", *module(path).relative_to(TYPED).parts), {})
 
 
-def tokens(text, moved, path):
+def aliases(path, text):
+    """The file's imported names. One that stands for two paths in two scopes is left as written."""
+    found = {}
+    for tree in IMPORT.findall(clean(text)):
+        for full, alias in imports(tree):
+            found.setdefault(alias, set()).add(absolute(path, full))
+    return {alias: next(iter(paths)) for alias, paths in found.items() if len(paths) == 1 and alias != "*"}
+
+
+def tokens(text, moved, path, names={}):
     literals = []
     code = clean(text, literals)
     code = re.sub(r"\bpub(?:\s*\([^)]*\))?\s+", "", code)
     # Only the module qualifier of an item in this plan may follow the move.
     def retarget(match):
-        parts = absolute(path, tuple(match[0].split("::")))
+        parts = absolute(path, tuple(match[0].split("::")), names)
         name = parts[-1]
-        if parts[:-1] in moved.get(name, ()) or parts[-2] in moved.get(name, ()):
+        if parts[:-1] in moved.get(name, ()):
             return name
         return "::".join(parts)
     code = re.sub(r"\b\w+(?:::\w+)+", retarget, code)
@@ -87,6 +101,7 @@ def tokens(text, moved, path):
 
 def items(path, text, moved, targets=None):
     lines = text.splitlines(keepends=True)
+    names = aliases(path, text)
     for row in inventory(text.encode()):
         kind, name, first, last, marks = row
         chunk = "".join(lines[int(first)-1:int(last)])
@@ -99,7 +114,7 @@ def items(path, text, moved, targets=None):
         if kind == "use" or (kind == "other" and re.search(r"\bmod \w+;", clean(chunk))):
             continue
         target = targets.get(row, path) if targets else path
-        yield (target, kind, name, marks, tokens(chunk, moved, path), tuple(re.findall(r"^\s*(///[^\n]*)", chunk, re.M)))
+        yield (target, kind, name, marks, tokens(chunk, moved, path, names), tuple(re.findall(r"^\s*(///[^\n]*)", chunk, re.M)))
 
 
 def family_table(commit, family):
@@ -152,6 +167,7 @@ def check(base, head, source, plan):
     attributes = Counter()
     old_names = {row[1] for row in plan}
     new_modules = {p.stem for p in targets.values()}
+    split = {place for places in moved.values() for place in places}
     for commit, records in [(base, before), (head, after)]:
         for path in sorted(changed):
             if not git("ls-tree", commit, "--", path):
@@ -173,8 +189,9 @@ def check(base, head, source, plan):
                     if commit == base:
                         uses.setdefault(binding, set()).add(full)
                     elif full not in uses.get(binding, set()) | uses.get((source,alias),set()):
-                        # A new module may refer back to a helper that stayed behind.
-                        if not (full[-1] in old_names and full[-2:-1] in
+                        # A new module may refer back to a helper that stayed behind. A user of the
+                        # moved items may import their module: tokens() follows the import.
+                        if full not in split and not (full[-1] in old_names and full[-2:-1] in
                                 [(name,) for name in new_modules | {source.stem}]):
                             raise ValueError(f"{path.as_posix()}: review changed import {alias} from {full}")
             for row in inventory(text.encode()):
@@ -193,7 +210,7 @@ def check(base, head, source, plan):
             raise ValueError(f"Review changed module attributes {key}")
     for (_, alias), paths in uses.items():
         for full in paths:
-            if (alias,full) not in surviving and full[-1] not in moved:
+            if (alias,full) not in surviving and full[-1] not in moved and full not in split:
                 raise ValueError(f"Review lost import {alias} from {full}")
     for (path,name), delta in declarations.items():
         if delta and not (delta == -1 and name in new_modules and family in path.parents):

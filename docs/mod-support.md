@@ -124,7 +124,10 @@ hidden by `ignore_calls` or `compares_calls_to_stand_ins`, the
 missing from **one invocation of the caller** in that test program.
 If a whole call is missing, its children have no matching caller and
 only the missing call counts. A plain Rust call on the translation side
-leaves no event to count. The harness skips generated variations. While
+leaves no event to count. If a translation reaches the callee through such
+a call, the list names the outer function: `00706e10` calls `00706e20`,
+which calls `004dc200`, and the row says `00706e10`, `004dc200`. Look the
+call up in the original before you restore it. The harness skips generated variations. While
 the list is partial, its first line names the programs covered.
 
 Record only the program that failed. Use a fresh folder, run every test
@@ -148,7 +151,9 @@ Run the test again without the recording variable. A full recording uses
 [record.py](../research/mod-support/record.py) with a new folder and the
 logs from the successful `cargo test --locked --no-run` builds of
 `-p engine --tests` and the three other targets above. It removes the
-partial header only after all programs pass.
+partial header only after all programs pass and goes on after a
+failure. Run the same command again to record only the programs that
+failed or were rebuilt. `--jobs 3` runs three at a time.
 
 For a [route recording](../research/nv-trace/README.md), set
 `NV_TYPED=all` on both runs. Tracing otherwise disables the hand-written

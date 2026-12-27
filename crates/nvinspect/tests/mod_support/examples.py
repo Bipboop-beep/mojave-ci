@@ -182,15 +182,30 @@ class Moves(unittest.TestCase):
                 move["validate"](FILE, changed, plan, text)
 
     def test_items(self):
+        moved = {"free": {("crate", "example", "child"), ("crate", "example", "new")}}
         def items(text):
-            return Counter(move["items"](FILE, text, {"free": {"child", "new"}}))
+            return Counter(move["items"](FILE, text, moved))
         for source in (CHILD, "static X: u32 = 1;\n", "struct X(u32);\n",
                        "#[test]\nfn t() { assert!(true); }\n"):
             self.assertNotEqual(items(source), items(source + source))
         self.assertNotEqual(items(CHILD), items(CHILD.replace("00400001", "00400002")))
         self.assertNotEqual(items('fn f() { a("a"); }'), items('fn f() { a("b"); }'))
-        self.assertEqual(items("pub fn f() { child::free(e); }"), items("fn f() { new::free(e); }"))
+        self.assertEqual(items("pub fn f() { super::child::free(e); }"), items("fn f() { super::new::free(e); }"))
         self.assertNotEqual(items("fn f() { a(1); }"), items("fn f() { a(2); }"))
+
+    def test_engine_tests(self):
+        moved = {"free": {("crate", "example", "child"), ("crate", "example", "new")}}
+        def items(use, call):
+            text = f"{use}\nfn t() {{ {call}(e); }}\n"
+            return Counter(move["items"](Path("crates/engine/tests/typed_example.rs"), text, moved))
+        old = items("use engine_typed::example::child;", "child::free")
+        for use, call in [("use engine_typed::example::new;", "new::free"),
+                          ("use engine_typed::example;", "example::new::free"),
+                          ("", "engine_typed::example::new::free")]:
+            self.assertEqual(old, items(use, call), call)
+        for use, call in [("use engine_typed::other as new;", "new::free"),
+                          ("use engine_typed::example::new;", "new::other")]:
+            self.assertNotEqual(old, items(use, call), call)
 
 
 if __name__ == "__main__":

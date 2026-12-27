@@ -95,8 +95,15 @@ def definitions(files):
 def shadowed(code, start, pos, name):
     """Match bindings in the active blocks, excluding the initializer of a let."""
     before = code[start:pos]
-    if re.search(rf"\bfn\s+{name}\b[^{{}}]*\{{[^{{}}]*\}}[^}}]*$", before):
-        return True
+    for nested in re.finditer(rf"\bfn\s+{name}\b", before):
+        # In scope until the block around it closes. Its own body is balanced.
+        depth = 0
+        for char in re.findall("[{}]", before[nested.end():]):
+            depth += 1 if char == "{" else -1
+            if depth < 0:
+                break
+        else:
+            return True
     if re.search(rf"\bSome\(\s*{name}\s*\)\s*=>[^,}}]*$", before):
         return True
     if re.search(rf"\blet\s+\w+\s*\{{[^}}]*\b{name}\b[^}}]*\}}\s*=[^;]*;[^}}]*$", before):
