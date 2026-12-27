@@ -92,7 +92,7 @@ pub mod in_place {
         let mut count = 0;
         let mut node = list;
         while node != 0 {
-            if e.mem.u32(node.wrapping_add(8)) != 0 {
+            if e.mem.u32(node) != 0 {
                 count += 1;
             }
             node = e.mem.u32(node.wrapping_add(4));

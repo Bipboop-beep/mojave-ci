@@ -3881,3 +3881,75 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x007b_f9e0, fn_007bf9e0(Ptr)),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removing_a_bet_keeps_spin_and_clear_lit_until_the_last_bet() {
+        let mut e = Engine::new_untyped_for_test();
+        for at in [
+            ROULETTE_MENU,
+            in_place::AUDIO_INSTANCE,
+            CURSOR_FADE,
+            HIDDEN_ALPHA,
+        ] {
+            e.map(at & !0xfff, 0x1000);
+        }
+        let menu = e.mem.alloc(0x4100);
+        e.mem.set_u32(ROULETTE_MENU, menu);
+        e.mem.set_u32(menu + STATE, 4);
+        e.mem.set_u32(menu + NUM_BETS_SET, 2);
+        e.mem.set_u32(menu + TOTAL_BET, 10);
+        let head = e.mem.alloc(12);
+        let next = e.mem.alloc(8);
+        e.mem.set_u32(menu + BET_LIST, head);
+        e.mem.set_u32(head + 4, next);
+        e.mem.set_u32(next + 4, 0);
+        for (node, index) in [(head, 4), (next, 5)] {
+            let bet = e.mem.alloc(12);
+            e.mem.set_u32(node, bet);
+            e.mem.set_u32(bet, 5);
+            e.mem.set_u32(bet + 4, index);
+            e.mem.set_u32(bet + 8, index);
+        }
+        e.register(0x007b_f150, |e, a| {
+            roulette_menu_remove_bet(e, Ptr::new(a[0]), a[1]).into_ret()
+        });
+        e.register(0x0063_f7b0, |e, a| {
+            crate::sky::runs::pop_first_node(e, Ptr::new(a[0]));
+            Ret::default()
+        });
+        for at in [
+            0x007b_f480,
+            0x0047_02f0,
+            0x0040_1030,
+            GET_SOUND_HANDLE_BY_NAME,
+            0x00ad_8830,
+            0x00a0_1290,
+            0x0070_0320,
+        ] {
+            e.register_double(at, |_, _| Ret::default());
+        }
+        e.mem.set_f32(HIDDEN_ALPHA, 128.0);
+        let tiles = e.mem.alloc(32);
+        e.register_double(0x007b_f710, move |e, a| {
+            e.mem.set_u32(tiles + 4 * a[1], a[2]);
+            Ret::default()
+        });
+        for id in [4, 5] {
+            e.mem.set_f32(tiles + 4 * id, 255.0);
+        }
+        // The word beyond the eight-byte head says the opposite of the remaining item.
+        for (index, beyond, alpha) in [(4u32, 0, 255.0), (5, 1, 128.0)] {
+            e.register_double(0x007b_f390, move |_, _| index.into_ret());
+            e.mem.set_u32(head + 8, beyond);
+            roulette_menu_do_click(&mut e, Ptr::new(menu), 4, 0);
+            assert_eq!(e.mem.u32(menu + NUM_BETS_SET), 5 - index);
+            for id in [4, 5] {
+                assert_eq!(e.mem.f32(tiles + 4 * id), alpha);
+            }
+        }
+    }
+}
