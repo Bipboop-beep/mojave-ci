@@ -226,6 +226,9 @@ mod program_factory;
 mod projection;
 #[path = "typed_shader/property.rs"]
 mod property;
+#[allow(dead_code)]
+#[path = "support/stand_ins.rs"]
+mod reached;
 #[path = "typed_shader/reloads.rs"]
 mod reloads;
 #[path = "typed_shader/render_targets.rs"]
@@ -234,6 +237,8 @@ mod render_targets;
 mod render_workers;
 #[path = "typed_shader/rendered_group.rs"]
 mod rendered_group;
+#[path = "typed_shader/replaced_callees.rs"]
+mod replaced_callees;
 #[path = "typed_shader/scissor_state.rs"]
 mod scissor_state;
 #[path = "typed_shader/screen_quad.rs"]

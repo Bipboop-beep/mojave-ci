@@ -2060,7 +2060,7 @@ pub fn fn_00b7d200(e: &mut Engine, this: Ptr, block: Ptr) {
     let property = e.mem.u32(block.addr() + 0xc);
     let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
     let second_set = e.mem.u32(property + 0x24) & 0x100000 == 0;
-    let p = Ptr::new(property);
+    let p: Ptr = Ptr::new(property);
     let body = match kind {
         0x2
         | 0x6..=0x8
@@ -2166,7 +2166,9 @@ pub fn fn_00b7d200(e: &mut Engine, this: Ptr, block: Ptr) {
     };
     let stages = e.mem.u32(pass + 0x24);
     match body {
-        0 => fn_00b7c0a0(e, p, 0, 0),
+        0 => {
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+        }
         1 => {
             let stage = e.mem.u32(stages);
             let textures = e.mem.u32(property + 0xdc);
@@ -2181,72 +2183,74 @@ pub fn fn_00b7d200(e: &mut Engine, this: Ptr, block: Ptr) {
             e.call(STAGE_HELPER_00B71B10, &args![base, stage, property]);
         }
         2 => {
-            fn_00b7c0a0(e, p, 0, 0);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
             let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
             let stages = e.mem.u32(pass + 0x24);
             first_texture_or_fallback(e, stages, 1, property);
         }
         3 => {
-            fn_00b7c0e0(e, p, 1, 0);
-            fn_00b7c0a0(e, p, 0, 0);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
         }
         4 => {
             first_texture_or_fallback(e, stages, 2, property);
-            fn_00b7c0e0(e, p, 1, 0);
-            fn_00b7c0a0(e, p, 0, 0);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
         }
         5 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0e0(e, p, 1, 0);
-            fn_00b7c0a0(e, p, 2, 1);
-            fn_00b7c0e0(e, p, 3, 1);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
+            e.call(0x00b7_c0a0, &args![p, 2u32, 1u32]);
+            e.call(0x00b7_c0e0, &args![p, 3u32, 1u32]);
         }
-        6 | 16 => fn_00b7c0e0(e, p, 0, 0),
+        6 | 16 => {
+            e.call(0x00b7_c0e0, &args![p, 0u32, 0u32]);
+        }
         7 | 24 => {
             let texture = u32::from(e.mem.u8(rendering + 0xb));
-            fn_00b7c0a0(e, p, 0, texture);
-            fn_00b7c0e0(e, p, 1, texture);
+            e.call(0x00b7_c0a0, &args![p, 0u32, texture]);
+            e.call(0x00b7_c0e0, &args![p, 1u32, texture]);
             if body == 24 {
-                fn_00b7c190(e, 2);
+                e.call(0x00b7_c190, &args![2u32]);
             }
         }
         8 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0e0(e, p, 1, 0);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
         }
         9 => {
             first_texture_or_fallback(e, stages, 4, property);
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0e0(e, p, 1, 0);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
         }
         10 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0e0(e, p, 1, 0);
-            fn_00b7c0a0(e, p, 4, 1);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
+            e.call(0x00b7_c0a0, &args![p, 4u32, 1u32]);
         }
         11 | 12 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0e0(e, p, 1, 0);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
             let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
             let stages = e.mem.u32(pass + 0x24);
             let index = if body == 11 { 4 } else { 3 };
             first_texture_or_fallback(e, stages, index, property);
         }
         13 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0e0(e, p, 1, 0);
-            fn_00b7c0a0(e, p, 4, 1);
-            fn_00b7c0e0(e, p, 6, 1);
-            fn_00b7c190(e, 7);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0e0, &args![p, 1u32, 0u32]);
+            e.call(0x00b7_c0a0, &args![p, 4u32, 1u32]);
+            e.call(0x00b7_c0e0, &args![p, 6u32, 1u32]);
+            e.call(0x00b7_c190, &args![7u32]);
         }
         14 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0a0(e, p, 1, 1);
-            fn_00b7c0e0(e, p, 2, 1);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0a0, &args![p, 1u32, 1u32]);
+            e.call(0x00b7_c0e0, &args![p, 2u32, 1u32]);
         }
         15 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c0a0(e, p, 1, 1);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c0a0, &args![p, 1u32, 1u32]);
         }
         17..=23 => {
             for index in (0..=(body - 17)).rev() {
@@ -2263,14 +2267,14 @@ pub fn fn_00b7d200(e: &mut Engine, this: Ptr, block: Ptr) {
             }
         }
         25 => {
-            fn_00b7c0a0(e, p, 0, 0);
-            fn_00b7c120(e, 6);
+            e.call(0x00b7_c0a0, &args![p, 0u32, 0u32]);
+            e.call(0x00b7_c120, &args![6u32]);
         }
         26 | 27 => {
             let (first, second) = if body == 26 { (2, 3) } else { (3, 1) };
-            fn_00b7c2c0(e, p, first, 0);
-            fn_00b7c290(e, property, second, 0);
-            fn_00b7c0e0(e, p, 0, 0);
+            e.call(0x00b7_c2c0, &args![p, first, 0u32]);
+            e.call(0x00b7_c290, &args![property, second, 0u32]);
+            e.call(0x00b7_c0e0, &args![p, 0u32, 0u32]);
         }
         // Body 28.
         _ => first_texture_or_fallback(e, stages, 0, property),

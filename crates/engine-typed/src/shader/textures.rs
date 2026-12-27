@@ -6,8 +6,8 @@
 //! `bind_pass_stages` when the slot holds it).
 //!
 //! The set-up and each of the stage set-ups it calls are registered at their own exe addresses (the
-//! family's list in `shader/mod.rs`); inside the set-up they are plain Rust calls, as in the
-//! translation. The exe picks a body by a two-level jump table on the type; the match below has one arm
+//! family's list in `shader/mod.rs`), and the set-up dispatches them there, so a replacement is
+//! reached. The exe picks a body by a two-level jump table on the type; the match below has one arm
 //! per body, in the table's order of first use, and was checked against the exe's table type by type.
 
 use super::{accumulator, state, FAMILY};
@@ -334,7 +334,7 @@ pub fn setup_geometry_textures(e: &mut Engine, this: Ptr, block: Ptr) {
     };
     let stages = e.mem.u32(pass.wrapping_add(0x24));
     match body {
-        0 => stage_texture(e, p, 0, 0),
+        0 => typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0)),
         1 => {
             let stage = e.mem.u32(stages);
             let textures = e.mem.u32(property.wrapping_add(0xdc));
@@ -350,72 +350,72 @@ pub fn setup_geometry_textures(e: &mut Engine, this: Ptr, block: Ptr) {
             typed_call!(FAMILY, 0x00b7_1b10, stage_clamp(e, this, stage, property));
         }
         2 => {
-            stage_texture(e, p, 0, 0);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
             let pass = capture::own_at::<u32>(e, CURRENT_PASS);
             let stages = e.mem.u32(pass.wrapping_add(0x24));
             first_texture_or_fallback(e, stages, 1, property);
         }
         3 => {
-            stage_second_texture(e, p, 1, 0);
-            stage_texture(e, p, 0, 0);
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
         }
         4 => {
             first_texture_or_fallback(e, stages, 2, property);
-            stage_second_texture(e, p, 1, 0);
-            stage_texture(e, p, 0, 0);
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
         }
         5 => {
-            stage_texture(e, p, 0, 0);
-            stage_second_texture(e, p, 1, 0);
-            stage_texture(e, p, 2, 1);
-            stage_second_texture(e, p, 3, 1);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 2, 1));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 3, 1));
         }
-        6 | 16 => stage_second_texture(e, p, 0, 0),
+        6 | 16 => typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 0, 0)),
         7 | 24 => {
             let index = u32::from(e.mem.u8(rendering.wrapping_add(0xb)));
-            stage_texture(e, p, 0, index);
-            stage_second_texture(e, p, 1, index);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, index));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, index));
             if body == 24 {
-                stage_shared_texture(e, 2);
+                typed_call!(FAMILY, 0x00b7_c190, stage_shared_texture(e, 2));
             }
         }
         8 => {
-            stage_texture(e, p, 0, 0);
-            stage_second_texture(e, p, 1, 0);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
         }
         9 => {
             first_texture_or_fallback(e, stages, 4, property);
-            stage_texture(e, p, 0, 0);
-            stage_second_texture(e, p, 1, 0);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
         }
         10 => {
-            stage_texture(e, p, 0, 0);
-            stage_second_texture(e, p, 1, 0);
-            stage_texture(e, p, 4, 1);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 4, 1));
         }
         11 | 12 => {
-            stage_texture(e, p, 0, 0);
-            stage_second_texture(e, p, 1, 0);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
             let pass = capture::own_at::<u32>(e, CURRENT_PASS);
             let stages = e.mem.u32(pass.wrapping_add(0x24));
             let index = if body == 11 { 4 } else { 3 };
             first_texture_or_fallback(e, stages, index, property);
         }
         13 => {
-            stage_texture(e, p, 0, 0);
-            stage_second_texture(e, p, 1, 0);
-            stage_texture(e, p, 4, 1);
-            stage_second_texture(e, p, 6, 1);
-            stage_shared_texture(e, 7);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 1, 0));
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 4, 1));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 6, 1));
+            typed_call!(FAMILY, 0x00b7_c190, stage_shared_texture(e, 7));
         }
         14 => {
-            stage_texture(e, p, 0, 0);
-            stage_texture(e, p, 1, 1);
-            stage_second_texture(e, p, 2, 1);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 1, 1));
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 2, 1));
         }
         15 => {
-            stage_texture(e, p, 0, 0);
-            stage_texture(e, p, 1, 1);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 1, 1));
         }
         17..=23 => {
             for index in (0..=(body - 17)).rev() {
@@ -434,14 +434,18 @@ pub fn setup_geometry_textures(e: &mut Engine, this: Ptr, block: Ptr) {
             }
         }
         25 => {
-            stage_texture(e, p, 0, 0);
-            stage_light_texture(e, 6);
+            typed_call!(FAMILY, 0x00b7_c0a0, stage_texture(e, p, 0, 0));
+            typed_call!(FAMILY, 0x00b7_c120, stage_light_texture(e, 6));
         }
         26 | 27 => {
             let (first, second) = if body == 26 { (2, 3) } else { (3, 1) };
-            stage_fifth_texture(e, p, first, 0);
-            stage_fourth_texture(e, property, second, 0);
-            stage_second_texture(e, p, 0, 0);
+            typed_call!(FAMILY, 0x00b7_c2c0, stage_fifth_texture(e, p, first, 0));
+            typed_call!(
+                FAMILY,
+                0x00b7_c290,
+                stage_fourth_texture(e, property, second, 0)
+            );
+            typed_call!(FAMILY, 0x00b7_c0e0, stage_second_texture(e, p, 0, 0));
         }
         // Body 28.
         _ => first_texture_or_fallback(e, stages, 0, property),
