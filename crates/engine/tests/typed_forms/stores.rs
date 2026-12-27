@@ -57,3 +57,12 @@ fn default_worn_change_flags() {
         (vec![0, reference], e.next_stack_local(4), 4)
     });
 }
+
+#[test]
+fn construct_reset_3d_iterator_sets_base_vtable() {
+    compare(&FORMS, 0x005f_2150, |e| {
+        let it = e.mem.alloc(16);
+        e.mem.set_u32(it + 4, 1);
+        (vec![it], it, 8)
+    });
+}

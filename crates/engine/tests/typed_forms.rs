@@ -4354,7 +4354,6 @@ const AB_IN_PLACE: &[u32] = &[
     0x004f_d3e0, // its current save entry
     0x004f_d3c0, // and load entry
     0x008d_f040, // its version byte
-    0x005d_8b10, // and its base's
     0x009d_2510, // the attributes' size
     0x0066_ec10, // ToActorValue
     0x0040_2d30, // the base component's constructor
@@ -5216,7 +5215,6 @@ fn ab_load_game() {
 fn ab_reset_3d() {
     Diff::new(entry!(0x005f_20a0, actor_base::reset_3d(u32, u8)))
         .ab()
-        .ignore_calls(&[0x005f_2150])
         .inputs(&[Input::Of(&[0, 1, 0x80]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             ab_world(e);

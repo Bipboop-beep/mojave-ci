@@ -1187,12 +1187,6 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
     });
 }
 
-/// A `Reset3DMobIterator` built at `this`: the base's empty word at +4, its vtable.
-fn construct_iterator(e: &mut Engine, this: u32) {
-    e.mem.set_u32(at(this, 4), 0);
-    e.mem.set_u32(this, RESET_3D_ITERATOR_VTABLE);
-}
-
 /// `value` passed to the process of a reference whose base object is `base` (slot 0x468), when
 /// it has one.
 fn set_on_process(e: &mut Engine, reference: u32, base: u32, value: u8) {
@@ -1215,7 +1209,11 @@ pub fn reset_3d(e: &mut Engine, this: u32, value: u8) {
     }
     e.with_stack(0x10, |e, iterator| {
         let iterator = iterator.addr();
-        construct_iterator(e, iterator);
+        typed_call!(
+            FAMILY,
+            0x005f_2150,
+            construct_reset_3d_iterator(e, iterator)
+        );
         e.mem.set_u32(at(iterator, 8), this);
         e.mem.set_u8(at(iterator, 0xc), value);
         for pass in [0u32, 1] {
@@ -1230,7 +1228,12 @@ pub fn reset_3d(e: &mut Engine, this: u32, value: u8) {
 // Typed from 005f2150
 /// The `Reset3DMobIterator` constructor (its vtable's slot 0 is `005f2170`). Returns `this`.
 pub fn construct_reset_3d_iterator(e: &mut Engine, this: u32) -> u32 {
-    construct_iterator(e, this);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_8b10,
+        crate::scripts::lifecycle::tesscriptfunctions_construct(e, Ptr::new(this))
+    );
+    e.mem.set_u32(this, RESET_3D_ITERATOR_VTABLE);
     this
 }
 
