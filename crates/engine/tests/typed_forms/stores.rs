@@ -105,3 +105,15 @@ fn type_9_data_construct_sets_base_vtable() {
         (vec![data], data, 8)
     });
 }
+
+#[test]
+fn copy_flags_from_interleaves_style_and_bits() {
+    compare(&FORMS, 0x0067_a1b0, |e| {
+        let target = e.mem.alloc(0x80);
+        let source = e.mem.alloc(0x80);
+        e.mem.set_u32(source + 0x1c, 0x1cfe_3000);
+        e.mem.set_u16(source + 0x22, 0x1ff);
+        e.mem.set_u32(source + 0x48, 0x1234);
+        (vec![target, source], target, 0x4c)
+    });
+}

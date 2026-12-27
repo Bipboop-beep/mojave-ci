@@ -7,16 +7,8 @@
 //! when the bit is clear, and their setters set the bit for a zero byte. A setter takes one stack
 //! word and reads its low byte.
 //!
-//! **Native.** Each accessor is the one line it holds in the exe. The copy (`0067a1b0`) is done
-//! as what its 22 getter and setter pairs leave: the copied bits of both flag words (`0x1cfe_3000`
-//! of the flags, `0x1ff` of the behaviour flags; the inverted bits are copied as they are, since
-//! their getter and setter both invert) and the word at +0x48, with the pairs the exe calls
-//! outside this unit done in place, each the body it holds (checked in the exe): the getter of
-//! the bit 0x0020_0000 (`00441b00`), the setter of the bit 0x0080_0000 (`00671a20`, this family's)
-//! and the word at +0x48's getter and setter (`006733e0`, `00673400`). The pairs read `source`
-//! and write `this` in turn, so the copy of one package onto itself leaves it as it is either
-//! way. The table's entry reads the package type in place (`0041ca90`: the sign-extended byte at
-//! +0x20).
+//! The copy applies each bit separately in the original order. Both the getter and setter
+//! invert the same two bits, so those bits also transfer unchanged.
 //!
 //! No floats.
 
@@ -28,9 +20,6 @@ pub(super) const PACK_FLAGS: u32 = 0x1c;
 pub(super) const PACK_TYPE: u32 = 0x20;
 const BEHAVIOR_FLAGS: u32 = 0x22;
 const COMBAT_STYLE: u32 = 0x48;
-/// The bits of the flags and of the behaviour flags `0067a1b0` copies.
-const COPIED_PACK_FLAGS: u32 = 0x1cfe_3000;
-const COPIED_BEHAVIOR_FLAGS: u16 = 0x01ff;
 /// The table of pointers by package type.
 const PACK_TYPE_TABLE: u32 = 0x0119_bcb0;
 
@@ -61,23 +50,39 @@ fn set_behavior_flag(e: &mut Engine, this: u32, bit: u16, on: bool) {
 }
 
 // Typed from 0067a1b0
-/// Every flag the accessors here reach copied from `source` (the copied bits of both flag words),
-/// then `source`'s word at +0x48.
+/// Copy the individual flags with the combat style between the two groups of setters.
 pub fn copy_flags_from(e: &mut Engine, this: u32, source: u32) {
-    let from = e.mem.u32(at(source, PACK_FLAGS));
-    let to = e.mem.u32(at(this, PACK_FLAGS));
-    e.mem.set_u32(
-        at(this, PACK_FLAGS),
-        (to & !COPIED_PACK_FLAGS) | (from & COPIED_PACK_FLAGS),
-    );
-    let from = e.mem.u16(at(source, BEHAVIOR_FLAGS));
-    let to = e.mem.u16(at(this, BEHAVIOR_FLAGS));
-    e.mem.set_u16(
-        at(this, BEHAVIOR_FLAGS),
-        (to & !COPIED_BEHAVIOR_FLAGS) | (from & COPIED_BEHAVIOR_FLAGS),
-    );
+    let copy_bit = |e: &mut Engine, bit| {
+        let on = pack_flag(e, source, bit);
+        set_pack_flag(e, this, bit, on);
+    };
+    copy_bit(e, 0x1000);
+    for shift in 0..9 {
+        let bit = 1u16 << shift;
+        let on = behavior_flag(e, source, bit);
+        set_behavior_flag(e, this, bit, on);
+    }
+    for bit in [
+        0x0080_0000,
+        0x0010_0000,
+        0x0020_0000,
+        0x2000,
+        0x0002_0000,
+        0x0800_0000,
+    ] {
+        copy_bit(e, bit);
+    }
     let style = e.mem.u32(at(source, COMBAT_STYLE));
     e.mem.set_u32(at(this, COMBAT_STYLE), style);
+    for bit in [
+        0x0400_0000,
+        0x0040_0000,
+        0x0008_0000,
+        0x0004_0000,
+        0x1000_0000,
+    ] {
+        copy_bit(e, bit);
+    }
 }
 
 // Typed from 0067a380
