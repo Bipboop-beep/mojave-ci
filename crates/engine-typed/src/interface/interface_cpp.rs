@@ -339,14 +339,24 @@ fn set_tile_node_flag(e: &mut Engine, tile: u32, flag: bool) {
 
 /// The walk the isolate and restore code does over a tile list from its head: each step
 /// (`0057cbe0`) answers the node's item (its `+8`) and moves on to the node's first word.
-fn for_each_list_item(e: &mut Engine, first: u32, mut body: impl FnMut(&mut Engine, u32)) {
-    let mut node = first;
-    while node != 0 {
-        let item = node.wrapping_add(8);
-        node = e.mem.u32(node);
-        let value = e.mem.u32(item);
-        body(e, value);
-    }
+fn for_each_list_item(
+    e: &mut Engine,
+    first: u32,
+    owner: u32,
+    mut body: impl FnMut(&mut Engine, u32),
+) {
+    e.with_stack(4, |e, cursor| {
+        e.mem.set_u32(cursor.addr(), first);
+        while e.mem.u32(cursor.addr()) != 0 {
+            let item = typed_call!(
+                crate::scene::FAMILY,
+                0x0057_cbe0,
+                crate::scene::frame::list_step(e, Ptr::new(owner), cursor)
+            );
+            let value = e.mem.u32(item);
+            body(e, value);
+        }
+    });
 }
 
 // Typed from 00702250
@@ -729,19 +739,19 @@ pub fn fn_00702960(e: &mut Engine) {
 /// Updates the visibility of one menu tile `tile` and of those children
 /// whose role trait (`0xfaa`) is 110.0 or 111.0; `flag_a`, `flag_b` and
 /// `flag_c` are the bytes `IsolateMenuElements` passes (`flag_c` is always 1
-/// there). Does nothing for a null tile. (The exe also reads the menus root, as
-/// its walk's unused list object: not read here.)
+/// there). Does nothing for a null tile.
 pub fn fn_00702990(e: &mut Engine, tile: u32, flag_a: u8, flag_b: u8, flag_c: u8) {
     if tile == 0 {
         return;
     }
+    let menus_root = in_place::menus_root(e, manager(e));
     let manager = manager(e);
     let role = tile_value(e, tile, TRAIT_ROLE);
     let is_112 = role == e.global::<f64>(DOUBLE_112);
     let visible = i32::from(!((flag_b != 0 && !is_112) || (flag_b == 0 && is_112)));
     set_tile_visible(e, tile, visible);
     let first = e.mem.u32(tile.wrapping_add(4));
-    for_each_list_item(e, first, |e, child| {
+    for_each_list_item(e, first, menus_root.wrapping_add(4), |e, child| {
         let role = tile_value(e, child, TRAIT_ROLE);
         let tile_110 = if role == e.global::<f64>(DOUBLE_110) {
             child
@@ -812,7 +822,7 @@ pub fn interface_isolate_menu_elements(e: &mut Engine, a: u8, b: u8) {
     }
     let menus_root = in_place::menus_root(e, manager);
     let first = e.mem.u32(menus_root.wrapping_add(4));
-    for_each_list_item(e, first, |e, menu| {
+    for_each_list_item(e, first, menus_root.wrapping_add(4), |e, menu| {
         typed_call!(super::FAMILY, 0x0070_2990, fn_00702990(e, menu, a, b, 1));
     });
     let flag = !(a == 0 && b == 0);
@@ -834,7 +844,7 @@ pub fn interface_restore_menu_elements(e: &mut Engine) {
     };
     let menus_root = in_place::menus_root(e, manager);
     let first = e.mem.u32(menus_root.wrapping_add(4));
-    for_each_list_item(e, first, |e, menu| {
+    for_each_list_item(e, first, menus_root.wrapping_add(4), |e, menu| {
         let child_6e = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_3eb0,

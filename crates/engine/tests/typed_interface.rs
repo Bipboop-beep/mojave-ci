@@ -913,6 +913,7 @@ fn fn_00702990_diff() {
         interface::interface_cpp::fn_00702990(u32, u8, u8, u8)
     ))
     .in_arena(&[Arg::Word, Arg::Byte, Arg::Byte, Arg::Byte], CALLEES, &[])
+    .compare_calls(&[0x0057_cbe0])
     .run()
     .assert_same();
 }
@@ -924,6 +925,7 @@ fn interface_isolate_menu_elements_diff() {
         interface::interface_cpp::interface_isolate_menu_elements(u8, u8)
     ))
     .in_arena(&[Arg::Byte, Arg::Byte], CALLEES, &[0x0070_2990])
+    .compare_calls(&[0x0057_cbe0])
     .run()
     .assert_same();
 }
@@ -935,6 +937,7 @@ fn interface_restore_menu_elements_diff() {
         interface::interface_cpp::interface_restore_menu_elements()
     ))
     .in_arena(&[], CALLEES, &[])
+    .compare_calls(&[0x0057_cbe0])
     .run()
     .assert_same();
 }

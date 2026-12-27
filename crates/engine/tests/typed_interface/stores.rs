@@ -71,3 +71,20 @@ fn interface_show_subtitle_copies_sound_handle() {
         )
     });
 }
+
+fn menu_node(e: &mut Engine) -> u32 {
+    let root = manager(e);
+    let node = e.mem.alloc(12);
+    e.mem.set_u32(root + 4, node);
+    node
+}
+
+#[test]
+fn interface_isolate_menu_elements_initializes_cursor() {
+    compare(&INTERFACE, 0x0070_2c80, |e| {
+        menu_node(e);
+        answer(e, 0x0047_0470, 0);
+        let cursor = e.next_stack_local(4);
+        (vec![1, 0], cursor, 4)
+    });
+}
