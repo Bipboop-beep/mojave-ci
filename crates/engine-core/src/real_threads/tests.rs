@@ -2471,3 +2471,100 @@ fn the_drawing_helper_runs_beside_its_poster_and_joins() {
     assert_eq!(next.load(Ordering::SeqCst), local, "the same first local");
     world.leave_guest();
 }
+
+#[test]
+fn section_slots_count_holds_exclude_other_threads_and_reset() {
+    let (mut e, slot) = engine_with_imports();
+    start(&mut e).unwrap();
+    let w = ctx(&e).world;
+    let mut other = w.context(ctx(&e).id + 1, 1);
+    let enter = slot("EnterCriticalSection");
+    let leave = slot("LeaveCriticalSection");
+    let try_enter = slot("TryEnterCriticalSection");
+    let delete = slot("DeleteCriticalSection");
+    for offset in [0, 1] {
+        let base = e.mem.alloc(32);
+        for i in 0..32 {
+            e.mem.set_u8(base + i, 0xa5);
+        }
+        let a = base + offset;
+        let check = |e: &Engine, owner: u32, count: u32, spin: u32| {
+            let mut expected = [0xa5; 32];
+            if offset == 0 {
+                for (i, word) in [(4, 0), (8, count), (12, owner), (20, spin)] {
+                    expected[i..i + 4].copy_from_slice(&word.to_le_bytes());
+                }
+            } else {
+                let table = guard(&w.sections);
+                let state = table.get(&a).map(|s| (s.owner, s.count));
+                assert_eq!(state.unwrap_or_default(), (owner, count));
+            }
+            assert_eq!(e.mem.bytes(base, 32), expected);
+        };
+        let spin = 0x0200_ffff;
+        let init = slot("InitializeCriticalSectionAndSpinCount");
+        assert_eq!(e.call(init, &[a, spin]).eax, 1);
+        check(&e, 0, 0, spin);
+        e.call(enter, &[a]);
+        check(&e, ctx(&e).id, 1, spin);
+        assert_eq!(e.call(try_enter, &[a]).eax, 1);
+        check(&e, ctx(&e).id, 2, spin);
+        assert_eq!(other.call(try_enter, &[a]).eax, 0);
+        e.call(leave, &[a]);
+        check(&e, ctx(&e).id, 1, spin);
+        assert_eq!(other.call(try_enter, &[a]).eax, 0);
+        e.call(leave, &[a]);
+        check(&e, 0, 0, spin);
+        e.call(leave, &[a]);
+        check(&e, 0, 0, spin);
+        e.call(enter, &[a]);
+        e.call(delete, &[a]);
+        check(&e, 0, 0, 0);
+        assert!(!guard(&w.sections).contains_key(&a));
+        assert_eq!(other.call(try_enter, &[a]).eax, 1);
+        check(&e, ctx(&other).id, 1, 0);
+        other.call(leave, &[a]);
+    }
+}
+
+#[test]
+fn warmed_direct_section_calls_follow_replaced_slots() {
+    use crate::sync_direct::{self, ENTER_CRITICAL_SECTION, LEAVE_CRITICAL_SECTION};
+
+    let mut e = Engine::new();
+    e.mem.map(0x00fd_f000, 0x1000);
+    let imports = [
+        ("EnterCriticalSection", ENTER_CRITICAL_SECTION),
+        ("LeaveCriticalSection", LEAVE_CRITICAL_SECTION),
+    ]
+    .map(|(name, slot)| crate::exe::Import {
+        name: name.into(),
+        dll: "KERNEL32.DLL".into(),
+        slot,
+    });
+    e.register_imports(&imports);
+    e.start_real_clock();
+    start(&mut e).unwrap();
+    let a = e.mem.alloc(24);
+    for _ in 0..2 {
+        sync_direct::enter_critical_section(&mut e, a);
+        assert_eq!(e.mem.u32(a + 8), 1);
+        sync_direct::leave_critical_section(&mut e, a);
+        assert_eq!(e.mem.u32(a + 8), 0);
+    }
+    e.register(ENTER_CRITICAL_SECTION, |e, args| {
+        e.mem.set_u32(args[0], e.mem.u32(args[0]) + 1);
+        Ret::default()
+    });
+    e.register(LEAVE_CRITICAL_SECTION, |e, args| {
+        e.mem.set_u32(args[0], e.mem.u32(args[0]) + 10);
+        Ret::default()
+    });
+    for i in 0..2 {
+        sync_direct::enter_critical_section(&mut e, a);
+        assert_eq!(e.mem.u32(a), 11 * i + 1);
+        sync_direct::leave_critical_section(&mut e, a);
+        assert_eq!(e.mem.u32(a), 11 * i + 11);
+        assert_eq!(e.mem.u32(a + 8), 0);
+    }
+}
