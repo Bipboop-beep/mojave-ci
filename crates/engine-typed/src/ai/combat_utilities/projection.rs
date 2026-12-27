@@ -664,6 +664,7 @@ pub fn get_angle_to_projected_point_from_origin(
             0x004a_7290,
             pathing::point::length_squared(e, Ptr::new(offset))
         );
+        e.mem.set_f32(local(0x10), squared);
         let squared_bits = x87_quiet_bits(squared.to_bits());
         let zero = e.mem.f64(DOUBLE_ZERO);
         if parity_even(fcom(x87_load32(squared_bits), zero), 0x44) {
@@ -675,6 +676,7 @@ pub fn get_angle_to_projected_point_from_origin(
                     0x0045_79e0,
                     pathing::point::root_of(e, f32::from_bits(squared_bits))
                 );
+                e.mem.set_f32(local(0x14), length);
                 let length_bits = x87_quiet_bits(length.to_bits());
                 let factor = f32::from_bits(x87_store32(x87_div(
                     x87_load32(e.mem.u32(MIN_PROJECTION_DISTANCE)),

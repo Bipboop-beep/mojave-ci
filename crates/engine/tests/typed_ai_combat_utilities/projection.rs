@@ -1296,3 +1296,28 @@ fn get_back_projected_attacker_firing_location_scratch() {
         },
     );
 }
+
+#[test]
+fn get_angle_to_projected_point_from_origin_scratch() {
+    super::compare_scratch(
+        entry!(0x009a_8970, projection::get_angle_to_projected_point_from_origin(Ptr, PointArg, PointArg, u32, PointArg) -> Ptr),
+        0x48,
+        &[0x20, 0x1c],
+        |e| {
+            base_world(e);
+            vec![
+                e.mem.alloc(12),
+                1f32.to_bits(),
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                100f32.to_bits(),
+                0,
+            ]
+        },
+    );
+}
