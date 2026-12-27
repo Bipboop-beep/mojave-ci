@@ -5011,3 +5011,104 @@ fn setlocale() {
 
 #[path = "common/guest_writes.rs"]
 mod guest_writes;
+
+#[test]
+fn replaced_memory_divisions() {
+    let mut missed = Vec::new();
+    for (entry, operand, value) in [
+        (
+            entry!(
+                0x00ed_6964,
+                fdiv::fdiv_m16i(fdiv::Stack<1>, u32) -> fdiv::Registers
+            ),
+            vec![0xabba_fffd],
+            -3.0,
+        ),
+        (
+            entry!(
+                0x00ed_68cc,
+                fdiv::fdiv_m32(fdiv::Stack<1>, u32) -> fdiv::Registers
+            ),
+            vec![2.5f32.to_bits()],
+            2.5,
+        ),
+        (
+            entry!(
+                0x00ed_6998,
+                fdiv::fdiv_m32i(fdiv::Stack<1>, u32) -> fdiv::Registers
+            ),
+            vec![0xfffe_ffff],
+            -65537.0,
+        ),
+        (
+            entry!(
+                0x00ed_6918,
+                fdiv::fdiv_m64(fdiv::Stack<1>, u64) -> fdiv::Registers
+            ),
+            words(1.125).to_vec(),
+            1.125,
+        ),
+        (
+            entry!(
+                0x00ed_6a64,
+                fdiv::fdivr_m16i(fdiv::Stack<1>, u32) -> fdiv::Registers
+            ),
+            vec![0xface_fffb],
+            -5.0,
+        ),
+        (
+            entry!(
+                0x00ed_69cc,
+                fdiv::fdivr_m32(fdiv::Stack<1>, u32) -> fdiv::Registers
+            ),
+            vec![3.5f32.to_bits()],
+            3.5,
+        ),
+        (
+            entry!(
+                0x00ed_6a98,
+                fdiv::fdivr_m32i(fdiv::Stack<1>, u32) -> fdiv::Registers
+            ),
+            vec![65537],
+            65537.0,
+        ),
+        (
+            entry!(
+                0x00ed_6a18,
+                fdiv::fdivr_m64(fdiv::Stack<1>, u64) -> fdiv::Registers
+            ),
+            words(1.75).to_vec(),
+            1.75,
+        ),
+    ] {
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = calls.clone();
+        let target = if entry.0 < 0x00ed_69cc {
+            0x00ed_68a6
+        } else {
+            0x00ed_68b9
+        };
+        Diff::new(entry)
+            .family_with_doubles(&crt::CRT)
+            .setup(move |e, _| {
+                world(e);
+                fdiv_data(e);
+                let count = seen.clone();
+                e.register_double(target, move |_, a| {
+                    assert_eq!(a, [words(value), words(12.0)].concat());
+                    count.set(count.get() + 1);
+                    Ret {
+                        st0: 123.75,
+                        ..Ret::default()
+                    }
+                });
+                [words(12.0).as_slice(), operand.as_slice()].concat()
+            })
+            .run()
+            .assert_same();
+        if calls.get() == 0 {
+            missed.push(entry.0);
+        }
+    }
+    assert!(missed.is_empty(), "{missed:08x?}");
+}

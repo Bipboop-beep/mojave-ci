@@ -834,6 +834,20 @@ fn full_stack(regs: &Registers) -> bool {
     regs.0.len() % 8 == 0
 }
 
+const FDIV_MEMORY: fn(&mut Engine, Stack<2>) -> Registers = |e, pair| {
+    engine_core::typed_call!(
+        super::FAMILY, 0x00ed_68a6, divide_st1_by_st0(e, pair.clone());
+        words pair.clone()
+    )
+};
+
+const FDIVR_MEMORY: fn(&mut Engine, Stack<2>) -> Registers = |e, pair| {
+    engine_core::typed_call!(
+        super::FAMILY, 0x00ed_68b9, divide_st0_by_st1(e, pair.clone());
+        words pair.clone()
+    )
+};
+
 /// The memory-operand entries' common part (`00ed68dd` and its like): with the stack top not 0 the
 /// operand is pushed and `divide` runs; with it 0 (a full stack) `ST0` and `ST1` change places,
 /// `ST0` is kept in a 12-byte frame (`FXCH; SUB ESP, 0xc; FSTP tbyte [ESP]`), the operand is pushed,
@@ -845,14 +859,22 @@ fn memory_form(
     operand: X87Ext,
     divide: fn(&mut Engine, Stack<2>) -> Registers,
 ) -> Registers {
+    // The address ABI carries just the two operands and the quotient.
+    // Keep deeper registers here, including when a replacement answers.
+    let divide_top = |e: &mut Engine, mut regs: Registers| {
+        let operands = regs.0.split_off(regs.0.len() - 2);
+        let quotient = divide(e, Stack(Registers(operands)));
+        regs.0.extend(quotient.0);
+        regs
+    };
     if !full_stack(&regs) {
         regs.push(operand);
-        return divide(e, Stack(regs));
+        return divide_top(e, regs);
     }
     regs.fxch(1);
     let kept = regs.pop();
     regs.push(operand);
-    let mut regs = divide(e, Stack(regs));
+    let mut regs = divide_top(e, regs);
     regs.push(kept);
     regs.fxch(1);
     regs
@@ -886,7 +908,7 @@ pub fn fdiv_m32(e: &mut Engine, regs: Stack<1>, operand: u32) -> Registers {
         regs.set(0, quotient);
         return regs;
     }
-    memory_form(e, regs, X87Ext::load32(operand), divide_st1_by_st0)
+    memory_form(e, regs, X87Ext::load32(operand), FDIV_MEMORY)
 }
 
 // Typed from 00ed6918
@@ -904,7 +926,7 @@ pub fn fdiv_m64(e: &mut Engine, regs: Stack<1>, operand: u64) -> Registers {
         e,
         regs,
         X87Ext::load64(f64::from_bits(operand)),
-        divide_st1_by_st0,
+        FDIV_MEMORY,
     )
 }
 
@@ -912,14 +934,14 @@ pub fn fdiv_m64(e: &mut Engine, regs: Stack<1>, operand: u64) -> Registers {
 /// The `FIDIV word` entry (no Ghidra name; stdcall, one word whose low half is the integer, `RET 4`;
 /// `EAX` kept): `ST0 = ST0 / m` through `00ed68a6` (`FILD word`).
 pub fn fdiv_m16i(e: &mut Engine, regs: Stack<1>, operand: u32) -> Registers {
-    memory_form(e, regs.0, word_integer(operand), divide_st1_by_st0)
+    memory_form(e, regs.0, word_integer(operand), FDIV_MEMORY)
 }
 
 // Typed from 00ed6998
 /// The `FIDIV dword` entry (no Ghidra name; stdcall, `RET 4`; `EAX` kept): `ST0 = ST0 / m` through
 /// `00ed68a6` (`FILD dword`).
 pub fn fdiv_m32i(e: &mut Engine, regs: Stack<1>, operand: u32) -> Registers {
-    memory_form(e, regs.0, dword_integer(operand), divide_st1_by_st0)
+    memory_form(e, regs.0, dword_integer(operand), FDIV_MEMORY)
 }
 
 // Typed from 00ed69cc
@@ -933,7 +955,7 @@ pub fn fdivr_m32(e: &mut Engine, regs: Stack<1>, operand: u32) -> Registers {
         regs.set(0, quotient);
         return regs;
     }
-    memory_form(e, regs, X87Ext::load32(operand), divide_st0_by_st1)
+    memory_form(e, regs, X87Ext::load32(operand), FDIVR_MEMORY)
 }
 
 // Typed from 00ed6a18
@@ -951,7 +973,7 @@ pub fn fdivr_m64(e: &mut Engine, regs: Stack<1>, operand: u64) -> Registers {
         e,
         regs,
         X87Ext::load64(f64::from_bits(operand)),
-        divide_st0_by_st1,
+        FDIVR_MEMORY,
     )
 }
 
@@ -959,14 +981,14 @@ pub fn fdivr_m64(e: &mut Engine, regs: Stack<1>, operand: u64) -> Registers {
 /// The `FIDIVR word` entry (no Ghidra name; stdcall, `RET 4`; `EAX` kept): `ST0 = m / ST0` through
 /// `00ed68b9` (`FILD word`).
 pub fn fdivr_m16i(e: &mut Engine, regs: Stack<1>, operand: u32) -> Registers {
-    memory_form(e, regs.0, word_integer(operand), divide_st0_by_st1)
+    memory_form(e, regs.0, word_integer(operand), FDIVR_MEMORY)
 }
 
 // Typed from 00ed6a98
 /// The `FIDIVR dword` entry (no Ghidra name; stdcall, `RET 4`; `EAX` kept): `ST0 = m / ST0` through
 /// `00ed68b9` (`FILD dword`).
 pub fn fdivr_m32i(e: &mut Engine, regs: Stack<1>, operand: u32) -> Registers {
-    memory_form(e, regs.0, dword_integer(operand), divide_st0_by_st1)
+    memory_form(e, regs.0, dword_integer(operand), FDIVR_MEMORY)
 }
 
 // ---- The partial remainder ---------------------------------------------------------------------

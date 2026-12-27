@@ -912,18 +912,21 @@ pub(super) fn divide_st0_by_st1_kept(e: &mut Engine, fpu: &mut Fpu) {
 /// with it 0 (a full stack) `ST0` and `ST1` change places, `ST0` is kept in a 12-byte frame
 /// (`FXCH; SUB ESP, 0xc; FSTP tbyte [ESP]`), the operand is pushed, `divide` runs, the kept
 /// register comes back and the two change places again (`FLD tbyte [ESP]; FXCH`).
-fn memory_form(e: &mut Engine, fpu: &mut Fpu, operand: X87Ext, divide: fn(&mut Engine, &mut Fpu)) {
+fn memory_form(e: &mut Engine, fpu: &mut Fpu, operand: X87Ext, divide: u32) {
+    let divide_top = |e: &mut Engine, fpu: &mut Fpu| {
+        let previous = fpu.pop();
+        let quotient = e.call(divide, &args![operand.store64(), previous.store64()]);
+        fpu.push(X87Ext::load64(quotient.st0));
+    };
     if stack_top(fpu) != 0 {
-        fpu.push(operand);
-        divide(e, fpu);
+        divide_top(e, fpu);
         return;
     }
     fpu.fxch(1);
     e.with_stack(0xc, |e, spill| {
         let spill = spill.addr();
         store(e, spill, fpu.pop());
-        fpu.push(operand);
-        divide(e, fpu);
+        divide_top(e, fpu);
         fpu.push(load(e, spill));
         fpu.fxch(1);
     })
@@ -939,7 +942,7 @@ pub(super) fn fdiv_m32(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
         fpu.set(0, x87_fdiv(fpu.st(0), float_operand(operand)));
         return;
     }
-    memory_form(e, fpu, X87Ext::load32(operand), divide_st1_by_st0);
+    memory_form(e, fpu, X87Ext::load32(operand), 0x00ed_68a6);
 }
 
 // Translated from 00ed6918 (disassembled, FalloutNV.exe 1.4.0.525)
@@ -952,7 +955,7 @@ pub(super) fn fdiv_m64(e: &mut Engine, fpu: &mut Fpu, operand: u64) {
         return;
     }
     let value = X87Ext::load64(f64::from_bits(operand));
-    memory_form(e, fpu, value, divide_st1_by_st0);
+    memory_form(e, fpu, value, 0x00ed_68a6);
 }
 
 // Translated from 00ed6964 (disassembled, FalloutNV.exe 1.4.0.525)
@@ -960,7 +963,7 @@ pub(super) fn fdiv_m64(e: &mut Engine, fpu: &mut Fpu, operand: u64) {
 /// `RET 4`; `EAX` kept): `ST0 = ST0 / m` through `00ed68a6` (`FILD word`).
 pub(super) fn fdiv_m16i(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
     let value = X87Ext::load64(f64::from(operand as u16 as i16));
-    memory_form(e, fpu, value, divide_st1_by_st0);
+    memory_form(e, fpu, value, 0x00ed_68a6);
 }
 
 // Translated from 00ed6998 (disassembled, FalloutNV.exe 1.4.0.525)
@@ -968,7 +971,7 @@ pub(super) fn fdiv_m16i(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
 /// through `00ed68a6` (`FILD dword`).
 pub(super) fn fdiv_m32i(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
     let value = X87Ext::load64(f64::from(operand as i32));
-    memory_form(e, fpu, value, divide_st1_by_st0);
+    memory_form(e, fpu, value, 0x00ed_68a6);
 }
 
 // Translated from 00ed69cc (disassembled, FalloutNV.exe 1.4.0.525)
@@ -980,7 +983,7 @@ pub(super) fn fdivr_m32(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
         fpu.set(0, x87_fdiv(float_operand(operand), fpu.st(0)));
         return;
     }
-    memory_form(e, fpu, X87Ext::load32(operand), divide_st0_by_st1);
+    memory_form(e, fpu, X87Ext::load32(operand), 0x00ed_68b9);
 }
 
 // Translated from 00ed6a18 (disassembled, FalloutNV.exe 1.4.0.525)
@@ -993,7 +996,7 @@ pub(super) fn fdivr_m64(e: &mut Engine, fpu: &mut Fpu, operand: u64) {
         return;
     }
     let value = X87Ext::load64(f64::from_bits(operand));
-    memory_form(e, fpu, value, divide_st0_by_st1);
+    memory_form(e, fpu, value, 0x00ed_68b9);
 }
 
 // Translated from 00ed6a64 (disassembled, FalloutNV.exe 1.4.0.525)
@@ -1001,7 +1004,7 @@ pub(super) fn fdivr_m64(e: &mut Engine, fpu: &mut Fpu, operand: u64) {
 /// through `00ed68b9` (`FILD word`).
 pub(super) fn fdivr_m16i(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
     let value = X87Ext::load64(f64::from(operand as u16 as i16));
-    memory_form(e, fpu, value, divide_st0_by_st1);
+    memory_form(e, fpu, value, 0x00ed_68b9);
 }
 
 // Translated from 00ed6a98 (disassembled, FalloutNV.exe 1.4.0.525)
@@ -1009,7 +1012,7 @@ pub(super) fn fdivr_m16i(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
 /// through `00ed68b9` (`FILD dword`).
 pub(super) fn fdivr_m32i(e: &mut Engine, fpu: &mut Fpu, operand: u32) {
     let value = X87Ext::load64(f64::from(operand as i32));
-    memory_form(e, fpu, value, divide_st0_by_st1);
+    memory_form(e, fpu, value, 0x00ed_68b9);
 }
 
 /// The registered forms of the register entries: `ST0`, `ST1`; the quotient.
