@@ -6422,6 +6422,7 @@ fn xd_remove_non_persistent_cell_data() {
         xd_world(e, case.word(0));
         vec![xd_list(e, case.word(0), XD_PERSIST_KINDS)]
     })
+    .compare_calls(&[0x004f_1540, 0x0044_ddc0, 0x0040_3550])
     .run()
     .assert_same();
 }
@@ -6451,15 +6452,21 @@ impl XdCopyLists for Diff {
         } else {
             &[Input::Of(EXTRA_SEEDS)]
         };
-        self.extra_data_case().inputs(inputs).setup(move |e, case| {
-            let w = xd_world(e, case.word(0));
-            let source = xd_copy_source(e, case.word(0));
-            let mut words = vec![w.list, source];
-            if flags {
-                words.push(case.word(1));
-            }
-            words
-        })
+        // AddExtraCopy and RemoveExtra still read the type and link in place. Run
+        // their translations here so the walk's own reads compare at every depth.
+        self.family(&engine_typed::dispatch::DISPATCH)
+            .family(&leaf::LEAVES)
+            .family(&engine_typed::crt::CRT)
+            .inputs(inputs)
+            .setup(move |e, case| {
+                let w = xd_world(e, case.word(0));
+                let source = xd_copy_source(e, case.word(0));
+                let mut words = vec![w.list, source];
+                if flags {
+                    words.push(case.word(1));
+                }
+                words
+            })
     }
 }
 

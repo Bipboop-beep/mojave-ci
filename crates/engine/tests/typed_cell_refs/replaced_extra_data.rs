@@ -55,6 +55,7 @@ fn container_copy_reaches_a_replaced_extra_copy() {
         extra_data::copy::copy_list_for_container(u32, u32, bool)
     ))
     .replaced_case()
+    .compare_calls(&[KIND, NEXT])
     .inputs(&[Input::Flag])
     .setup(move |e, case| {
         let w = xd_world(e, 1);
@@ -88,6 +89,7 @@ fn reference_copy_reaches_a_replaced_extra_copy() {
         extra_data::copy::copy_list_for_reference(u32, u32, bool)
     ))
     .replaced_case()
+    .compare_calls(&[KIND, NEXT])
     .inputs(&[Input::Flag])
     .setup(move |e, case| {
         let w = xd_world(e, 1);
@@ -120,6 +122,7 @@ fn cell_data_removal_reaches_a_replaced_thread_flag() {
         extra_data::copy::remove_non_persistent_cell_data(u32)
     ))
     .replaced_case()
+    .compare_calls(&[KIND, NEXT, LINK])
     .inputs(&[Input::Flag])
     .setup(move |e, case| {
         xd_world(e, 1);
@@ -429,6 +432,148 @@ fn buffered_save_reaches_marker_getter() {
         seen.expect(e, vec![(GET, vec![data])]);
         seen.stand_in(e, GET, move |_, _| low(flags));
         vec![list, buffer]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+const KIND: u32 = 0x004f_1540;
+const NEXT: u32 = 0x0044_ddc0;
+const LINK: u32 = 0x0040_3550;
+
+fn replaced_walk(diff: Diff) -> Diff {
+    diff.family_with_doubles(&CELL_REFS)
+        .family_with_doubles(&EXTRA_DATA)
+        .family(&engine_typed::crt::CRT)
+        .ignore_calls(XD_IN_PLACE)
+        .family_with_doubles(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&leaf::LEAVES)
+        .compare_calls(&[KIND, NEXT, LINK])
+        .inputs(&[Input::Flag])
+}
+
+/// The real first entry would be skipped. Its replacement asks for a copy, then
+/// reports 0x30 after the copy so the source keeps the entry. Skip its successor.
+#[test]
+fn container_copy_reaches_both_kind_reads_and_next() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = replaced_walk(Diff::new(entry!(
+        0x0041_21e0,
+        extra_data::copy::copy_list_for_container(u32, u32, bool)
+    )))
+    .setup(move |e, case| {
+        let w = xd_world(e, 1);
+        let (source, items) = list_of(e, &[0x43, 0x43]);
+        let x = items[0];
+        seen.expect(
+            e,
+            vec![
+                (KIND, vec![x]),
+                (ADD_EXTRA_COPY, vec![w.list, x]),
+                (KIND, vec![x]),
+                (NEXT, vec![x]),
+            ],
+        );
+        let mut kinds = [0x16, 0x30].into_iter();
+        seen.stand_in(e, KIND, move |_, _| low(kinds.next().unwrap()));
+        seen.stand_in(e, ADD_EXTRA_COPY, |_, _| ret(0));
+        seen.stand_in(e, NEXT, |_, _| ret(0));
+        vec![w.list, source, case.word(0)]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+fn check_copy_walk(diff: Diff, reference: bool) {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = replaced_walk(diff)
+        .setup(move |e, case| {
+            let w = xd_world(e, 1);
+            let (source, items) = list_of(e, &[0x43, 0x43]);
+            let x = items[0];
+            seen.expect(
+                e,
+                vec![
+                    (KIND, vec![x]),
+                    (ADD_EXTRA_COPY, vec![w.list, x]),
+                    (NEXT, vec![x]),
+                ],
+            );
+            let kind = 0x21 + case.word(0);
+            seen.stand_in(e, KIND, move |_, _| low(kind));
+            seen.stand_in(e, ADD_EXTRA_COPY, |_, _| ret(0));
+            seen.stand_in(e, NEXT, |_, _| ret(0));
+            let mut args = vec![w.list, source];
+            if reference {
+                args.push(0);
+            }
+            args
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+#[test]
+fn duplicate_reaches_kind_and_next() {
+    check_copy_walk(
+        Diff::new(entry!(
+            0x0041_2380,
+            extra_data::copy::duplicate_for_container(u32, u32)
+        )),
+        false,
+    );
+}
+
+#[test]
+fn reference_copy_reaches_kind_and_next() {
+    check_copy_walk(
+        Diff::new(entry!(
+            0x0041_2490,
+            extra_data::copy::copy_list_for_reference(u32, u32, bool)
+        )),
+        true,
+    );
+}
+
+#[test]
+fn removal_reaches_next_kind_and_link() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = replaced_walk(Diff::new(entry!(
+        0x0041_20b0,
+        extra_data::copy::remove_non_persistent_cell_data(u32)
+    )))
+    .setup(move |e, case| {
+        xd_world(e, 1);
+        let (list, items) = list_of(e, &[0x43, 4, 4]);
+        let (first, last) = (items[0], items[2]);
+        seen.expect(
+            e,
+            vec![
+                (NEXT, vec![first]),
+                (KIND, vec![first]),
+                (NEXT, vec![last]),
+                (KIND, vec![last]),
+                (LINK, vec![first, 0]),
+            ],
+        );
+        seen.stand_in(e, NEXT, move |_, a| {
+            ret(if a[0] == first { last } else { 0 })
+        });
+        seen.stand_in(e, KIND, move |_, a| {
+            low(if a[0] == first { 4 } else { 0x43 })
+        });
+        let sentinel = 0xdead_0000 + case.word(0);
+        seen.stand_in(e, LINK, move |e, a| {
+            e.mem.set_u32(a[0] + 8, sentinel);
+            Ret::default()
+        });
+        vec![list]
     })
     .run();
     reached.check();

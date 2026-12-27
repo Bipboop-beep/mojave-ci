@@ -13,8 +13,9 @@ use super::{
     word_at, EXTRA_PAYLOAD, FAMILY, LIST_HEAD,
 };
 use crate::crt;
-use crate::scene;
+use crate::{dispatch, scene};
 use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
 /// `__RTDynamicCast`.
@@ -1012,8 +1013,12 @@ pub fn remove_non_persistent_cell_data(e: &mut Engine, this: u32) {
     let mut next = head_of(e, this);
     while next != 0 {
         let current = next;
-        next = next_of(e, current);
-        let keep = match kind_of(e, current) {
+        next = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, current));
+        let keep = match typed_call!(
+            dispatch::FAMILY,
+            0x004f_1540,
+            dispatch::refs::extra_kind(e, Ptr::new(current))
+        ) {
             1 | 2 => {
                 let loader = e.mem.u32(GAME_LOADER);
                 typed_call!(FAMILY, 0x0041_21b0, thread_flag_4(e, loader))
@@ -1029,7 +1034,11 @@ pub fn remove_non_persistent_cell_data(e: &mut Engine, this: u32) {
             e.mem.set_u32(this.wrapping_add(LIST_HEAD), next);
         }
         if kept != 0 {
-            set_next_of(e, kept, next);
+            typed_call!(
+                cell_refs::FAMILY,
+                0x0040_3550,
+                cell_refs::extra_list::set_next(e, kept, next)
+            );
         }
         delete_extra_data(e, current);
     }
@@ -1054,7 +1063,11 @@ pub fn copy_list_for_container(e: &mut Engine, this: u32, source: u32, copy_only
     let mut current = head_of(e, source);
     while current != 0 {
         let mut advance = true;
-        match kind_of(e, current) {
+        match typed_call!(
+            dispatch::FAMILY,
+            0x004f_1540,
+            dispatch::refs::extra_kind(e, Ptr::new(current))
+        ) {
             0x0d => {
                 typed_call!(FAMILY, 0x0041_03d0, add_extra_copy(e, this, current));
                 if !copy_only {
@@ -1067,7 +1080,13 @@ pub fn copy_list_for_container(e: &mut Engine, this: u32, source: u32, copy_only
             | 0x3f | 0x47 | 0x4a | 0x8d => {
                 // The type is read again after the call, as the exe does.
                 typed_call!(FAMILY, 0x0041_03d0, add_extra_copy(e, this, current));
-                if kind_of(e, current) != 0x30 && !copy_only {
+                if typed_call!(
+                    dispatch::FAMILY,
+                    0x004f_1540,
+                    dispatch::refs::extra_kind(e, Ptr::new(current))
+                ) != 0x30
+                    && !copy_only
+                {
                     list_remove(e, source, current, true);
                     current = head_of(e, source);
                     advance = false;
@@ -1076,7 +1095,7 @@ pub fn copy_list_for_container(e: &mut Engine, this: u32, source: u32, copy_only
             _ => {}
         }
         if current != 0 && advance {
-            current = next_of(e, current);
+            current = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, current));
         }
     }
     give_lock(e);
@@ -1091,7 +1110,11 @@ pub fn duplicate_for_container(e: &mut Engine, this: u32, source: u32) {
     let mut current = head_of(e, source);
     while current != 0 {
         if matches!(
-            kind_of(e, current),
+            typed_call!(
+                dispatch::FAMILY,
+                0x004f_1540,
+                dispatch::refs::extra_kind(e, Ptr::new(current))
+            ),
             0x0d | 0x16
                 | 0x17
                 | 0x1c
@@ -1112,7 +1135,7 @@ pub fn duplicate_for_container(e: &mut Engine, this: u32, source: u32) {
         ) {
             typed_call!(FAMILY, 0x0041_03d0, add_extra_copy(e, this, current));
         }
-        current = next_of(e, current);
+        current = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, current));
     }
     give_lock(e);
 }
@@ -1127,7 +1150,11 @@ pub fn copy_list_for_reference(e: &mut Engine, this: u32, source: u32, moved: bo
     let mut current = head_of(e, source);
     while current != 0 {
         let mut advance = true;
-        match kind_of(e, current) {
+        match typed_call!(
+            dispatch::FAMILY,
+            0x004f_1540,
+            dispatch::refs::extra_kind(e, Ptr::new(current))
+        ) {
             0x0d if !moved => {
                 let script = typed_call!(FAMILY, 0x0041_8800, access::script(e, source));
                 let block = e.call(super::OPERATOR_NEW, &args![0x14u32]).u32();
@@ -1172,7 +1199,7 @@ pub fn copy_list_for_reference(e: &mut Engine, this: u32, source: u32, moved: bo
             _ => {}
         }
         if current != 0 && advance {
-            current = next_of(e, current);
+            current = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, current));
         }
     }
     give_lock(e);
