@@ -776,6 +776,7 @@ pub fn combat_utilities_get_distance_between_facing_actors(
                 }
                 let height_difference = x87_sub(load_f32(e, local(0x30)), m32(e, local(0x18)));
                 let height_difference = float_arg(height_difference);
+                e.mem.set_f32(local(0x9c), height_difference);
                 let height_difference = e.call(FLOAT_ABS, &args![height_difference]).f64();
                 let slope = setting_f32(e, SETTING_AI_COMBAT_SLOPE_DIFFERENCE);
                 if parity_even(fcom(slope, height_difference), 0x41) {
@@ -819,10 +820,9 @@ pub fn combat_utilities_get_distance_between_facing_actors(
         }
         let extents = e.call(0x009a_6770, &args![attacker, target]).f64();
         store_f32(e, local(0x4), extents);
-        f32::from_bits(x87_store32(x87_sub(
-            load_f32(e, local(0x8)),
-            m32(e, local(0x4)),
-        )))
+        let distance = float_arg(x87_sub(load_f32(e, local(0x8)), m32(e, local(0x4))));
+        e.mem.set_f32(local(0xa8), distance);
+        distance
     })
 }
 

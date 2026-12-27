@@ -858,3 +858,25 @@ fn is_target_within_firing_arc_branches_and_rounding() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn get_distance_between_facing_actors_scratch() {
+    super::compare_scratch(
+        entry!(0x009a_64d0, facing::get_distance_between_facing_actors(Ptr, Ptr, bool) -> f32),
+        0xa8,
+        &[0, 12],
+        |e| {
+            setup_world(e);
+            e.mem.set_f32(DISTANCE_SLOT, 100.0);
+            let attacker = alloc_ref(
+                e,
+                RefSpec {
+                    pos: [0.0, 0.0, 10.0],
+                    ..RefSpec::default()
+                },
+            );
+            let target = alloc_ref(e, RefSpec::default());
+            vec![attacker, target, 1]
+        },
+    );
+}

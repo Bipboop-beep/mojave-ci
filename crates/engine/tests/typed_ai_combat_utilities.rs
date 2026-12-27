@@ -75,3 +75,28 @@ pub(crate) fn unclamped_z_angle_from_vector_stand_in(e: &mut Engine, a: &[u32]) 
         ..Ret::default()
     }
 }
+
+// The ordinary differential comparison excludes retired frames. Probe the same frame size
+// before each call so the test follows the guest stack's alignment and gap.
+fn compare_scratch(
+    (address, typed): (u32, engine_core::abi::AbiFn),
+    size: u32,
+    offsets: &[u32],
+    setup: impl Fn(&mut Engine) -> Vec<u32>,
+) {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        let words = setup(&mut e);
+        let frame = e.with_stack(size, |_, frame| frame.addr());
+        if rewrite {
+            typed(&mut e, &words);
+        } else {
+            e.call(address, &words);
+        }
+        offsets
+            .iter()
+            .map(|offset| e.mem.u32(frame + offset))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(run(false), run(true));
+}
