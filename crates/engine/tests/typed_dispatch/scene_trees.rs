@@ -1370,3 +1370,22 @@ fn trees_model_map_base_drop() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn compute_lod_stores_before_clamping() {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        tree_world(&mut e);
+        words(&mut e, CAMERA_POSITION, &[0; 3]);
+        let tree = tree_engine(&mut e, 1024f32.to_bits(), 512f32.to_bits(), 1, 1);
+        words(&mut e, tree + 4, &[2048f32.to_bits(), 0, 0]);
+        e.mem.watch(tree + 0x14, 4, false);
+        if rewrite {
+            speedtree::compute_lod(&mut e, Ptr::new(tree));
+        } else {
+            e.call(0x00b2_bd40, &[tree]);
+        }
+        e.mem.take_watch_hits()
+    };
+    assert_eq!(run(false), run(true));
+}

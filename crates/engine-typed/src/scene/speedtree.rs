@@ -183,17 +183,13 @@ pub fn compute_lod(e: &mut Engine, this: Ptr) -> f32 {
     let denominator = x87_sub(far, near);
     let level = x87_store32(x87_sub(ONE, x87_div(numerator, denominator)));
     let lod = t.wrapping_add(ENGINE_LOD);
-    let value = x87_load32(level);
-    // `FLD1` / `FLDZ` stored: 1.0 and +0.0.
-    let level = if value > ONE {
-        1.0f32.to_bits()
-    } else if value < ZERO {
-        0
-    } else {
-        level
-    };
     e.mem.set_u32(lod, level);
-    f32::from_bits(x87_quiet_bits(level))
+    if x87_load32(e.mem.u32(lod)) > ONE {
+        e.mem.set_f32(lod, 1.0);
+    } else if x87_load32(e.mem.u32(lod)) < ZERO {
+        e.mem.set_f32(lod, 0.0);
+    }
+    f32::from_bits(x87_quiet_bits(e.mem.u32(lod)))
 }
 
 // Typed from 00b04d40
