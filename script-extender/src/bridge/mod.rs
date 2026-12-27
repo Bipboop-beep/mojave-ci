@@ -17,6 +17,8 @@ mod counts;
 mod jit;
 pub mod listing;
 #[cfg(test)]
+mod lookups;
+#[cfg(test)]
 mod tests;
 mod waits;
 mod win;
