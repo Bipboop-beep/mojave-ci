@@ -18236,3 +18236,8 @@ mod unplaced_a_001;
 mod unplaced_a_006;
 #[path = "typed_forms/unplaced_a_009.rs"]
 mod unplaced_a_009;
+
+#[path = "common/guest_writes.rs"]
+mod guest_writes;
+#[path = "typed_forms/stores.rs"]
+mod stores;

@@ -1,0 +1,59 @@
+use super::guest_writes::{answer, compare};
+use engine_typed::forms::FORMS;
+
+fn check_actor_name(at: u32) {
+    compare(&FORMS, at, |e| {
+        let actor = e.mem.alloc(0x200);
+        let buffer = e.mem.alloc(0x40);
+        e.mem.set_u32(buffer + 0x17, 0x20);
+        for call in [
+            0x0048_4d60,
+            0x0047_ea30,
+            0x0048_e040,
+            0x0048_0270,
+            0x0047_f940,
+            0x0086_5e70,
+            0x0048_4da0,
+            0x0047_ea70,
+            0x0048_e140,
+            0x0048_02b0,
+            0x0047_f980,
+            0x0086_49a0,
+            0x0048_9100,
+        ] {
+            answer(e, call, 0);
+        }
+        let slot = if at == 0x005f_1f30 {
+            e.next_stack_local(4)
+        } else {
+            e.next_stack_local(0x118) + 4
+        };
+        (vec![actor, buffer], slot, 4)
+    });
+}
+
+#[test]
+fn actor_base_save_name_flags() {
+    check_actor_name(0x005f_1f30);
+}
+
+#[test]
+fn actor_base_load_name_flags() {
+    check_actor_name(0x005f_1fd0);
+}
+
+#[test]
+fn default_worn_change_flags() {
+    compare(&FORMS, 0x005f_1590, |e| {
+        e.map(0x011d_d000, 4096);
+        let game = e.mem.alloc(0x250);
+        e.mem.set_u32(0x011d_df38, game);
+        let reference = e.mem.alloc(0x80);
+        let table = e.mem.alloc(0x230);
+        e.mem.set_u32(reference, table);
+        e.mem.set_u32(table + 0x22c, 0x1234_5678);
+        answer(e, 0x1234_5678, 1);
+        answer(e, 0x0084_a6d0, 0);
+        (vec![0, reference], e.next_stack_local(4), 4)
+    });
+}
