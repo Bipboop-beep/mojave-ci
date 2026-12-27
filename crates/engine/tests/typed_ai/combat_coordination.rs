@@ -665,7 +665,6 @@ const THREE_DOUBLE: u32 = 0x0102_1928;
 const THREE_QUARTERS_DOUBLE: u32 = 0x0101_de30;
 const TIMER_NOW: u32 = 0x0082_5c00;
 const TIMER_RESET: u32 = 0x0091_0b10;
-const TIMER_START: u32 = 0x008d_7f40;
 const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const TIME_STAMP_CONSTRUCT: u32 = 0x0043_00a0;
 const TIME_STAMP_ELAPSED: u32 = 0x0043_5e00;
@@ -1387,16 +1386,6 @@ fn give_search_buffers(e: &mut Engine, group: Ptr<CombatGroup>) {
     e.mem.set_u32(group.addr() + 0x124, doors);
 }
 
-fn group_calls(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, args)| args.clone())
-        .collect()
-}
-
 fn group_engine(e: &mut Engine) {
     for page in [
         0x0101_2000u32,
@@ -2038,10 +2027,6 @@ fn place_choices(e: &mut Engine, this: u32, choices: &[(u32, u32, u32)]) -> u32 
         .set_u32(this + POTENTIAL_TARGETS + 8, choices.len() as u32);
     e.mem.set_u32(this + POTENTIAL_TARGETS + 0xc, 0x10);
     buffer
-}
-
-fn point_at(e: &Engine, addr: u32) -> [f32; 3] {
-    [e.mem.f32(addr), e.mem.f32(addr + 4), e.mem.f32(addr + 8)]
 }
 
 fn pool_environment(e: &mut Engine) {
