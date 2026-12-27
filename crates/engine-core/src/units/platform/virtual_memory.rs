@@ -296,7 +296,7 @@ fn set_committed(
 /// passes (`ScrapHeapManager`, `MemoryPool`, the CRT small-block heap):
 /// `MEM_RESERVE` at address 0 takes a 64 KiB-aligned range in the gap
 /// below the heap first ([`RESERVE_GAP`]; not with `NV_RESERVE_GAP=off`), else
-/// from the [`crate::Mem`] heap (as [`memory_manager_allocate`] does); at a chosen
+/// from the [`crate::Mem`] heap (as [`super::memory_manager_allocate`] does); at a chosen
 /// address it succeeds only where nothing is (not the image, the moved
 /// families' area 0x10000000..0x20000000 (`typed::moved::MOVED_AREA`), the
 /// heap's ranges and the platform's addresses between them,

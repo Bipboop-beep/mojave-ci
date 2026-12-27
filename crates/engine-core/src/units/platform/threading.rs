@@ -1,6 +1,6 @@
 //! Guest thread operations and the kernel objects they wait on.
 
-use super::{signalled, KernelObject, ERROR_INVALID_HANDLE};
+use super::{KernelObject, ERROR_INVALID_HANDLE, LAYER};
 use crate::prelude::*;
 
 // Platform: replaces KERNEL32.DLL GetCurrentThreadId (import): the running
@@ -268,6 +268,523 @@ pub(super) fn set_thread_ideal_processor(e: &mut Engine, handle: u32, _processor
     } else {
         e.kernel.last_error = ERROR_INVALID_HANDLE;
         u32::MAX
+    }
+}
+
+/// The store of an interlocked import: the race census (`NV_RACE_CENSUS`) doesn't count it.
+fn interlocked_store(e: &Engine, at: u32, value: i32) {
+    match e.mem.race_census() {
+        Some(r) => {
+            r.interlocked(true);
+            e.mem.set_i32(at, value);
+            r.interlocked(false);
+        }
+        None => e.mem.set_i32(at, value),
+    }
+}
+
+// Platform: replaces KERNEL32.DLL InterlockedIncrement (import)
+pub(super) fn interlocked_increment(e: &mut Engine, target: Ptr) -> i32 {
+    let v = e.mem.i32(target.addr()).wrapping_add(1);
+    interlocked_store(e, target.addr(), v);
+    v
+}
+
+// Platform: replaces KERNEL32.DLL InterlockedDecrement (import)
+pub(super) fn interlocked_decrement(e: &mut Engine, target: Ptr) -> i32 {
+    let v = e.mem.i32(target.addr()).wrapping_sub(1);
+    interlocked_store(e, target.addr(), v);
+    v
+}
+
+// Platform: replaces KERNEL32.DLL InterlockedExchange (import)
+pub(super) fn interlocked_exchange(e: &mut Engine, target: Ptr, value: i32) -> i32 {
+    let old = e.mem.i32(target.addr());
+    interlocked_store(e, target.addr(), value);
+    old
+}
+
+// Platform: replaces KERNEL32.DLL InterlockedExchangeAdd (import)
+pub(super) fn interlocked_exchange_add(e: &mut Engine, target: Ptr, value: i32) -> i32 {
+    let old = e.mem.i32(target.addr());
+    interlocked_store(e, target.addr(), old.wrapping_add(value));
+    old
+}
+
+// Platform: replaces KERNEL32.DLL InterlockedCompareExchange (import)
+pub(super) fn interlocked_compare_exchange(
+    e: &mut Engine,
+    target: Ptr,
+    exchange: i32,
+    comparand: i32,
+) -> i32 {
+    let old = e.mem.i32(target.addr());
+    if old == comparand {
+        interlocked_store(e, target.addr(), exchange);
+    }
+    if crate::queue_check::enabled() {
+        // Diagnostic only (`NV_QUEUE_CHECK`, not exe behaviour).
+        crate::queue_check::exchange(e, target.addr(), exchange, comparand, old);
+    }
+    old
+}
+
+// Platform: replaces KERNEL32.DLL critical sections (imports)
+// A critical section belongs to one thread at a time, as Windows has it: each is a mutex
+// kernel object of this table (by the section's address; `RTL_CRITICAL_SECTION` itself is left
+// as the game made it). Entering one another thread holds is a switch point (the thread waits
+// as on an unsignalled object until the owner leaves); the owner may enter again (counted).
+// Why it matters here: the IO thread holds an archive's lock across a seek and a read while
+// the main thread reads the same archive; without the lock the reads interleaved (p112).
+
+/// The mutex standing for the critical section at `section` (made on first use).
+fn critical_section_mutex(e: &mut Engine, section: Ptr) -> u32 {
+    if let Some(&handle) = e.kernel.critical_sections.get(&section.addr()) {
+        return handle;
+    }
+    let handle = e.kernel.insert(KernelObject::Mutex {
+        name: Vec::new(),
+        owner: 0,
+        count: 0,
+    });
+    e.kernel.critical_sections.insert(section.addr(), handle);
+    handle
+}
+
+// Platform: replaces KERNEL32.DLL InitializeCriticalSection and DeleteCriticalSection (imports)
+/// Makes the section new (unowned) / forgets it.
+pub(super) fn critical_section_reset(e: &mut Engine, section: Ptr) {
+    if let Some(handle) = e.kernel.critical_sections.remove(&section.addr()) {
+        e.kernel.objects.remove(&handle);
+    }
+}
+
+// Platform: replaces KERNEL32.DLL EnterCriticalSection (import)
+/// Takes the section for the running thread, waiting (a switch point) while another holds it.
+pub(super) fn enter_critical_section(e: &mut Engine, section: Ptr) {
+    let handle = critical_section_mutex(e, section);
+    wait_one(e, handle, INFINITE);
+    if let Some(r) = e.mem.race_census() {
+        r.lock_taken();
+    }
+}
+
+// Platform: replaces KERNEL32.DLL LeaveCriticalSection (import)
+/// Counts the owner's hold down; at 0 the section is free and its waiters may go on.
+pub(super) fn leave_critical_section(e: &mut Engine, section: Ptr) {
+    let Some(&handle) = e.kernel.critical_sections.get(&section.addr()) else {
+        return;
+    };
+    let freed = match e.kernel.objects.get_mut(&handle) {
+        Some(KernelObject::Mutex { owner, count, .. }) if *count > 0 => {
+            *count -= 1;
+            if *count == 0 {
+                *owner = 0;
+                true
+            } else {
+                false
+            }
+        }
+        _ => false,
+    };
+    if freed {
+        crate::thread_host::signal(e);
+    }
+    if let Some(r) = e.mem.race_census() {
+        r.lock_released();
+    }
+}
+
+// Platform: replaces KERNEL32.DLL TryEnterCriticalSection (import)
+/// Takes the section when it is free or the running thread's (1), else 0 without waiting.
+pub(super) fn try_enter_critical_section(e: &mut Engine, section: Ptr) -> i32 {
+    let handle = critical_section_mutex(e, section);
+    if signalled(e, handle) {
+        take(e, handle);
+        if let Some(r) = e.mem.race_census() {
+            r.lock_taken();
+        }
+        1
+    } else {
+        0
+    }
+}
+
+// Platform: replaces KERNEL32.DLL InitializeCriticalSectionAndSpinCount (import)
+pub(super) fn initialize_critical_section_and_spin_count(
+    e: &mut Engine,
+    section: Ptr,
+    _spin: u32,
+) -> i32 {
+    critical_section_reset(e, section);
+    1
+}
+
+// Platform: replaces KERNEL32.DLL InitializeCriticalSectionAndSpinCount
+// (import, slot 00fdf130): one thread, nothing to set up; nonzero is success.
+
+/// `WaitForSingleObject` timeout and results.
+pub(super) const INFINITE: u32 = 0xffff_ffff;
+pub(super) const WAIT_OBJECT_0: u32 = 0;
+const WAIT_TIMEOUT: u32 = 0x102;
+const WAIT_FAILED: u32 = 0xffff_ffff;
+
+/// Named kernel objects (shared between processes) are not provided.
+fn unnamed(call: &str, name: Ptr) {
+    if !name.is_null() {
+        panic!(
+            "{call}: named object at {:08x}; named kernel objects are not provided \
+             (platform, units/platform.rs)",
+            name.addr()
+        );
+    }
+}
+
+/// Stops the engine: a wait nothing can satisfy.
+fn stop_blocked(what: String) -> ! {
+    panic!(
+        "{what}: no game thread can go on to signal it \
+         (KERNEL32.DLL import, platform; thread host)"
+    )
+}
+
+/// Whether an object would let a waiter go on now, without taking it: a
+/// signalled event, a semaphore with a count, an ended thread.
+pub fn signalled(e: &Engine, handle: u32) -> bool {
+    // Real threads keep events and semaphores off the kernel table (`real_threads::sync_object`).
+    if let Some(o) = crate::real_threads::sync_object(e, handle) {
+        return o.available();
+    }
+    match e.kernel.objects.get(&handle) {
+        Some(KernelObject::Event { signalled, .. }) => *signalled,
+        Some(KernelObject::Semaphore { count, .. }) => *count > 0,
+        Some(KernelObject::Thread { .. }) => {
+            crate::thread_host::thread_ended(e, handle).unwrap_or(false)
+        }
+        Some(KernelObject::Mutex { owner, .. }) => {
+            *owner == 0 || *owner == crate::thread_host::current_id(e)
+        }
+        _ => false,
+    }
+}
+
+/// Waits until `handle` would let a waiter go on ([`signalled`]) and leaves it as it is: a
+/// semaphore keeps its count and an auto-reset event stays set for the waiter that takes it
+/// later. nv-rs's own, not an import (the fixes preset's `NV_SCRIPTS_AFTER_AI_TASKS`). The wait
+/// is the imports' (`crate::thread_host`), under the kernel lock with real threads as theirs is;
+/// one nothing can satisfy stops the engine.
+pub fn wait_without_taking(e: &mut Engine, handle: u32) {
+    let _kernel = crate::real_threads::kernel_guard(e);
+    while !signalled(e, handle) {
+        if !crate::thread_host::host_for(e).block(e, &[handle], false, None, signalled) {
+            let what = describe(e, handle);
+            stop_blocked(format!(
+                "waiting for handle {handle:#x} without taking it would block forever on a {what}"
+            ));
+        }
+    }
+}
+
+/// Takes an object a waiter goes on with: resets an auto-reset event, counts a
+/// semaphore down; an ended thread stays signalled. `None` for a handle that
+/// is not open.
+fn take(e: &mut Engine, handle: u32) -> Option<bool> {
+    if let Some(o) = crate::real_threads::sync_object(e, handle) {
+        let taken = o.try_take();
+        if taken {
+            crate::thread_host::signal_taken(e);
+        }
+        return Some(taken);
+    }
+    let me = crate::thread_host::current_id(e);
+    let taken = match e.kernel.objects.get_mut(&handle) {
+        Some(KernelObject::Event {
+            manual_reset,
+            signalled,
+        }) => {
+            let was = *signalled;
+            if was && !*manual_reset {
+                *signalled = false;
+            }
+            was
+        }
+        Some(KernelObject::Semaphore { count, .. }) => {
+            let was = *count > 0;
+            if was {
+                *count -= 1;
+            }
+            was
+        }
+        Some(KernelObject::Thread { .. }) => {
+            crate::thread_host::thread_ended(e, handle).unwrap_or(false)
+        }
+        Some(KernelObject::Window) => false,
+        Some(KernelObject::RegistryKey) => false,
+        Some(KernelObject::UserObject(_)) => false,
+        // A mutex is taken by its owner again (recursively) or by anyone when unowned.
+        Some(KernelObject::Mutex { owner, count, .. }) => {
+            if *owner == 0 || *owner == me {
+                *owner = me;
+                *count += 1;
+                true
+            } else {
+                false
+            }
+        }
+        // A file handle is signalled while no I/O is pending (all of it is synchronous here).
+        Some(KernelObject::File(_)) => true,
+        // Waiting on a file search handle is not provided (not measured).
+        Some(KernelObject::FindFile(_)) => {
+            panic!("waiting on file search {handle:#x} is not provided")
+        }
+        Some(KernelObject::Heap) => panic!("waiting on heap {handle:#x} is not provided"),
+        None if handle == CURRENT_THREAD => false,
+        None => return None,
+    };
+    if taken {
+        crate::thread_host::signal_taken(e);
+    }
+    Some(taken)
+}
+
+/// What a waiter waits on, for a stop's message.
+fn describe(e: &Engine, handle: u32) -> String {
+    match e.kernel.objects.get(&handle) {
+        Some(KernelObject::Event { manual_reset, .. }) => format!(
+            "{} event not signalled",
+            if *manual_reset {
+                "manual-reset"
+            } else {
+                "auto-reset"
+            }
+        ),
+        Some(KernelObject::Semaphore { maximum, .. }) => {
+            format!("semaphore count 0 (maximum {maximum})")
+        }
+        Some(KernelObject::Thread { start, .. }) => {
+            format!("thread (start {start:08x}) still running")
+        }
+        _ if handle == CURRENT_THREAD => "the current thread".to_string(),
+        _ => "closed handle".to_string(),
+    }
+}
+
+// Platform: replaces KERNEL32.DLL CreateEventA (import)
+/// `CreateEventA(security, manual reset, initial state, name)`: a new
+/// event's handle. Named events stop the engine.
+pub(super) fn create_event_a(
+    e: &mut Engine,
+    _security: u32,
+    manual_reset: i32,
+    initial: i32,
+    name: Ptr,
+) -> u32 {
+    unnamed("CreateEventA", name);
+    e.kernel.insert(KernelObject::Event {
+        manual_reset: manual_reset != 0,
+        signalled: initial != 0,
+    })
+}
+
+/// Sets an event's state; 0 if `handle` is not an open event.
+fn set_event_state(e: &mut Engine, handle: u32, state: bool) -> i32 {
+    match e.kernel.objects.get_mut(&handle) {
+        Some(KernelObject::Event { signalled, .. }) => {
+            *signalled = state;
+            if state {
+                crate::thread_host::signal_object(e, handle);
+            }
+            1
+        }
+        _ => 0,
+    }
+}
+
+// Platform: replaces KERNEL32.DLL SetEvent (import)
+/// On the main thread, the threads it lets go on run before it goes on
+/// (`thread_host::Scheme::wake`; `thread_host::request_wake`).
+pub(super) fn set_event(e: &mut Engine, handle: u32) -> i32 {
+    let done = set_event_state(e, handle, true);
+    if done != 0 {
+        crate::thread_host::request_wake(e, signalled);
+    }
+    done
+}
+
+// Platform: replaces KERNEL32.DLL ResetEvent (import)
+pub(super) fn reset_event(e: &mut Engine, handle: u32) -> i32 {
+    set_event_state(e, handle, false)
+}
+
+// Platform: replaces KERNEL32.DLL CreateSemaphoreA (import)
+/// `CreateSemaphoreA(security, initial count, maximum count, name)`: a new
+/// semaphore's handle, or 0 for counts Windows rejects (maximum not
+/// positive, initial outside 0..=maximum). Named semaphores stop the
+/// engine.
+pub(super) fn create_semaphore_a(
+    e: &mut Engine,
+    _security: u32,
+    initial: i32,
+    maximum: i32,
+    name: Ptr,
+) -> u32 {
+    unnamed("CreateSemaphoreA", name);
+    if maximum <= 0 || initial < 0 || initial > maximum {
+        return 0;
+    }
+    e.kernel.insert(KernelObject::Semaphore {
+        count: initial,
+        maximum,
+    })
+}
+
+// Platform: replaces KERNEL32.DLL ReleaseSemaphore (import)
+/// `ReleaseSemaphore(handle, release count, previous count out)`: adds to
+/// the count and stores the previous one (if the pointer is not null).
+/// Returns 0 without a change if `handle` is not a semaphore, the release
+/// count is not positive or the count would pass the maximum.
+pub(super) fn release_semaphore(e: &mut Engine, handle: u32, release: i32, previous: Ptr) -> i32 {
+    let old = match e.kernel.objects.get_mut(&handle) {
+        Some(KernelObject::Semaphore { count, maximum })
+            if release > 0 && release <= *maximum - *count =>
+        {
+            let old = *count;
+            *count += release;
+            old
+        }
+        _ => return 0,
+    };
+    crate::thread_host::signal_object(e, handle);
+    if !previous.is_null() {
+        e.mem.set_i32(previous.addr(), old);
+    }
+    // On the main thread, the threads it lets go on run now (`thread_host::Scheme::WAKE`).
+    crate::thread_host::request_wake(e, signalled);
+    1
+}
+
+// Platform: replaces KERNEL32.DLL WaitForSingleObject (import)
+/// `WaitForSingleObject(handle, timeout)`: a signalled object is taken at
+/// once (`WAIT_OBJECT_0`), resetting an auto-reset event or counting a
+/// semaphore down; an ended thread's handle is signalled. Otherwise the wait
+/// is a switch point (`crate::thread_host`): the other game threads run until
+/// the object is signalled, none can go on, or (on the main thread) the clock
+/// passes the timeout (after one pass, so a timeout of 0 gives each one
+/// turn). Still not signalled, a finite wait times out (`WAIT_TIMEOUT`; the
+/// clock is not advanced) and an `INFINITE` one would block forever and
+/// stops the engine. An unknown handle gives `WAIT_FAILED`. A blocking call: a turn that used
+/// up its time slice ends first (`thread_host::blocking_call`).
+pub(super) fn wait_for_single_object(e: &mut Engine, handle: u32, timeout: u32) -> u32 {
+    crate::thread_host::blocking_call(e);
+    wait_one(e, handle, timeout)
+}
+
+/// [`wait_for_single_object`] without the blocking call's turn end: `EnterCriticalSection`'s
+/// wait, which switches only when the section is held (contended).
+fn wait_one(e: &mut Engine, handle: u32, timeout: u32) -> u32 {
+    let finite = timeout != INFINITE;
+    let deadline = finite.then(|| e.clock_now_us() + u64::from(timeout) * 1000);
+    loop {
+        match take(e, handle) {
+            None => return WAIT_FAILED,
+            Some(true) => return WAIT_OBJECT_0,
+            Some(false) => {}
+        }
+        if crate::thread_host::host_for(e).block(e, &[handle], false, deadline, signalled) {
+            continue;
+        }
+        if finite {
+            return WAIT_TIMEOUT;
+        }
+        let what = describe(e, handle);
+        stop_blocked(format!(
+            "WaitForSingleObject(handle {handle:#x}, INFINITE) would block forever on a {what}"
+        ));
+    }
+}
+
+// Platform: replaces KERNEL32.DLL WaitForMultipleObjects (import)
+/// `WaitForMultipleObjects(count, handles, wait all, timeout)`: with `wait
+/// all`, when every object is signalled they are all taken and
+/// `WAIT_OBJECT_0` returned; otherwise the first signalled one (by index) is
+/// taken and `WAIT_OBJECT_0 + index` returned. Not ready, it is a switch
+/// point as in `WaitForSingleObject`, then times out or stops. A count of 0
+/// or above 64, or a closed handle, gives `WAIT_FAILED`.
+pub(super) fn wait_for_multiple_objects(
+    e: &mut Engine,
+    count: u32,
+    handles: Ptr,
+    all: i32,
+    timeout: u32,
+) -> u32 {
+    if count == 0 || count > 64 {
+        return WAIT_FAILED;
+    }
+    // A blocking call: a turn that used up its time slice ends first.
+    crate::thread_host::blocking_call(e);
+    // At most 64 handles (checked above): on the stack.
+    let mut handles_read = [0u32; 64];
+    for (i, h) in handles_read[..count as usize].iter_mut().enumerate() {
+        *h = e.mem.u32(handles.addr() + 4 * i as u32);
+    }
+    let list = &handles_read[..count as usize];
+    if list
+        .iter()
+        .any(|&h| !e.kernel.objects.contains_key(&h) && h != CURRENT_THREAD)
+    {
+        return WAIT_FAILED;
+    }
+    let all = all != 0;
+    let finite = timeout != INFINITE;
+    let deadline = finite.then(|| e.clock_now_us() + u64::from(timeout) * 1000);
+    loop {
+        // With real threads, events and semaphores are taken off the kernel lock too
+        // (`real_threads::sync_object`): one seen free may be gone by the take, so a take's answer
+        // counts, and those of a wait for all go together or not at all.
+        if all {
+            if list.iter().all(|&h| signalled(e, h)) && crate::real_threads::take_all_sync(e, list)
+            {
+                for &h in list {
+                    if crate::real_threads::sync_object(e, h).is_none() {
+                        take(e, h);
+                    }
+                }
+                return WAIT_OBJECT_0;
+            }
+        } else if let Some(i) = list
+            .iter()
+            .position(|&h| signalled(e, h) && take(e, h) == Some(true))
+        {
+            return WAIT_OBJECT_0 + i as u32;
+        }
+        if crate::thread_host::host_for(e).block(e, list, all, deadline, signalled) {
+            continue;
+        }
+        if finite {
+            return WAIT_TIMEOUT;
+        }
+        let what: Vec<String> = list.iter().map(|&h| describe(e, h)).collect();
+        stop_blocked(format!(
+            "WaitForMultipleObjects({count}, all {all}, INFINITE) would block forever on {}",
+            what.join(", ")
+        ));
+    }
+}
+
+// Platform: replaces KERNEL32.DLL CloseHandle (import)
+/// Closes a handle from this table; 0 for one that is not open. A file handle that wrote
+/// publishes the file's size and times to its directory entry ([`super::Layer::file_closed`]).
+pub fn close_handle(e: &mut Engine, handle: u32) -> i32 {
+    crate::real_threads::handle_closed(e, handle);
+    match e.kernel.objects.remove(&handle) {
+        Some(KernelObject::File(file)) => {
+            if let Some(layer) = LAYER.get() {
+                (layer.file_closed)(e, &file);
+            }
+            1
+        }
+        Some(_) => 1,
+        None => 0,
     }
 }
 
