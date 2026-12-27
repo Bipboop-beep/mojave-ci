@@ -5811,8 +5811,10 @@ mod tests {
         f64::from_bits(u64::from(converted[0]) | u64::from(converted[1]) << 32)
     }
 
+    // The key reads 0 here with or without the store at 00448d55: the
+    // local's frame starts zeroed. Only the map part can fail.
     #[test]
-    fn fn_00448cc0_reloads_the_map_and_clears_the_key_each_turn() {
+    fn fn_00448cc0_reloads_the_map_each_turn() {
         let mut e = engine();
         let (this, _) = timed_walk(&mut e, 3);
         e.register_double(MAP_ITERATOR_IS_DONE, |e, a| {
