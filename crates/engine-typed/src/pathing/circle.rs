@@ -166,22 +166,23 @@ pub fn random_in_triangle(
             0x0043_9ef0,
             super::point::subtract(e, c, at(0x10), a)
         );
-        let mut s = to_float(
-            typed_call!(
-            crate::scripts::FAMILY,
-            0x005c_5420,
-            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
-            .f64(),
-        );
-        let mut t = to_float(
-            typed_call!(
-            crate::scripts::FAMILY,
-            0x005c_5420,
-            crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
-            .f64(),
-        );
-        // `TEST AH,0x41; JNZ`: drawn again while the sum is above 1, at the thread's precision.
+        let draw = |e: &mut Engine| {
+            to_float(
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005c_5420,
+                    crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers
+                )
+                .f64(),
+            )
+        };
+        // Draw again while the sum is above 1, at the thread's precision.
         loop {
+            let first = draw(e);
+            e.mem.set_f32(l(4), first);
+            let t = draw(e);
+            e.mem.set_f32(l(0x20), t);
+            let s = e.mem.f32(l(4));
             let above = if float_precision() {
                 sum_above_one::<f32>(s, t)
             } else {
@@ -190,26 +191,14 @@ pub fn random_in_triangle(
             if !above {
                 break;
             }
-            s = to_float(
-                typed_call!(
-                crate::scripts::FAMILY,
-                0x005c_5420,
-                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
-                .f64(),
-            );
-            t = to_float(
-                typed_call!(
-                crate::scripts::FAMILY,
-                0x005c_5420,
-                crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers )
-                .f64(),
-            );
         }
+        let t = e.mem.f32(l(0x20));
         typed_call!(
             crate::dispatch::FAMILY,
             0x0045_bb20,
             crate::dispatch::math::times(e, at(0x10), at(0x44), t)
         );
+        let s = e.mem.f32(l(4));
         typed_call!(
             crate::dispatch::FAMILY,
             0x0045_bb20,

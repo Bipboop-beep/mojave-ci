@@ -59632,3 +59632,42 @@ mod path_messages;
 mod unplaced_a_011;
 #[path = "typed_pathing/unplaced_a_012.rs"]
 mod unplaced_a_012;
+
+#[test]
+fn random_in_triangle_scratch_draws() {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        stand_ins(&mut e);
+        circle_globals(&mut e);
+        let draws = [0.75, 0.75, 0.25, 0.5];
+        let at = Cell::new(0usize);
+        e.register_double(0x005c_5420, move |_, _| {
+            let v = draws[at.get()];
+            at.set(at.get() + 1);
+            ret_f(v)
+        });
+        let a = fixed_point3(&mut e, 0, 0, 0);
+        let b = fixed_point3(&mut e, ONE, 0, 0);
+        let c = fixed_point3(&mut e, 0, ONE, 0);
+        let out = e.mem.alloc(12);
+        let base = e.with_stack(0x44, |_, p| p.addr());
+        e.mem.store_log_begin(0, 0);
+        if rewrite {
+            circle::random_in_triangle(
+                &mut e,
+                Ptr::new(out),
+                Ptr::new(a),
+                Ptr::new(b),
+                Ptr::new(c),
+            );
+        } else {
+            e.call(0x006b_bad0, &[out, a, b, c]);
+        }
+        e.mem
+            .store_log_end()
+            .into_iter()
+            .filter(|(at, _)| *at == base + 0x40 || *at == base + 0x24)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(run(false), run(true));
+}
