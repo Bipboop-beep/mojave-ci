@@ -11354,6 +11354,7 @@ fn map_menu_set_root_map_space_diff() {
         interface::map_menu_p2::map_menu_set_root_map_space(u32)
     ))
     .in_map_menu(&[Arg::Ptr], &[0, 5], 100)
+    .compare_calls(&[0x004f_d380])
     .run()
     .assert_same();
 }

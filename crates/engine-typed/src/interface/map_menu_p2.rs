@@ -176,7 +176,6 @@ const OBJECTIVE_QUEST: u32 = 0x10;
 const OBJECTIVE_TEXT: u32 = 8;
 const OBJECTIVE_STATE: u32 = 0x20;
 const OWNER_CHALLENGES: u32 = 0x98;
-const WORLD_PARENT: u32 = 0x70;
 const PROPERTY_WORD: u32 = 0x60;
 /// The byte of a tile shader property `Create` sets (`007700d0`, in place).
 const PROPERTY_BYTE: u32 = 0x91;
@@ -1336,20 +1335,33 @@ pub fn map_menu_set_root_map_space(e: &mut Engine, space: u32) {
     if menu == 0 {
         return;
     }
-    let root = menu.wrapping_add(ROOT_MAP_SPACE);
-    let old = e.mem.u32(root);
-    let mut current = space;
-    while current != 0 {
-        let parent = e.mem.u32(current.wrapping_add(WORLD_PARENT));
-        if parent == 0 {
+    let root = |e: &Engine| singleton(e).wrapping_add(ROOT_MAP_SPACE);
+    let old = e.mem.u32(root(e));
+    e.mem.set_u32(root(e), space);
+    let parent = |e: &mut Engine, current: u32| {
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004f_d380,
+            crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                e,
+                Ptr::new(current)
+            )
+        )
+        .addr()
+    };
+    loop {
+        let current = e.mem.u32(root(e));
+        if current == 0 || parent(e, current) == 0 {
             break;
         }
-        current = parent;
+        let current = e.mem.u32(root(e));
+        let next = parent(e, current);
+        e.mem.set_u32(root(e), next);
     }
-    e.mem.set_u32(root, current);
+    let changed = old != e.mem.u32(root(e));
     e.mem.set_u8(
-        menu.wrapping_add(ROOT_SPACE_CHANGED),
-        u8::from(old != current),
+        singleton(e).wrapping_add(ROOT_SPACE_CHANGED),
+        u8::from(changed),
     );
 }
 

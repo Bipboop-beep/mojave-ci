@@ -164,3 +164,16 @@ fn fn_007a1dd0_quest_data_slot() {
 fn fn_007e0e70_perk_data_slot() {
     compare(&INTERFACE, 0x007e_0e70, insert);
 }
+
+#[test]
+fn map_menu_set_root_map_space_visits_child() {
+    compare(&INTERFACE, 0x007a_1880, |e| {
+        e.map(0x011d_a000, 4096);
+        let menu = e.mem.alloc(0x120);
+        let child = e.mem.alloc(0x80);
+        let parent = e.mem.alloc(0x80);
+        e.mem.set_u32(0x011d_a368, menu);
+        e.mem.set_u32(child + 0x70, parent);
+        (vec![child], menu + 0x10c, 4)
+    });
+}
