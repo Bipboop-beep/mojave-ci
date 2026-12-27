@@ -2445,13 +2445,14 @@ pub fn fn_00448cc0(e: &mut Engine, this: Ptr) -> bool {
         e.call(TIMER_RESET, &args![timer, seconds]);
         e.with_stack(0x10, |e, iterator| {
             e.call(MAP_ITERATOR_CONSTRUCT, &args![iterator]);
-            let map = e.mem.u32(this.addr() + 0xc);
             while !e.call(MAP_ITERATOR_IS_DONE, &args![iterator]).bool()
                 && !e.call(TIMER_EXPIRED, &args![timer]).bool()
             {
                 e.with_stack(4, |e, key| {
                     e.with_stack(4, |e, task| {
+                        e.mem.set_u32(key.addr(), 0);
                         e.call(TASK_POINTER_CONSTRUCT, &args![task, 0u32]);
+                        let map = e.mem.u32(this.addr() + 0xc);
                         if e.call(
                             FOURTH_MAP_NEXT_ENTRY,
                             &args![map, iterator, key, task, 1u32],
@@ -5808,6 +5809,24 @@ mod tests {
     fn converted_ticks(e: &Engine) -> f64 {
         let converted = &calls_to(e, FLOAT_TO_INT64)[0];
         f64::from_bits(u64::from(converted[0]) | u64::from(converted[1]) << 32)
+    }
+
+    #[test]
+    fn fn_00448cc0_reloads_the_map_and_clears_the_key_each_turn() {
+        let mut e = engine();
+        let (this, _) = timed_walk(&mut e, 3);
+        e.register_double(MAP_ITERATOR_IS_DONE, |e, a| {
+            (e.mem.u32(a[0]) == 3).into_ret()
+        });
+        e.register_double(FOURTH_MAP_NEXT_ENTRY, move |e, a| {
+            let turn = e.mem.u32(a[1]);
+            assert_eq!((a[0], e.mem.u32(a[2])), (0x81 + turn, 0));
+            e.mem.set_u32(a[2], 42);
+            e.mem.set_u32(this + 0xc, 0x83);
+            e.mem.set_u32(a[1], turn + 1);
+            false.into_ret()
+        });
+        assert!(e.call(0x0044_8cc0, &args![this]).bool());
     }
 
     #[test]
