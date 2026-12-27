@@ -1278,6 +1278,16 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_work_list_distinguishes_a_save_from_a_load() {
+        let mut f = frame();
+        f.game[Count::Saves as usize] = 1;
+        assert!(f.line().contains("; work: a save; likely cause:"));
+        f.game[Count::Saves as usize] = 0;
+        f.game[Count::Loads as usize] = 1;
+        assert!(f.line().contains("; work: a load; likely cause:"));
+    }
+
     /// Every counter with a number of its own: a swapped label, order, unit or counter changes this
     /// line.
     #[test]

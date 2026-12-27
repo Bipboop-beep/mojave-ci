@@ -411,7 +411,13 @@ mod tests {
             "FalloutPrefs.ini: the window's size 2194x1234 (the desktop's scaled size an earlier start set) set to \
              the monitor's 2560x1440"
         );
-        for other in ["iSize W=2194\r\niSize H=1235", "iSize W=2194"] {
+        let prefs = text_of(out.prefs.as_deref().unwrap());
+        assert_eq!(prefs_size(&prefs), Some((2560, 1440)), "{prefs}");
+        for other in [
+            "iSize W=2193\r\niSize H=1234",
+            "iSize W=2194\r\niSize H=1235",
+            "iSize W=2194",
+        ] {
             let out = start(&format!("[Display]\r\n{other}\r\n"));
             assert_eq!(out.log.len(), 1, "{:?}", out.log);
             assert!(!text_of(&out.prefs.unwrap()).contains("2560"));
