@@ -1121,3 +1121,126 @@ fn unsupported_heap_flags_stop() {
     let heap = import(&mut e, "KERNEL32.dll", "HeapCreate", &[0, 0, 0]);
     import(&mut e, "KERNEL32.dll", "HeapAlloc", &[heap, 1, 1]);
 }
+
+fn kernel(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
+    import(e, "KERNEL32.dll", name, words)
+}
+
+#[test]
+fn reservations_round_outwards_and_reject_partial_decommits_outside_them() {
+    let mut e = Engine::new();
+    e.kernel.reserve_gap = Some(platform::ReserveGap::Off);
+    for (at, size) in [(0, 0), (1, 0x1000), (0, u32::MAX)] {
+        assert_eq!(kernel(&mut e, "VirtualAlloc", &[at, size, 0x2000, 4]), 0);
+        assert!(e.kernel.regions.is_empty());
+    }
+    let base = kernel(&mut e, "VirtualAlloc", &[0x0200_1234, 0x1000, 0x3000, 4]);
+    assert_eq!(base, 0x0200_0000);
+    let r = &e.kernel.regions[&base];
+    assert_eq!(
+        (r.size(), r.committed_bytes(), r.block(), r.in_gap()),
+        (0x3000, 0x3000, 0, false)
+    );
+    e.mem.write(base, &[0x5a; 0x3000]);
+    for (at, size) in [(base + 0x2fff, 2), (base + 0x1000, 0)] {
+        assert_eq!(kernel(&mut e, "VirtualFree", &[at, size, 0x4000]), 0);
+        assert_eq!(e.kernel.regions[&base].committed_bytes(), 0x3000);
+        assert_eq!(e.mem.bytes(base, 0x3000), [0x5a; 0x3000]);
+    }
+}
+
+#[test]
+#[should_panic(expected = "only MEM_RESERVE and MEM_COMMIT")]
+fn no_allocation_type_stops() {
+    kernel(&mut Engine::new(), "VirtualAlloc", &[0, 4096, 0, 4]);
+}
+
+#[test]
+#[should_panic(expected = "only MEM_RESERVE and MEM_COMMIT")]
+fn read_only_reservation_stops() {
+    kernel(&mut Engine::new(), "VirtualAlloc", &[0, 4096, 0x2000, 2]);
+}
+
+#[test]
+#[should_panic(expected = "only MEM_DECOMMIT and MEM_RELEASE")]
+fn commit_in_virtual_free_stops() {
+    kernel(&mut Engine::new(), "VirtualFree", &[0, 4096, 0x1000]);
+}
+
+#[test]
+fn system_info_overwrites_the_processor_fields() {
+    let mut e = Engine::new();
+    let p = e.mem.alloc(36);
+    e.mem.write(p, &[0xff; 36]);
+    kernel(&mut e, "GetSystemInfo", &[p]);
+    assert_eq!(e.mem.u32(p), 0);
+    let n = e.mem.u32(p + 20);
+    assert!((1..=32).contains(&n));
+    assert_eq!(e.mem.u32(p + 16), u32::MAX >> (32 - n));
+    assert_eq!(e.mem.u16(p + 32), 6);
+    assert_eq!(e.mem.u16(p + 34), 0);
+}
+
+#[test]
+fn gap_setting_is_read_once() {
+    if let Ok(mode) = std::env::var("MCI_TEST_GAP_CHILD") {
+        let mut e = Engine::new();
+        assert_eq!(e.kernel.reserve_gap, None);
+        for _ in 0..2 {
+            let base = kernel(&mut e, "VirtualAlloc", &[0, 4096, 0x2000, 4]);
+            let region = &e.kernel.regions[&base];
+            assert_eq!(region.in_gap(), mode != "off");
+            assert_eq!(region.block() != 0, mode != "on");
+        }
+        assert_eq!(e.kernel.regions.len(), 2);
+        return;
+    }
+    for (value, mode) in [
+        (None, "on"),
+        (Some(" off "), "off"),
+        (Some("held"), "held"),
+        (Some("unknown"), "on"),
+    ] {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child
+            .args(["--exact", "gap_setting_is_read_once", "--nocapture"])
+            .env("MCI_TEST_GAP_CHILD", mode)
+            .env_remove("NV_RESERVE_GAP");
+        if let Some(value) = value {
+            child.env("NV_RESERVE_GAP", value);
+        }
+        let output = child.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("1 passed"), "{text}");
+        assert_eq!(
+            text.matches("NV_RESERVE_GAP=").count(),
+            usize::from(mode != "on")
+        );
+        if mode != "on" {
+            assert!(text.contains(&format!("NV_RESERVE_GAP={mode}:")));
+        }
+    }
+}
+
+#[test]
+fn the_plugin_mappings_leave_too_little_space_for_a_scrap_buffer() {
+    let mut e = Engine::new();
+    e.kernel.reserve_gap = Some(platform::ReserveGap::On);
+    let ranges = [0x0140_0000..0x07b2_0000, 0x0800_0000..0x1000_0000];
+    for range in &ranges {
+        e.mem.map(range.start, range.end - range.start);
+        for p in range.clone().step_by(4096) {
+            e.mem.set_u32(p, p);
+        }
+    }
+    let base = kernel(&mut e, "VirtualAlloc", &[0, 0x80_0000, 0x2000, 4]);
+    let region = &e.kernel.regions[&base];
+    assert_ne!(region.block(), 0);
+    assert!(!region.in_gap());
+    for range in ranges {
+        for p in range.step_by(4096) {
+            assert_eq!(e.mem.u32(p), p);
+        }
+    }
+}
