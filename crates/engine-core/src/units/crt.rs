@@ -125,10 +125,10 @@ const CALLNEWH: u32 = CALL_NEW_HANDLER;
 /// not hand out is not provided.
 pub fn realloc(e: &mut Engine, block: Ptr, size: u32) -> Ptr {
     if block.is_null() {
-        return malloc(e, size);
+        return e.call(MALLOC_BODY, &[size]).ptr();
     }
     if size == 0 {
-        free(e, block);
+        e.call(FREE_CRT, &args![block]);
         return Ptr::new(0);
     }
     if size > 0xffff_ffe0 {
@@ -10574,7 +10574,11 @@ mod tests_realloc_msize {
         assert_eq!(e.call(0x00ec_d31f, &args![b]).u32(), 3);
         let c = e.call(0x00ec_cf5d, &args![b, 0x40u32]).u32();
         assert_eq!(e.mem.bytes(c, 4), b"abc\0");
-        // A null block is malloc; size 0 frees and answers null.
+        // The CRT heap that malloc uses for a null block. Size 0 frees and answers null.
+        e.map(LOCKS_READY & !0xfff, 0x1000);
+        e.mem.set_u32(LOCKS_READY, 1);
+        e.mem.set_u32(ACTIVE_HEAP, 1);
+        e.register(IMPORT_HEAP_ALLOC, |e, a| malloc(e, a[2]).into_ret());
         let d = e.call(0x00ec_cf5d, &args![0u32, 8u32]).u32();
         assert_ne!(d, 0);
         assert_eq!(e.call(0x00ec_cf5d, &args![d, 0u32]).u32(), 0);

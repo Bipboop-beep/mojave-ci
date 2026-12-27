@@ -334,3 +334,24 @@ fn set_network_callback() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn realloc_reaches_replaced_malloc_and_free() {
+    let mut e = Engine::new_untyped_for_test();
+    let block = e.mem.alloc(16);
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    for (addr, answer) in [(0x00ec_d1c7, block), (0x00ec_d291, 0)] {
+        let log = calls.clone();
+        e.register_double(addr, move |_, args| {
+            log.borrow_mut().push((addr, args.to_vec()));
+            answer.into_ret()
+        });
+    }
+    let allocated = e.call(0x00ec_cf5d, &[0, 16]).u32();
+    assert_eq!(e.call(0x00ec_cf5d, &[block, 0]).u32(), 0);
+    assert_eq!(
+        *calls.borrow(),
+        [(0x00ec_d1c7, vec![16]), (0x00ec_d291, vec![block])]
+    );
+    assert_eq!(allocated, block);
+}
