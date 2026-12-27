@@ -4584,10 +4584,10 @@ pub fn tes_object_cell_determine_coc_placement(
                 e.mem.set_f32(height.addr(), 0.0);
                 e.call(LAND_GET_HEIGHT, &args![land, out_position, height]);
                 let water = e.call(CELL_GET_WATER_HEIGHT, &args![this]).f32();
-                let mut value = e.mem.f32(height.addr());
-                if value < water {
-                    value = water;
+                if e.mem.f32(height.addr()) < water {
+                    e.mem.set_f32(height.addr(), water);
                 }
+                let value = e.mem.f32(height.addr());
                 let z = out_position.addr() + 8;
                 if e.mem.f32(z) < value {
                     e.mem.set_f32(z, value);

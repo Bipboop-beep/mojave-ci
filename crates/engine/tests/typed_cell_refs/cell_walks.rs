@@ -1541,3 +1541,34 @@ fn node_seeds_reach_every_branch() {
         "{synced} of {children}"
     );
 }
+
+#[test]
+fn determine_coc_placement_land_height() {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        let w = world(&mut e, SEEDS[0], false);
+        without_nulls(&mut e, &w);
+        let (position, rotation) = (junk(&mut e, 12), junk(&mut e, 12));
+        let land = terrain_fixture::land(&mut e, 10.0, 0, 0, 0);
+        e.register_double(0x0054_6fb0, move |_, _| ret(land));
+        let saved = e.mem.alloc(4);
+        e.register_double(0x0053_f180, move |e, a| {
+            e.mem.set_u32(saved, a[2]);
+            e.mem.set_f32(a[2], 10.0);
+            ret(1)
+        });
+        e.register(0x0054_71e0, |_, _| Ret {
+            st0: 20.0,
+            ..Ret::default()
+        });
+        if rewrite {
+            cell_walks::determine_coc_placement(&mut e, w.cell, position, rotation);
+        } else {
+            e.call(0x0054_d090, &[w.cell, position, rotation]);
+        }
+        let slot = e.mem.u32(saved);
+        assert_ne!(slot, 0);
+        (e.mem.f32(slot), e.mem.u32(position + 8))
+    };
+    assert_eq!(run(false), run(true));
+}
