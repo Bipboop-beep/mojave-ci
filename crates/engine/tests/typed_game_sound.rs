@@ -447,40 +447,7 @@ fn game_sound_00aed080() {
             Input::Of(&[0x100, 0x20]),
             Input::Of(&[0, 1]),
         ])
-        .setup(|e, case| {
-            buffers(
-                e,
-                &Case(vec![
-                    Value::Word(case.word(0)),
-                    Value::Word(0x40),
-                    Value::Word(0),
-                ]),
-            );
-            e.mem.set_u32(SOUND, VTABLE);
-            e.mem.set_u32(SOUND + 0x08, case.word(2));
-            e.mem.set_u32(SOUND + 0x14c, 0x1000);
-            e.mem.set_u32(SOUND + 0x1dc, 0x40);
-            e.mem.set_u32(SOUND + 0x24, 0.5f32.to_bits());
-            e.mem.set_u32(ANSWERS + 0x0c, case.word(5));
-            e.register(STUBS + 0x0c, |e, _| ret(e.mem.u32(ANSWERS + 0x0c)));
-            e.register(STUBS + 0x30, |e, _| ret(e.mem.u32(ANSWERS)));
-            e.register(STUBS + 0x3c, |_, _| ret(1));
-            e.register(0x00ae_9af0, |_, _| ret(0));
-            e.register(STUBS + 0x2c, |e, a| {
-                e.mem.set_u32(a[3], REGION);
-                e.mem.set_u32(a[4], a[2]);
-                ret(0)
-            });
-            if case.word(3) != 0 {
-                let stream = REGION + 0x200;
-                e.mem.set_u32(SOUND + 0x228, stream);
-                e.mem.set_u32(stream, case.word(3));
-                e.mem.set_u32(stream + 8, case.word(4));
-                e.mem.set_u32(stream + 0x18, DATA);
-                e.mem.set_u32(stream + 0x1c, DATA + 0x20);
-            }
-            vec![SOUND, case.word(1)]
-        })
+        .setup(play_case)
         .run()
         .assert_same();
 }
@@ -1186,41 +1153,7 @@ fn game_sound_00aebff0() {
     ])
     // Without the stream's info the rate is 0 and the duration divides by 0, as in the exe.
     .expect_stops(|case| case.word(1) == 0 && case.word(3) == 0)
-    .setup(|e, case| {
-        construction(e);
-        let info = PAGE + 0x7800;
-        let (channels, rate) = [(0, 0), (1, 22050), (2, 44100)][case.word(1) as usize];
-        e.mem.set_u32(info + 4, channels);
-        e.mem.set_u32(info + 8, rate);
-        let info = if case.word(1) == 0 { 0 } else { info };
-        reader_callees(e, case.word(3), info, case.word(2));
-        e.mem.set_cstr(SOUND + 0x36, b"Data\\Music\\Song.MP3");
-        e.mem.set_u32(SOUND + 8, case.word(0));
-        e.mem.set_u32(SOUND + 0x1b4, PAGE + 0x7a00);
-        // The allocations: the reader, then the sample data.
-        e.map(0x0400_0000, 0x0002_0000);
-        e.mem.set_u32(ANSWERS + 0x5c, 0);
-        e.register(0x00aa_3e40, |e, a| {
-            if a[1] == FILE_SIZE {
-                return ret(FILE);
-            }
-            let n = e.mem.u32(ANSWERS + 0x5c);
-            e.mem.set_u32(ANSWERS + 0x5c, n + 1);
-            ret(if n == 0 { PAGE + 0x4000 } else { 0x0400_0000 })
-        });
-        e.register(0x00ee_8204, |e, a| {
-            let given = e.mem.u32(ANSWERS + 0x44);
-            let n = 0x30.min(a[2]).min(0x80 - given);
-            for i in 0..n {
-                e.mem.set_u8(a[1] + i, (given + i) as u8);
-            }
-            e.mem.set_u32(ANSWERS + 0x44, given + n);
-            ret(n)
-        });
-        e.register(0x00ae_9c50, |_, a| ret(a[1] + 0x10));
-        e.register(0x00aa_4060, |_, _| ret(0));
-        vec![SOUND]
-    })
+    .setup(open_ogg_case)
     .run()
     .assert_same();
 }
@@ -1428,55 +1361,7 @@ fn game_sound_00aeb270() {
             Input::Flag,
             Input::Of(&[0x30, 0x2000]),
         ])
-        .setup(|e, case| {
-            construction(e);
-            volume_constants(e);
-            e.mem.set_u64(0x0101_8a90, f64::from(0.2f32).to_bits());
-            reader_callees(e, 1, 0, 0);
-            winmm(e);
-            e.map(0x0109_3000, 0x1000);
-            e.map(0x0110_0000, 0x2000);
-            for i in 0..4 {
-                e.mem.set_u32(0x0109_3f04 + 4 * i, 0x1111_0000 + i);
-                e.mem.set_u32(0x0110_0fe4 + 4 * i, 0x3333_0000 + i);
-            }
-            for (at, text) in [
-                (0x010a_3d20u32, &b"Data\\Sound\\silent.wav"[..]),
-                (0x010a_3d3c, b"Data\\Sound\\voice.wav"),
-                (0x010a_3d68, b"Data\\Sound\\radio.wav"),
-            ] {
-                e.mem.set_cstr(at, text);
-            }
-            e.mem.set_u32(ANSWERS + 0xa0, case.word(1));
-            e.mem.set_u32(ANSWERS + 0xa8, case.word(2));
-            e.mem.set_u32(ANSWERS + 0xac, case.word(3));
-            e.mem.set_u32(ANSWERS + 0xb0, case.word(5));
-            e.mem.set_u32(MANAGER + 0x60, case.word(4));
-            e.mem.set_u32(SOUND, VTABLE);
-            e.mem.set_u32(SOUND + 8, case.word(0));
-            e.mem.set_u32(SOUND + 0x198, DEVICE);
-            e.mem.set_u32(SOUND + 0x1b4, PAGE + 0x7a00);
-            e.mem.set_cstr(SOUND + 0x36, b"Data\\Sound\\fx\\a.mp3");
-            e.map(0x0400_0000, 0x0002_0000);
-            e.mem.set_u32(ANSWERS + 0x5c, 0);
-            e.register(0x00aa_3e40, |e, a| {
-                if a[1] == FILE_SIZE {
-                    return ret(FILE);
-                }
-                let n = e.mem.u32(ANSWERS + 0x5c);
-                e.mem.set_u32(ANSWERS + 0x5c, n + 1);
-                ret(if n == 0 && e.mem.u32(SOUND + 8) & 0x0050_3804 != 0 {
-                    PAGE + 0x4000
-                } else {
-                    0x0400_0000
-                })
-            });
-            e.register(0x00aa_4060, |_, _| ret(0));
-            e.register(0x00ae_9c50, |_, a| ret(a[1] + 0x10));
-            e.register(0x00ae_9d50, |_, _| ret(0));
-            e.register(0x005b_5e40, |_, _| ret(0));
-            vec![SOUND]
-        })
+        .setup(open_wave_case)
         .run()
         .assert_same();
 }
@@ -1826,4 +1711,178 @@ fn game_sound_00af0630() {
         .control_words(&ROUNDING_BY_THREAD)
         .run()
         .assert_same();
+}
+
+fn play_case(e: &mut Engine, case: &Case) -> Vec<u32> {
+    buffers(
+        e,
+        &Case(vec![
+            Value::Word(case.word(0)),
+            Value::Word(0x40),
+            Value::Word(0),
+        ]),
+    );
+    e.mem.set_u32(SOUND, VTABLE);
+    e.mem.set_u32(SOUND + 0x08, case.word(2));
+    e.mem.set_u32(SOUND + 0x14c, 0x1000);
+    e.mem.set_u32(SOUND + 0x1dc, 0x40);
+    e.mem.set_u32(SOUND + 0x24, 0.5f32.to_bits());
+    e.mem.set_u32(ANSWERS + 0x0c, case.word(5));
+    e.register(STUBS + 0x0c, |e, _| ret(e.mem.u32(ANSWERS + 0x0c)));
+    e.register(STUBS + 0x30, |e, _| ret(e.mem.u32(ANSWERS)));
+    e.register(STUBS + 0x3c, |_, _| ret(1));
+    e.register(0x00ae_9af0, |_, _| ret(0));
+    e.register(STUBS + 0x2c, |e, a| {
+        e.mem.set_u32(a[3], REGION);
+        e.mem.set_u32(a[4], a[2]);
+        ret(0)
+    });
+    if case.word(3) != 0 {
+        let stream = REGION + 0x200;
+        e.mem.set_u32(SOUND + 0x228, stream);
+        e.mem.set_u32(stream, case.word(3));
+        e.mem.set_u32(stream + 8, case.word(4));
+        e.mem.set_u32(stream + 0x18, DATA);
+        e.mem.set_u32(stream + 0x1c, DATA + 0x20);
+    }
+    vec![SOUND, case.word(1)]
+}
+
+fn open_ogg_case(e: &mut Engine, case: &Case) -> Vec<u32> {
+    construction(e);
+    let info = PAGE + 0x7800;
+    let (channels, rate) = [(0, 0), (1, 22050), (2, 44100)][case.word(1) as usize];
+    e.mem.set_u32(info + 4, channels);
+    e.mem.set_u32(info + 8, rate);
+    let info = if case.word(1) == 0 { 0 } else { info };
+    reader_callees(e, case.word(3), info, case.word(2));
+    e.mem.set_cstr(SOUND + 0x36, b"Data\\Music\\Song.MP3");
+    e.mem.set_u32(SOUND + 8, case.word(0));
+    e.mem.set_u32(SOUND + 0x1b4, PAGE + 0x7a00);
+    // The allocations: the reader, then the sample data.
+    e.map(0x0400_0000, 0x0002_0000);
+    e.mem.set_u32(ANSWERS + 0x5c, 0);
+    e.register(0x00aa_3e40, |e, a| {
+        if a[1] == FILE_SIZE {
+            return ret(FILE);
+        }
+        let n = e.mem.u32(ANSWERS + 0x5c);
+        e.mem.set_u32(ANSWERS + 0x5c, n + 1);
+        ret(if n == 0 { PAGE + 0x4000 } else { 0x0400_0000 })
+    });
+    e.register(0x00ee_8204, |e, a| {
+        let given = e.mem.u32(ANSWERS + 0x44);
+        let n = 0x30.min(a[2]).min(0x80 - given);
+        for i in 0..n {
+            e.mem.set_u8(a[1] + i, (given + i) as u8);
+        }
+        e.mem.set_u32(ANSWERS + 0x44, given + n);
+        ret(n)
+    });
+    e.register(0x00ae_9c50, |_, a| ret(a[1] + 0x10));
+    e.register(0x00aa_4060, |_, _| ret(0));
+    vec![SOUND]
+}
+
+fn open_wave_case(e: &mut Engine, case: &Case) -> Vec<u32> {
+    construction(e);
+    volume_constants(e);
+    e.mem.set_u64(0x0101_8a90, f64::from(0.2f32).to_bits());
+    reader_callees(e, 1, 0, 0);
+    winmm(e);
+    e.map(0x0109_3000, 0x1000);
+    e.map(0x0110_0000, 0x2000);
+    for i in 0..4 {
+        e.mem.set_u32(0x0109_3f04 + 4 * i, 0x1111_0000 + i);
+        e.mem.set_u32(0x0110_0fe4 + 4 * i, 0x3333_0000 + i);
+    }
+    for (at, text) in [
+        (0x010a_3d20u32, &b"Data\\Sound\\silent.wav"[..]),
+        (0x010a_3d3c, b"Data\\Sound\\voice.wav"),
+        (0x010a_3d68, b"Data\\Sound\\radio.wav"),
+    ] {
+        e.mem.set_cstr(at, text);
+    }
+    e.mem.set_u32(ANSWERS + 0xa0, case.word(1));
+    e.mem.set_u32(ANSWERS + 0xa8, case.word(2));
+    e.mem.set_u32(ANSWERS + 0xac, case.word(3));
+    e.mem.set_u32(ANSWERS + 0xb0, case.word(5));
+    e.mem.set_u32(MANAGER + 0x60, case.word(4));
+    e.mem.set_u32(SOUND, VTABLE);
+    e.mem.set_u32(SOUND + 8, case.word(0));
+    e.mem.set_u32(SOUND + 0x198, DEVICE);
+    e.mem.set_u32(SOUND + 0x1b4, PAGE + 0x7a00);
+    e.mem.set_cstr(SOUND + 0x36, b"Data\\Sound\\fx\\a.mp3");
+    e.map(0x0400_0000, 0x0002_0000);
+    e.mem.set_u32(ANSWERS + 0x5c, 0);
+    e.register(0x00aa_3e40, |e, a| {
+        if a[1] == FILE_SIZE {
+            return ret(FILE);
+        }
+        let n = e.mem.u32(ANSWERS + 0x5c);
+        e.mem.set_u32(ANSWERS + 0x5c, n + 1);
+        ret(if n == 0 && e.mem.u32(SOUND + 8) & 0x0050_3804 != 0 {
+            PAGE + 0x4000
+        } else {
+            0x0400_0000
+        })
+    });
+    e.register(0x00aa_4060, |_, _| ret(0));
+    e.register(0x00ae_9c50, |_, a| ret(a[1] + 0x10));
+    e.register(0x00ae_9d50, |_, _| ret(0));
+    e.register(0x005b_5e40, |_, _| ret(0));
+    vec![SOUND]
+}
+
+fn sound_stores(
+    (address, typed): (u32, engine_core::abi::AbiFn),
+    setup: fn(&mut Engine, &Case) -> Vec<u32>,
+    inputs: &[u32],
+    offsets: &[u32],
+) -> [Vec<(u32, u64)>; 2] {
+    [false, true].map(|rewrite| {
+        let mut e = Engine::new_untyped_for_test();
+        let words = setup(
+            &mut e,
+            &Case(inputs.iter().copied().map(Value::Word).collect()),
+        );
+        for &offset in offsets {
+            e.mem.watch(SOUND + offset, 4, false);
+        }
+        if rewrite {
+            typed(&mut e, &words);
+        } else {
+            e.call(address, &words);
+        }
+        e.mem
+            .take_watch_hits()
+            .into_iter()
+            .map(|hit| (hit.addr - SOUND, hit.new))
+            .collect()
+    })
+}
+
+#[test]
+fn pause_state_changes() {
+    let pause = sound_stores(
+        entry!(0x00ae_d420, game_sound::sound::pause(Ptr) -> u32),
+        |e, c| {
+            buffers(e, c);
+            vec![SOUND]
+        },
+        &[3, 0x20, 0],
+        &[0x10],
+    );
+    assert_eq!(pause[0], pause[1]);
+}
+
+#[test]
+fn play_state_changes() {
+    let play = sound_stores(
+        entry!(0x00ae_d080, game_sound::sound::play(Ptr, u32) -> u32),
+        play_case,
+        &[3, 0, 0, 0, 0x100, 0],
+        &[0x10],
+    );
+    assert_eq!(play[0], play[1]);
 }
