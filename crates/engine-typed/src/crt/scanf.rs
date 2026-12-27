@@ -24,8 +24,7 @@
 //! **Floats.** None: the conversion is integer arithmetic on the CRT's 12-byte `_LDBL12` (16 extra
 //! mantissa bits below an 80-bit extended value), step by step as the exe does it (an exact half
 //! rounds down; a denormal is rounded one bit too low and then cut). The scaling by the power of ten
-//! is the `__multtenpow12` that `$I10_OUTPUT` inlines too, shared with it
-//! ([`cvt::multtenpow12`](super::cvt::multtenpow12)); the target formats are read from the exe's
+//! keeps the partial products in the guest frame. The target formats are read from the exe's
 //! `FpFormatDescriptor`s (`011c2c80` double, `011c2c98` float).
 
 use super::{
@@ -1557,6 +1556,8 @@ pub fn atoflt_l(e: &mut Engine, result: u32, text: u32, locale: u32) -> u32 {
 const ST_FRAME: u32 = 0x7c;
 const ST_DIGITS: u32 = 0x20;
 const ST_VALUE: u32 = 0x3c;
+const ST_FACTOR: u32 = 0x48;
+const ST_PRODUCT: u32 = 0x2c;
 
 /// Where `__strgtold12_l`'s state machine goes after a character.
 #[derive(Clone, Copy)]
@@ -1692,13 +1693,13 @@ pub fn strgtold12_l(
                 flags = 1;
                 break 'value (0, 0, 0, 0);
             }
-            let mut v = [0u8; 12];
-            e.mem.read(value, &mut v);
-            cvt::multtenpow12(e, &mut v, power, mult12 != 0);
-            // 00edb7e3
-            let word = |at: usize| u16::from_le_bytes([v[at], v[at + 1]]);
-            let dword = |at: usize| u32::from_le_bytes([v[at], v[at + 1], v[at + 2], v[at + 3]]);
-            (u32::from(word(0)), dword(2), dword(6), u32::from(word(0xa)))
+            scale_mantissa(e, ebp, power, mult12 != 0);
+            (
+                u32::from(e.mem.u16(value)),
+                e.mem.u32(value + 2),
+                e.mem.u32(value + 6),
+                u32::from(e.mem.u16(value + 10)),
+            )
         };
         // 00edb824
         e.mem.set_u16(result, low_half(word0));
@@ -1708,6 +1709,57 @@ pub fn strgtold12_l(
         e.mem.set_u32(result.wrapping_add(6), middle_high);
         flags
     })
+}
+
+/// The exponent selects one factor per nonzero octal digit, least significant first.
+fn scale_mantissa(e: &mut Engine, ebp: u32, power: i32, mult12: bool) {
+    if power == 0 {
+        return;
+    }
+    if !mult12 {
+        e.mem.set_u16(ebp - ST_VALUE, 0);
+    }
+    for entry in cvt::power_factors(power) {
+        multiply_factor(e, ebp, entry);
+    }
+}
+
+/// Multiply the five significand words in the guest frame, including the low rounding word.
+fn multiply_factor(e: &mut Engine, ebp: u32, entry: u32) {
+    let value = ebp - ST_VALUE;
+    let product = ebp - ST_PRODUCT;
+    let factor = if e.mem.u16(entry) >= 0x8000 {
+        let copy = ebp - ST_FACTOR;
+        let mut bytes = [0; 12];
+        e.mem.read(entry, &mut bytes);
+        e.mem.write(copy, &bytes);
+        e.mem.set_u32(copy + 2, e.mem.u32(copy + 2).wrapping_sub(1));
+        copy
+    } else {
+        entry
+    };
+    cvt::ld12_mul(
+        &mut GuestNumber(e, value),
+        &GuestNumber(e, factor),
+        &mut GuestNumber(e, product),
+    );
+}
+
+struct GuestNumber<'a>(&'a Engine, u32);
+
+impl cvt::Ld12 for GuestNumber<'_> {
+    fn word(&self, at: u32) -> u16 {
+        self.0.mem.u16(self.1 + at)
+    }
+    fn dword(&self, at: u32) -> u32 {
+        self.0.mem.u32(self.1 + at)
+    }
+    fn set_word(&mut self, at: u32, value: u16) {
+        self.0.mem.set_u16(self.1 + at, value);
+    }
+    fn set_dword(&mut self, at: u32, value: u32) {
+        self.0.mem.set_u32(self.1 + at, value);
+    }
 }
 
 /// What `__strgtold12_l`'s state machine read: the sign (0x8000 for '-'), the end pointer, whether

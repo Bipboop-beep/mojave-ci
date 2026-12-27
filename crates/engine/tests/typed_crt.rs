@@ -4993,3 +4993,6 @@ fn setlocale() {
         .run()
         .assert_same();
 }
+
+#[path = "common/guest_writes.rs"]
+mod guest_writes;

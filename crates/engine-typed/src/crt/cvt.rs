@@ -10,8 +10,8 @@
 //! exponent biased by `0x3ffe` with the sign above it). Its digit loop works on a model of its frame
 //! ([`Frame`]) at the frame's own offsets, because the code reads its numbers through overlapping
 //! word and dword accesses; the frame is never seen by another function, so it lives in Rust. The
-//! scaling by a power of ten it inlines (`__multtenpow12` with `__ld12mul`) is the same code
-//! `__strgtold12_l` inlines, written once here ([`multtenpow12`], [`ld12_mul`]) for both.
+//! power-of-ten tables and multiplication are shared with `__strgtold12_l`, which keeps
+//! its working words in guest memory.
 //!
 //! Every call the exe makes is made: the conversions of this file call each other with
 //! `typed_call!`, the family's `errno`, invalid-parameter report, `_LocaleUpdate`, `strlen`,
@@ -400,66 +400,80 @@ impl Frame {
 
 const MASK_96: u128 = (1 << 96) - 1;
 
-/// The word and the dword at byte `at` of a `_LDBL12` (or of a product being built).
-fn ld12_u16(b: &[u8], at: usize) -> u16 {
-    u16::from_le_bytes([b[at], b[at + 1]])
-}
+/// The same overlapping accesses serve the local output arrays and the guest input frame.
+/// A product needs room for a carry at offset 12, just past the 96 bits used for rounding.
+pub(super) trait Ld12 {
+    fn word(&self, at: u32) -> u16;
+    fn dword(&self, at: u32) -> u32;
+    fn set_word(&mut self, at: u32, value: u16);
+    fn set_dword(&mut self, at: u32, value: u32);
 
-fn ld12_u32(b: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
-}
-
-fn set_ld12_u16(b: &mut [u8], at: usize, value: u16) {
-    b[at..at + 2].copy_from_slice(&value.to_le_bytes());
-}
-
-fn set_ld12_u32(b: &mut [u8], at: usize, value: u32) {
-    b[at..at + 4].copy_from_slice(&value.to_le_bytes());
-}
-
-/// Whether a `_LDBL12` is zero but for its sign: the dword at +8 (the significand's top word and
-/// the exponent) without bit 31, and the dwords at +4 and +0.
-fn ld12_zero(b: &[u8; 12]) -> bool {
-    ld12_u32(b, 8) & 0x7fff_ffff == 0 && ld12_u32(b, 4) == 0 && ld12_u32(b, 0) == 0
-}
-
-/// `__multtenpow12` (LIBCMT/tenpow.c), which the exe inlines twice: in `$I10_OUTPUT`
-/// (`00ee495a..00ee4c1f`, `mult12` 1) and in `__strgtold12_l` (`00edb4e7..00edb7e3`). `number`
-/// times ten to the `power`: nothing for 0; otherwise, from `_pow10pos` or (for a negative power)
-/// `_pow10neg`, its low word cleared first unless `mult12`, the power's octal digits from the
-/// lowest pick an entry of each group of seven (a digit 0 none), and [`ld12_mul`] multiplies by
-/// it. An entry whose low word is `0x8000` or more is used with the dword at its +2 one less, in a
-/// copy (the exe's tables have no low word of exactly `0x8000`).
-pub(super) fn multtenpow12(e: &Engine, number: &mut [u8; 12], power: i32, mult12: bool) {
-    if power == 0 {
-        return;
+    fn is_zero(&self) -> bool {
+        self.dword(8) & 0x7fff_ffff == 0 && self.dword(4) == 0 && self.dword(0) == 0
     }
-    let (mut table, mut power) = if power < 0 {
-        (POW10_NEGATIVE - 0x60, power.wrapping_neg())
-    } else {
-        (POW10_POSITIVE - 0x60, power)
-    };
-    if !mult12 {
-        set_ld12_u16(number, 0, 0);
+
+    fn set_infinity(&mut self, sign: u16) {
+        self.set_dword(4, 0);
+        self.set_dword(0, 0);
+        self.set_dword(8, 0x7fff_8000 | (u32::from(sign) << 16));
     }
-    while power != 0 {
-        table = table.wrapping_add(0x54);
-        let index = unsigned(power & 7);
-        power >>= 3;
-        if index != 0 {
-            let mut m = [0u8; 12];
-            e.mem.read(table.wrapping_add(index * 12), &mut m);
-            if ld12_u16(&m, 0) >= 0x8000 {
-                let unrounded = ld12_u32(&m, 2).wrapping_sub(1);
-                set_ld12_u32(&mut m, 2, unrounded);
-            }
-            ld12_mul(number, &m);
+}
+
+impl<const N: usize> Ld12 for [u8; N] {
+    fn word(&self, at: u32) -> u16 {
+        let i = at as usize;
+        u16::from_le_bytes([self[i], self[i + 1]])
+    }
+    fn dword(&self, at: u32) -> u32 {
+        let i = at as usize;
+        u32::from_le_bytes([self[i], self[i + 1], self[i + 2], self[i + 3]])
+    }
+    fn set_word(&mut self, at: u32, value: u16) {
+        let i = at as usize;
+        self[i..i + 2].copy_from_slice(&value.to_le_bytes());
+    }
+    fn set_dword(&mut self, at: u32, value: u32) {
+        let i = at as usize;
+        self[i..i + 4].copy_from_slice(&value.to_le_bytes());
+    }
+}
+
+/// Scale the output significand at `00ee495a..00ee4c1f`. Output always keeps the low
+/// rounding word. Each nonzero octal digit selects one of seven factors in its group.
+fn multtenpow12(e: &Engine, number: &mut [u8; 12], power: i32) {
+    for entry in power_factors(power) {
+        let mut m = [0u8; 12];
+        e.mem.read(entry, &mut m);
+        if m.word(0) >= 0x8000 {
+            m.set_dword(2, m.dword(2).wrapping_sub(1));
         }
+        ld12_mul(number, &m, &mut [0u8; 16]);
     }
 }
 
-/// `__ld12mul` (LIBCMT/tenpow.c), inlined in [`multtenpow12`]'s two copies and once more in
-/// `$I10_OUTPUT` for 0.1 (`00ee4c3b`): `number` times `m` (each its rounding word at +0, the
+pub(super) fn power_factors(power: i32) -> impl Iterator<Item = u32> {
+    let mut table = if power < 0 {
+        POW10_NEGATIVE
+    } else {
+        POW10_POSITIVE
+    };
+    let mut remaining = power.unsigned_abs();
+    std::iter::from_fn(move || {
+        while remaining != 0 {
+            let digit = remaining & 7;
+            remaining >>= 3;
+            let group = table;
+            table += 7 * 12;
+            if digit != 0 {
+                return Some(group + 12 * (digit - 1));
+            }
+        }
+        None
+    })
+}
+
+/// `__ld12mul` (LIBCMT/tenpow.c), inlined in both decimal conversions and once more in
+/// `$I10_OUTPUT` for 0.1 (`00ee4c3b`): `value` times `factor` (each its rounding word at +0, the
 /// significand from +2, the sign and exponent at +0xa).
 ///
 /// The exponents' sum (16-bit, each without its sign) at `0x7fff` or more in either operand or
@@ -475,101 +489,110 @@ pub(super) fn multtenpow12(e: &Engine, number: &mut [u8; 12], power: i32, mult12
 /// exactly `0x8000` with the significand's low bit set, rounds up (a carry out of the top word
 /// gives `0x8000` and one more in the exponent). An exponent below `0x7fff` stores the significand
 /// and the exponent with the sign; otherwise infinity.
-fn ld12_mul(number: &mut [u8; 12], m: &[u8; 12]) {
-    let number_exponent = ld12_u16(number, 0xa);
-    let multiplier_exponent = ld12_u16(m, 0xa);
-    let sign = (multiplier_exponent ^ number_exponent) & 0x8000;
-    let a = number_exponent & 0x7fff;
-    let b = multiplier_exponent & 0x7fff;
+pub(super) fn ld12_mul(value: &mut impl Ld12, factor: &impl Ld12, product: &mut impl Ld12) {
+    let b = factor.word(10);
+    for offset in [0, 4, 8] {
+        product.set_dword(offset, 0);
+    }
+    let a = value.word(10);
+    let sign = (a ^ b) & 0x8000;
+    let (a, b) = (a & 0x7fff, b & 0x7fff);
     let mut exponent = a + b;
-    let infinity = |number: &mut [u8; 12]| {
-        *number = [0; 12];
-        set_ld12_u32(number, 8, if sign == 0 { 0x7fff_8000 } else { 0xffff_8000 });
-    };
-    if a >= 0x7fff || b >= 0x7fff || exponent > 0xbffd {
-        infinity(number);
-        return;
+    if a == 0x7fff || b == 0x7fff || exponent > 0xbffd {
+        return value.set_infinity(sign);
     }
     if exponent <= 0x3fbf {
-        *number = [0; 12];
+        for offset in [4, 0, 8] {
+            value.set_dword(offset, 0);
+        }
         return;
     }
     if a == 0 {
         exponent += 1;
-        if ld12_zero(number) {
-            set_ld12_u16(number, 0xa, 0);
+        if value.is_zero() {
+            value.set_word(10, 0);
             return;
         }
     }
     if b == 0 {
         exponent += 1;
-        if ld12_zero(m) {
-            *number = [0; 12];
+        if factor.is_zero() {
+            for offset in [8, 4, 0] {
+                value.set_dword(offset, 0);
+            }
             return;
         }
     }
-    let mut product = [0u8; 16];
-    for i in 0..5usize {
+    for i in 0..5 {
+        let at = 2 * i;
         for j in 0..5 - i {
-            let term =
-                u32::from(ld12_u16(number, 2 * (i + j))) * u32::from(ld12_u16(m, 2 * (4 - j)));
-            let before = ld12_u32(&product, 2 * i);
-            let sum = before.wrapping_add(term);
-            set_ld12_u32(&mut product, 2 * i, sum);
-            if sum < before || sum < term {
-                let carry_at = 2 * i + 4;
-                let carried = ld12_u16(&product, carry_at).wrapping_add(1);
-                set_ld12_u16(&mut product, carry_at, carried);
+            let term = u32::from(factor.word(8 - 2 * j)) * u32::from(value.word(2 * (i + j)));
+            let (sum, carry) = product.dword(at).overflowing_add(term);
+            product.set_dword(at, sum);
+            if carry {
+                product.set_word(at + 4, product.word(at + 4).wrapping_add(1));
             }
         }
     }
-    let mut v = u128::from_le_bytes(product) & MASK_96;
-    exponent = exponent.wrapping_add(0xc002);
-    let mut normalised = false;
-    if (exponent as i16) > 0 {
-        loop {
-            if v >> 95 != 0 {
-                break;
-            }
-            v = (v << 1) & MASK_96;
-            exponent = exponent.wrapping_add(0xffff);
-            if (exponent as i16) <= 0 {
-                break;
-            }
+
+    // Normalize the 96-bit product in place, retaining a sticky bit on underflow.
+    exponent = exponent.wrapping_sub(0x3ffe);
+    let positive = |x: u16| x != 0 && x < 0x8000;
+    while positive(exponent) && product.dword(8) >> 31 == 0 {
+        let mut carry = 0;
+        for offset in [0, 4, 8] {
+            let word = product.dword(offset);
+            product.set_dword(offset, (word << 1) | carry);
+            carry = word >> 31;
         }
-        normalised = (exponent as i16) > 0;
+        exponent -= 1;
     }
-    if !normalised {
-        exponent = exponent.wrapping_add(0xffff);
-        if (exponent as i16) < 0 {
-            let steps = exponent.wrapping_neg();
-            exponent = exponent.wrapping_add(steps);
-            let mut sticky = false;
-            for _ in 0..steps {
-                if v & 1 != 0 {
-                    sticky = true;
-                }
-                v >>= 1;
+    if !positive(exponent) {
+        exponent = exponent.wrapping_sub(1);
+        let mut sticky = 0;
+        while exponent >= 0x8000 {
+            let mut carry = 0;
+            for offset in [8, 4, 0] {
+                let word = product.dword(offset);
+                product.set_dword(offset, (word >> 1) | carry);
+                carry = word << 31;
             }
-            if sticky {
-                v |= 1;
-            }
-        }
-    }
-    if v & 0xffff > 0x8000 || v & 0x1_ffff == 0x1_8000 {
-        if v >> 16 == (1 << 80) - 1 {
-            v = 1 << 95 | (v & 0xffff);
+            sticky |= carry;
             exponent = exponent.wrapping_add(1);
-        } else {
-            v += 1 << 16;
+        }
+        if sticky != 0 {
+            product.set_word(0, product.word(0) | 1);
         }
     }
-    if exponent < 0x7fff {
-        number[..10].copy_from_slice(&(v >> 16).to_le_bytes()[..10]);
-        set_ld12_u16(number, 0xa, exponent | sign);
-    } else {
-        infinity(number);
+
+    // Round to the upper 80 bits, propagating each carry through the product.
+    if product.word(0) > 0x8000 || product.dword(0) & 0x1_ffff == 0x1_8000 {
+        let mut carry = true;
+        for offset in [2, 6] {
+            let sum = product.dword(offset).wrapping_add(1);
+            product.set_dword(offset, sum);
+            carry = sum == 0;
+            if !carry {
+                break;
+            }
+        }
+        if carry {
+            let high = product.word(10).wrapping_add(1);
+            if high == 0 {
+                product.set_word(10, 0x8000);
+                exponent = exponent.wrapping_add(1);
+            } else {
+                product.set_word(10, high);
+            }
+        }
     }
+    if exponent >= 0x7fff {
+        return value.set_infinity(sign);
+    }
+    value.set_word(0, product.word(2));
+    value.set_dword(2, product.dword(4));
+    value.set_dword(6, product.dword(8));
+    value.set_word(10, exponent | sign);
 }
 
 /// The zero answer of `$I10_OUTPUT`: decimal exponent 0, the sign `'-'` for a negative input, one
@@ -670,10 +693,10 @@ pub fn i10_output(
     f.set_u32(-0x1e, low);
     let mut number = f.twelve(-0x20);
     let power = i32::from(low_half(decimal) as i16).wrapping_neg();
-    multtenpow12(e, &mut number, power, true);
-    if ld12_u16(&number, 0xa) >= 0x3fff {
+    multtenpow12(e, &mut number, power);
+    if number.word(0xa) >= 0x3fff {
         decimal = decimal.wrapping_add(1);
-        ld12_mul(&mut number, &f.twelve(-0x30));
+        ld12_mul(&mut number, &f.twelve(-0x30), &mut [0u8; 16]);
     }
     f.set_twelve(-0x20, &number);
     e.mem.set_u16(fos, low_half(decimal));

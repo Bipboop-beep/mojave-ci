@@ -1123,3 +1123,17 @@ fn scanf_reads_floats_bit_exact() {
         assert_eq!(e.mem.u64(OUTS) & mask, *bits);
     }
 }
+
+#[test]
+fn strgtold12_l_scales_mantissa_and_product_in_frame() {
+    super::guest_writes::compare(&engine_typed::crt::CRT, 0x00ed_b182, |e| {
+        scan_world(e, 0);
+        cstr(e, TEXT, b"1e1");
+        let ebp = e.next_stack_local(0x7c) + 0x7c;
+        (
+            vec![OUTS, OUTS + 0x10, TEXT, 0, 0, 0, 0, LOCALE],
+            ebp - 0x3c,
+            0x1c,
+        )
+    });
+}
