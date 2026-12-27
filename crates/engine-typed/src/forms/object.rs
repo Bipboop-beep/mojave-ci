@@ -42,7 +42,7 @@ use super::{tesform, FAMILY};
 use crate::culling::layout::NiPoint3;
 use crate::{ai_queries, cell_refs, crt, dispatch, multibound, pathing, scene, slot_target};
 use engine_core::typed::leaf;
-use engine_core::x87::{fistp, x87_mul, x87_quiet_bits, x87_store32};
+use engine_core::x87::{x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// The vtables of `TESBoundObject`, `TESBoundAnimObject`, `TESBoundTreeObject` and `TESObject`.
@@ -1294,9 +1294,21 @@ pub fn model_path(e: &mut Engine, this: u32, reference: u32) -> u32 {
 /// written into the 0x104 bytes at `name` with `"%s%i"` (`sprintf_s`).
 pub fn scaled_model_file_name(e: &mut Engine, this: u32, reference: u32, name: u32) {
     let path = typed_call!(FAMILY, 0x0050_fd90, model_path(e, this, reference));
-    let product = x87_store32(x87_mul(reference_scale(e, reference), ONE_HUNDRED));
+    // FMUL consumes ST0 before the first float store, including a replacement's full result.
+    let scale = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_7400,
+        crate::cell_refs::refr_ownership::scale(e, reference); registers reference
+    )
+    .st0;
+    let product = x87_store32(x87_mul(scale, ONE_HUNDRED));
     // `FLD` / `FSTP [ESP]`, then `00406d90`'s `FLD` and `FISTP`.
-    let percent = fistp(f64::from(f32::from_bits(x87_quiet_bits(product))));
+    let value = f32::from_bits(x87_quiet_bits(product));
+    let percent = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d90,
+        crate::crt::game_wrappers::round_to_int(e, value)
+    );
     let percent = u32::from_ne_bytes(percent.to_ne_bytes());
     e.call(
         PRINT_TO,

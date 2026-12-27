@@ -2639,11 +2639,16 @@ fn player_scene(e: &mut Engine, knobs: u32, place: u32, found: u32, vats: u32) -
     main
 }
 
+/// Only the grid reads remain in place inside the point test, including under the player update.
+const CELL_GRID_READS: &[u32] = &[0x0054_4c30, 0x0054_4c60];
+
 #[test]
 fn game_update_player() {
     Diff::new(entry!(0x0086_f940, frame::update_player(u32)))
         .steps()
-        .ignore_calls(&[0x0055_0200])
+        .local_at(0x0055_0200, 1, 12)
+        .ignore_calls(CELL_GRID_READS)
+        .family_with_doubles(&engine_typed::crt::CRT)
         .inputs(&[
             Input::Of(&[0x10, 0x11, 0x02, 0x06, 0x18, 0x08, 0x00, 0x16, 0x30, 0x38]),
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -2817,13 +2822,8 @@ fn game_update_cell_readers() {
     // cell), on a cell border, a NaN.
     Diff::new(entry!(0x0055_0200, frame::cell_holds_point(u32, u32) -> bool))
         .steps()
-        .ignore_calls(&[
-            0x0042_5fd0,
-            0x0054_45d0,
-            0x0054_4c30,
-            0x0054_4c60,
-            0x0040_6d90,
-        ])
+        .ignore_calls(CELL_GRID_READS)
+        .family(&engine_typed::crt::CRT)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[
@@ -4476,7 +4476,9 @@ fn game_update_player_update_through_its_slot() {
     Diff::new(entry!(0x0086_f940, frame::update_player(u32)))
         .players()
         .ignore_calls(STEP_IN_PLACE)
-        .ignore_calls(&[0x0055_0200])
+        .local_at(0x0055_0200, 1, 12)
+        .ignore_calls(CELL_GRID_READS)
+        .family_with_doubles(&engine_typed::crt::CRT)
         .inputs(&[
             Input::Of(&[1, 2, 3, 4]),
             Input::Of(&[0x3f80_0000, 0x3eaa_aaab]),
@@ -8302,3 +8304,22 @@ fn frame_calls_the_replacement_script_pass() {
 mod guest_writes;
 #[path = "typed_game_update/stores.rs"]
 mod stores;
+
+#[test]
+fn cell_holds_point_reaches_replaced_rounding() {
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&[&game_update::GAME_UPDATE], "");
+    let cell = e.mem.alloc(0x80);
+    let point = e.mem.alloc(12);
+    e.mem.set_f32(point, 4096.0);
+    e.mem.set_f32(point + 4, -8192.0);
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = calls.clone();
+    e.register_double(0x0040_6d90, move |_, a| {
+        seen.borrow_mut().push(f32::from_bits(a[0]));
+        ret(0)
+    });
+    let inside = e.call(0x0055_0200, &[cell, point]).bool();
+    assert_eq!(*calls.borrow(), [4096.0, -8192.0]);
+    assert!(inside);
+}

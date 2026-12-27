@@ -6746,7 +6746,6 @@ const OB_IN_PLACE: &[u32] = &[
     0x0068_15c0, // the empty constructor
     0x0065_de30, // the proxy's empty constructor
     0x008d_0600, // the empty forward target
-    0x0040_6d90, // the float-to-int helper
     0x0082_5c00, // the string's length
     0x0065_f7f0, // the string allocator's max_size
 ];
@@ -8347,6 +8346,26 @@ fn ob_model_path() {
         })
         .run()
         .assert_same();
+}
+
+#[test]
+fn scaled_model_name_reaches_replaced_rounding() {
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&[&engine_typed::forms::FORMS], "");
+    ob_world(&mut e);
+    set_ob_answer(&mut e, 0x0057_15d0, 0x0101_0001);
+    let object = ob_object(&mut e, VTABLE);
+    let reference = ob_object(&mut e, VTABLE);
+    let name = e.mem.alloc(0x108);
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    e.register_double(0x0040_6d90, move |_, a| {
+        assert_eq!(a, [100.0_f32.to_bits()]);
+        seen.set(seen.get() + 1);
+        ret(37)
+    });
+    e.call(0x0050_fdf0, &[object, reference, name]);
+    assert_eq!(calls.get(), 1);
 }
 
 #[test]

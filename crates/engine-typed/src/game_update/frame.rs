@@ -10,7 +10,7 @@ use super::{FAMILY, TES_INTERIOR_CELL};
 use crate::{interface, pathing, scene};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::{fistp, x87_quiet_bits};
+use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
 /// The player (`011dea3c`), `TES` (`011dea10`) and the data handler (`011c3f2c`).
@@ -173,7 +173,7 @@ pub fn update_player(e: &mut Engine, this: u32) {
         if cell == 0 || typed_call!(FAMILY, 0x0042_5fd0, cell_is_interior(e, cell)) {
             return;
         }
-        if holds(e, cell, local) {
+        if typed_call!(FAMILY, 0x0055_0200, cell_holds_point(e, cell, local)) {
             return;
         }
         let world_space = typed_call!(
@@ -471,12 +471,20 @@ pub fn cell_grid_y(e: &mut Engine, this: u32) -> i32 {
 
 /// Whether the point (x, y as float bits) lies in the exterior cell: each rounded to an integer
 /// (`00406d90`, `FISTP` to nearest) and shifted down 12 bits is the cell's grid coordinate.
-fn holds(e: &Engine, cell: u32, point: u32) -> bool {
-    if e.mem.u8(cell.wrapping_add(CELL_FLAGS)) & 1 != 0 {
+fn holds(e: &mut Engine, cell: u32, point: u32) -> bool {
+    if typed_call!(FAMILY, 0x0042_5fd0, cell_is_interior(e, cell)) {
         return false;
     }
-    let cell_x = fistp(f64::from(e.mem.f32(point))) >> 12;
-    let cell_y = fistp(f64::from(e.mem.f32(point.wrapping_add(4)))) >> 12;
+    let coordinate = |e: &mut Engine, at| {
+        let value = e.mem.f32(at);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d90,
+            crate::crt::game_wrappers::round_to_int(e, value)
+        ) >> 12
+    };
+    let cell_x = coordinate(e, point);
+    let cell_y = coordinate(e, point.wrapping_add(4));
     let data = exterior_data(e, cell);
     let grid = |at: u32| if data == 0 { 0 } else { e.mem.u32(at) as i32 };
     cell_x == grid(data) && cell_y == grid(data.wrapping_add(4))
