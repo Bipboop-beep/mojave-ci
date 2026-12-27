@@ -464,13 +464,17 @@ fn run_split(
             let clipped = blend(e, t, point, other);
             store_lanes(e, ray + 0x10, clipped);
         }
-        hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(
-            e,
-            Ptr::new(this),
-            Ptr::new(state),
-            first,
-            Ptr::new(ray),
-            chunk,
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dd_1f30,
+            hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(
+                e,
+                Ptr::new(this),
+                Ptr::new(state),
+                first,
+                Ptr::new(ray),
+                chunk,
+            )
         );
 
         if (x87_step(wide(end_low)) * wide(start_low)).value() < zero {
@@ -494,13 +498,17 @@ fn run_split(
             let clipped = blend(e, t, point, other);
             store_lanes(e, ray + 0x10, clipped);
         }
-        hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(
-            e,
-            Ptr::new(this),
-            Ptr::new(state),
-            second,
-            Ptr::new(ray),
-            chunk,
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dd_1f30,
+            hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(
+                e,
+                Ptr::new(this),
+                Ptr::new(state),
+                second,
+                Ptr::new(ray),
+                chunk,
+            )
         );
 
         if (x87_step(wide(end_high)) * wide(start_high)).value() < zero {

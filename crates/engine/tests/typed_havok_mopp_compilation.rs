@@ -4019,3 +4019,61 @@ fn replaced_kdop_halves() {
     .assert_same();
     assert_eq!(calls.get(), 3);
 }
+
+#[test]
+fn replaced_ray_splits() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::{Diff, Input};
+    use engine_typed::havok::mopp_compilation::hkpmopplongrayvirtualmachine_tree_queries as rays;
+    let mut translations = Vec::new();
+    engine_havok::units::funcs(&mut translations);
+    let target = 0x00dd_1f30;
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    Diff::new(entry!(
+        0x0ff0_1230,
+        rays::hkp_mopp_long_ray_virtual_machine_query_ray_on_tree(Ptr, Ptr, u32, Ptr, u32)
+    ))
+    .translation(translations.iter().find(|row| row.0 == target).unwrap().1)
+    .family_with_doubles(&engine_typed::havok::HAVOK)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(move |e, case| {
+        e.map(0x0100_0000, 0x0030_0000);
+        e.mem.set_u8(0x0126_9cbd, 1);
+        let machine = e.mem.alloc(0x80);
+        let state = e.mem.alloc(0x40);
+        let code = e.mem.alloc(0x100);
+        let segment = e.mem.alloc(0x20);
+        let direction = case.word(0);
+        e.mem.set_f32(machine + 0x54, 1.0);
+        let (start, end) = if direction == 1 {
+            (6.0, 4.0)
+        } else {
+            (4.0, 6.0)
+        };
+        e.mem.set_f32(segment, start);
+        e.mem.set_f32(segment + 16, end);
+        // Both endpoints lie between the planes. The first subtree holds the next split.
+        let depth = if direction == 2 { 32 } else { 1 };
+        for i in 0..depth {
+            e.mem
+                .write(code + 4 * i, &[0x10, 8, 2, (4 * (depth - i - 1) + 1) as u8]);
+        }
+        if direction != 2 {
+            let count = seen.clone();
+            e.register_double(target, move |e, a| {
+                assert_eq!(a, [machine, state, code + 4 + direction, a[3], 7]);
+                assert_ne!(a[3], segment);
+                assert_eq!(e.mem.f32(a[3]), start);
+                assert_eq!(e.mem.f32(a[3] + 16), end);
+                e.mem.set_u32(machine + 0x30, a[2]);
+                count.set(count.get() | (1 << direction));
+                Ret::default()
+            });
+        }
+        vec![machine, state, code, segment, 7]
+    })
+    .run()
+    .assert_same();
+    assert_eq!(calls.get(), 3);
+}
