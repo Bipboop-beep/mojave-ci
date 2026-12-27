@@ -5,11 +5,11 @@
 //! changed in its menus).
 //!
 //! Files the game writes stay in engine memory (`engine_platform::files::Disk`); nothing
-//! reaches the disk unless this is asked for. Only files whose name ends in `.fos` (saves),
-//! `.nvse` (the script extender's co-saves) or `.fos.txt` (a save's report) are copied,
-//! each under its own name (as its directory entry has it). A file is written to a temporary
-//! name first and then renamed, so a reader never sees half of it. A copy is made again whenever
-//! the game's bytes change.
+//! reaches the disk unless this is asked for. Only saves (`.fos`), their backups (one or more
+//! `.bak` suffixes), `.nvse` (the script extender's co-saves) or `.fos.txt` (a save's report)
+//! are copied, each under its own name (as its directory entry has it). A file is written to a
+//! temporary name first and then renamed, so a reader never sees half of it. A copy is made again
+//! whenever the game's bytes change.
 //!
 //! Main looks at the end of each of its frames, which costs one comparison while no file changed
 //! (the platform's change count, `Disk::changes`); a save is written within one frame, so the
@@ -100,7 +100,7 @@ fn warn_refused(line: &str, why: &'static str, usual: String) {
     warn_visibly(line, &plain_words(why, usual));
 }
 
-/// The copy-out's temporary files (`<save>.fos.part`, `<save>.nvse.part`, `<save>.fos.txt.part`)
+/// The copy-out's temporary files (a name accepted by [`is_save`] followed by `.part`)
 /// an earlier run left in `dir` when it was killed part-way through a copy, removed (the save
 /// itself, renamed only once complete, is untouched): their names.
 pub fn clean_parts(dir: &Path) -> Vec<String> {
@@ -111,9 +111,7 @@ pub fn clean_parts(dir: &Path) -> Vec<String> {
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let lower = name.to_ascii_lowercase();
-        let part = lower.ends_with(".fos.part")
-            || lower.ends_with(".nvse.part")
-            || lower.ends_with(".fos.txt.part");
+        let part = lower.as_bytes().strip_suffix(b".part").is_some_and(is_save);
         if part && entry.path().is_file() && std::fs::remove_file(entry.path()).is_ok() {
             removed.push(name);
         }
@@ -569,8 +567,15 @@ fn prefs_file() -> Option<&'static Path> {
 /// A save, its script extender co-save (`.fos`, `.nvse`, ADR-0016 §10) or its report (`.fos.txt`:
 /// `save NAME 1` writes it beside the save, `00853a30`, and the game's delete of the save,
 /// `00850360`, leaves it, so a deleted report is only one the game wrote again).
-fn is_save(key: &[u8]) -> bool {
-    key.ends_with(b".fos") || key.ends_with(b".nvse") || key.ends_with(b".fos.txt")
+fn is_save(mut key: &[u8]) -> bool {
+    if key.ends_with(b".nvse") || key.ends_with(b".fos.txt") {
+        return true;
+    }
+    // CloseSaveFile (0085024c, 00850282) adds one .bak per generation to the .fos name.
+    while let Some(older) = key.strip_suffix(b".bak") {
+        key = older;
+    }
+    key.ends_with(b".fos")
 }
 
 /// The game's `FalloutPrefs.ini` (what `NV_PREFS_OUT` copies).
@@ -1297,6 +1302,86 @@ mod tests {
         disk.changed(key);
     }
 
+    /// Feed the exporter the files left by CloseSaveFile after two overwrites.
+    #[test]
+    fn save_backups_survive_two_overwrites_and_a_restart() {
+        use engine_platform::files::read_whole;
+        for count in 0u8..=2 {
+            let dir =
+                std::env::temp_dir().join(format!("nv-backups-{count}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            let mut e = Engine::new();
+            let mut watch = Watch::default();
+            let names = ["quick.fos", "quick.fos.bak", "quick.fos.bak.bak"];
+            for version in 1..=3u8 {
+                for generation in 0..=count.min(version - 1) {
+                    put(
+                        &mut e,
+                        names[generation as usize].as_bytes(),
+                        &[version - generation],
+                    );
+                }
+                look(&e, &mut watch, Some(&dir), None);
+                if count > 0 && version > 1 {
+                    assert_eq!(std::fs::read(dir.join(names[1])).unwrap(), [version - 1]);
+                }
+            }
+            drop(e);
+            let mut later = Engine::new();
+            assert_eq!(listed_saves(&mut later, &dir), [b"quick.fos".to_vec()]);
+            for (generation, name) in names.iter().enumerate() {
+                let path = [game_folder(&dir).as_slice(), b"\\", name.as_bytes()].concat();
+                let expected = (generation <= count as usize).then(|| vec![3 - generation as u8]);
+                assert_eq!(read_whole(&later, &path), expected, "{name}, count {count}");
+            }
+            std::fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn save_backups_replace_only_after_sync_and_follow_deletions() {
+        let dir = std::env::temp_dir().join(format!("nv-backup-sync-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut e = Engine::new();
+        let mut watch = Watch::default();
+        let backup = "quick.fos.bak";
+        let unrelated = [
+            "note.bak",
+            "quick.nvse.bak",
+            "quick.fos.txt.bak",
+            "quick.fos.bak2",
+        ];
+        for name in std::iter::once(backup).chain(unrelated) {
+            std::fs::write(dir.join(name), b"old").unwrap();
+            put(&mut e, name.as_bytes(), b"new");
+        }
+        let pending = jobs(&e, &mut watch, Some(&dir), None);
+        assert_eq!(pending.len(), 1);
+        SYNC_FAILS.set(true);
+        let result = run_checked(&pending[0], &|_| None);
+        SYNC_FAILS.set(false);
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(dir.join(backup)).unwrap(), b"old");
+        watch.failed(backup.as_bytes());
+        look(&e, &mut watch, Some(&dir), None);
+        assert_eq!(std::fs::read(dir.join(backup)).unwrap(), b"new");
+        assert!(!dir.join("quick.fos.bak.part").exists());
+
+        let disk = &mut engine_platform::state_mut(&mut e.kernel.platform).disk;
+        for name in std::iter::once(backup).chain(unrelated) {
+            disk.files.remove(name.as_bytes());
+            disk.deleted.insert(name.as_bytes().to_vec());
+            disk.gone(name.as_bytes());
+        }
+        look(&e, &mut watch, Some(&dir), None);
+        assert!(!dir.join(backup).exists());
+        for name in unrelated {
+            assert_eq!(std::fs::read(dir.join(name)).unwrap(), b"old");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn new_and_changed_saves_are_copied_once_each() {
         let dir = std::env::temp_dir().join(format!("nv-save-out-{}", std::process::id()));
@@ -1839,13 +1924,23 @@ mod tests {
             "notes.part",
             "c.fos",
             "c.fos.txt.part",
+            "d.FOS.bak.BAK.part",
+            "note.bak.part",
         ] {
             std::fs::write(dir.join(name), b"x").unwrap();
         }
         let mut removed = clean_parts(&dir);
         removed.sort();
-        assert_eq!(removed, ["a.fos.part", "b.NVSE.part", "c.fos.txt.part"]);
-        for kept in ["a.fos", "notes.part", "c.fos"] {
+        assert_eq!(
+            removed,
+            [
+                "a.fos.part",
+                "b.NVSE.part",
+                "c.fos.txt.part",
+                "d.FOS.bak.BAK.part"
+            ]
+        );
+        for kept in ["a.fos", "notes.part", "c.fos", "note.bak.part"] {
             assert!(dir.join(kept).exists(), "{kept}");
         }
         let _ = std::fs::remove_dir_all(&dir);
