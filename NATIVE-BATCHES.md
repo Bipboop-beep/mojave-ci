@@ -129,7 +129,7 @@ Files are under `crates/engine-core/src/`.
 | Batch | Files | Left / at creation | Overridable | Earlier claim |
 | --- | --- | --- | ---: | --- |
 | core-001 | `units/crt.rs` 00401000-00ed1153 | done (0 / 58) | 0 |  |
-| core-002 | `units/crt.rs` 00ed115c-00ee3908, `platform.rs` | done (0 / 70) | 0 |  |
+| core-002 | `units/crt.rs` 00ed115c-00ee3908, `platform.rs`, `units/platform/heap_calls.rs` | done (0 / 70) | 0 |  |
 | core-003 | `units/crt/fdiv.rs` | done (0 / 64) | 0 |  |
 | core-004 | `units/crt/glue.rs` | done (0 / 34) | 0 |  |
 | core-005 | `units/crt/math.rs` | done (0 / 93) | 0 |  |
