@@ -14,7 +14,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates/nvinspect/tests/mod_support"))
 from registration import TYPED, collect, module
 from calls import resolve
-from rust import clean, parse, imports, IMPORT, LEX
+from rust import clean, end_group, parse, imports, IMPORT, LEX
 
 
 def git(*args):
@@ -87,7 +87,9 @@ def aliases(path, text):
 def tokens(text, moved, path, names={}):
     literals = []
     code = clean(text, literals)
-    code = re.sub(r"\bpub(?:\s*\([^)]*\))?\s+", "", code)
+    # The item visibility is compared separately. Keep nested visibilities in the code.
+    if match := visibility_match(code):
+        code = code[:match.start()] + code[match.end():]
     # Only the module qualifier of an item in this plan may follow the move.
     def retarget(match):
         parts = absolute(path, tuple(match[0].split("::")), names)
@@ -128,6 +130,37 @@ def family_table(commit, family):
     return list(reached.items())
 
 
+def split_tests(source, targets, base):
+    """Read inline tests as the same module in its own file on both sides."""
+    for row, target in targets.items():
+        if row[0] != "tests":
+            continue
+        if target != module(source) / "tests.rs" or git("ls-tree", base, "--", target):
+            raise ValueError(f"{target.as_posix()}: move inline tests to a new tests.rs under their parent")
+        text = git("show", f"{base}:{source.as_posix()}").decode()
+        start = sum(map(len, text.splitlines(True)[:int(row[2])-1]))
+        code = clean(text)
+        declaration = re.compile(r"\bmod\s+tests\s*\{").search(code, start)
+        if not declaration:
+            raise ValueError(f"{source.as_posix()}: expected an inline tests module")
+        opening = declaration.end() - 1
+        end = end_group(code, opening)
+        body = text[opening+1:end-1]
+        # Preserve subsequent inventory line numbers for other moves in this plan.
+        parent = text[:opening] + ";" + "\n" * body.count("\n") + text[end:]
+        return {source: parent, target: body}
+    return {}
+
+
+def visibility_match(code):
+    pos = 0
+    while token := re.compile(r"\S").search(code, pos):
+        if token[0] != "#":
+            return re.compile(r"pub\b(?:\s*\([^)]*\))?").match(code, token.start())
+        pos = end_group(code, code.index("[", token.start()))
+    return None
+
+
 def check(base, head, source, plan):
     # This command certifies engine-typed splits only. Core, import tables, their readers,
     # extender paths, manifests, the overridable list and family provider stay byte-identical.
@@ -161,18 +194,28 @@ def check(base, head, source, plan):
                          for p in (source, candidates[0])}
     if source not in changed or not targets:
         raise ValueError(f"{source.as_posix()}: no planned move in this range")
+    inline = split_tests(source, targets, base)
+    # The body is already in its destination. Its declaration stays in the parent.
+    targets = {row: path for row, path in targets.items() if row[0] != "tests"}
     before, after = Counter(), Counter()
+    access = {}
+    changes = []
     comments, uses, declarations = Counter(), {}, Counter()
+    globs = Counter()
     surviving = set()
     attributes = Counter()
     old_names = {row[1] for row in plan}
     new_modules = {p.stem for p in targets.values()}
     split = {place for places in moved.values() for place in places}
     for commit, records in [(base, before), (head, after)]:
+        occurrences = Counter()
         for path in sorted(changed):
-            if not git("ls-tree", commit, "--", path):
+            if commit == base and path in inline:
+                text = inline[path]
+            elif git("ls-tree", commit, "--", path):
+                text = git("show", f"{commit}:{path.as_posix()}").decode()
+            else:
                 continue
-            text = git("show", f"{commit}:{path.as_posix()}").decode()
 
             sign = 1 if commit == base else -1
             for attr in re.findall(r"^\s*(#!\[[^\n]+)", text, re.M):
@@ -183,6 +226,9 @@ def check(base, head, source, plan):
             for tree in IMPORT.findall(clean(text)):
                 for full, alias in imports(tree):
                     full = absolute(path, full)
+                    if path in inline and alias == "*":
+                        globs[path, full] += sign
+                        continue
                     binding = (path, alias)
                     if commit == head:
                         surviving.add((alias,full))
@@ -194,17 +240,34 @@ def check(base, head, source, plan):
                         if full not in split and not (full[-1] in old_names and full[-2:-1] in
                                 [(name,) for name in new_modules | {source.stem}]):
                             raise ValueError(f"{path.as_posix()}: review changed import {alias} from {full}")
+            mapping = targets if commit == base and path == source else {}
+            lines = text.splitlines(True)
             for row in inventory(text.encode()):
                 kind, name, first, last, _ = row
+                target = mapping.get(row, path)
+                # Conditional definitions can share a name.
+                identity = target, kind, name
+                occurrences[identity] += 1
+                key = identity, occurrences[identity]
+                chunk = clean("".join(lines[int(first)-1:int(last)]))
+                match = visibility_match(chunk)
+                vis = " ".join(match[0].split()) if match else "private"
+                if commit == base:
+                    access[key] = vis
+                elif key in access and access[key] != vis:
+                    changes.append(f"{target.as_posix()}: {name}: {access[key]} -> {vis}")
                 if kind != "other":
                     continue
-                chunk = clean("\n".join(text.splitlines()[int(first)-1:int(last)]))
                 if re.search(r"\bmod \w+;",chunk):
                     if "#[" in chunk:
                         attributes[path, name, tuple(re.findall(r"#\[[^\n]+", "".join(text.splitlines(True)[int(first)-1:int(last)])))] += sign
                     declarations[path,name] += sign
-            mapping = targets if commit == base and path == source else None
             records.update(items(path, text, moved, mapping))
+    if changes:
+        raise ValueError("\n".join(changes + ["Put the visibility change in a commit of its own before the move."]))
+    for (path, full), delta in globs.items():
+        if delta:
+            raise ValueError(f"{path.as_posix()}: review changed glob import {'::'.join(full)}")
     for key, delta in attributes.items():
         if delta:
             raise ValueError(f"Review changed module attributes {key}")
@@ -235,6 +298,8 @@ def main():
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--head")
     args = parser.parse_args()
+    if TYPED not in args.source.parents or ".." in args.source.parts:
+        raise ValueError("This checker covers engine-typed only. Choose a file under crates/engine-typed/src.")
     base = git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}").decode().strip()
     raw = git("show", f"{base}:{args.source.as_posix()}")
     if not args.plan:

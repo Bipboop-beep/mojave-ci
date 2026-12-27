@@ -3,8 +3,10 @@ from collections import Counter
 from pathlib import Path, PureWindowsPath
 import runpy
 import re
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import calls
 import registration as reg
@@ -162,6 +164,54 @@ class Observations(unittest.TestCase):
 
 
 class Moves(unittest.TestCase):
+    def test_typed_only(self):
+        for args in ([], ["--plan", "missing.tsv"], ["--plan", "missing.tsv", "--head", "HEAD"]):
+            with patch.object(sys, "argv", ["check-move", "HEAD", "crates/engine-core/src/mem.rs", *args]):
+                with self.assertRaisesRegex(ValueError, "engine-typed only"):
+                    move["main"]()
+
+    def split(self, old, parent, child, name, item=None):
+        target = FILE.with_suffix("") / (name + ".rs")
+        files = {("base", FILE): old, ("head", FILE): parent, ("head", target): child}
+        def git(command, *args):
+            if command == "diff":
+                return f"{FILE.as_posix()}\0{target.as_posix()}\0".encode()
+            if command == "ls-tree":
+                return (args[0], args[-1]) in files
+            commit, path = args[0].split(":", 1)
+            return files[commit, Path(path)].encode()
+        plan = [(*row, "child::" + name if row[1] == (item or name) else "stays")
+                for row in move["inventory"](old.encode())]
+        with patch.dict(move["check"].__globals__, git=git, family_table=lambda *_: []):
+            move["check"]("base", "head", FILE, plan)
+
+    def test_inline_tests(self):
+        parent = "use super::*;\n#[cfg(test)]\nmod tests"
+        body = "use super::*;\n#[test]\nfn works() { run(); }\n"
+        old = parent + " {\n" + body + "}\n"
+        self.split(old, parent + ";\n", body, "tests")
+        with self.assertRaisesRegex(ValueError, "glob import"):
+            self.split(old, "#[cfg(test)]\nmod tests;\n", body, "tests")
+        for changed in (body.replace("super", "crate"), body.replace("run()", "other()")):
+            with self.assertRaises(ValueError):
+                self.split(old, parent + ";\n", changed, "tests")
+
+    def test_visibility(self):
+        old = "const LIMIT: u32 = 1;\npub(super) fn kept() {}\n"
+        parent = "mod lists;\npub(super) fn kept() {}\n"
+        child = "const LIMIT: u32 = 1;\n"
+        self.split(old, parent, child, "lists", "LIMIT")
+        with self.assertRaises(ValueError) as error:
+            self.split(old, parent.replace("pub(super)", "pub"), "pub(crate) " + child, "lists", "LIMIT")
+        self.assertIn("LIMIT: private -> pub(crate)", str(error.exception))
+        self.assertIn("kept: pub(super) -> pub", str(error.exception))
+        self.assertIn("commit of its own", str(error.exception))
+
+        variants = "#[cfg(unix)]\nfn f() {}\n#[cfg(windows)]\npub fn f() {}\n"
+        with self.assertRaisesRegex(ValueError, "f: private -> pub"):
+            self.split(old + variants, parent + variants.replace("fn f", "pub fn f", 1),
+                       child, "lists", "LIMIT")
+
     def test_folder(self):
         nested = FILE.with_suffix("") / "projection.rs"
         self.assertEqual(move["absolute"](nested, ("super", "copy_point")),

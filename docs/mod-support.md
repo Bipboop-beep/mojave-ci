@@ -73,6 +73,11 @@ cargo test --locked -p nvinspect
 
 ## Check a move
 
+The checker covers splits under `crates/engine-typed/src` only. Keep
+each item's visibility unchanged, including items left in the original
+file. If an item needs wider visibility, make that change in a commit
+of its own before generating the plan.
+
 Keep a split separate from behavior changes. Generate a plan outside the
 repository. On a fresh branch use the merge base below. If other changes
 precede the move, set `base` to the commit immediately before it.
@@ -87,7 +92,11 @@ Keep the hash and first five columns. In the last column leave `stays`
 or write the destination module name. In `../split.md` use a heading
 such as `### geometry_decal` for each module, including the original.
 Under it give one line like `- 00683900 fn_00683900` per marked function.
-Review the two files together. Validate the plan first, then the commits.
+To move inline tests from `resort.rs` to `resort/tests.rs`, give the
+`tests` row the destination `resort::tests`. Keep `#[cfg(test)] mod tests;`
+in the parent and move the body, including `use super::*;`, to the new
+file. Review the two plan files together. Validate the plan first, then
+the commits.
 
 ```sh
 scripts/check-move "$base" "$file" --plan ../split.tsv
