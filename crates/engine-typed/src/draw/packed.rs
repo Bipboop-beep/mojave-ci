@@ -428,9 +428,9 @@ pub fn draw_points(e: &mut Engine, this: Ptr, geometry: Ptr) {
             own::camera_vector(e, t, to, out);
         }
         let (stride, declaration) = if arrays.bytes != 0 {
-            (0x28u32, declaration_with_byte(e, this))
+            (0x28u32, typed_call!(FAMILY, 0x00e6_9790, declaration_with_byte(e, this)))
         } else {
-            (0x24u32, declaration(e, this))
+            (0x24u32, typed_call!(FAMILY, 0x00e6_96a0, declaration(e, this)))
         };
         typed_call!(
             crate::shader::FAMILY,
@@ -480,29 +480,37 @@ pub fn draw_points(e: &mut Engine, this: Ptr, geometry: Ptr) {
         }
         let points = low16(count);
         if arrays.bytes != 0 {
-            build_quads_with_byte(
-                e,
-                this,
-                base,
-                arrays.positions,
-                arrays.colors,
-                arrays.sizes,
-                arrays.scales,
-                arrays.angles,
-                arrays.bytes,
-                points,
+            typed_call!(
+                FAMILY,
+                0x00e6_ab40,
+                build_quads_with_byte(
+                    e,
+                    this,
+                    base,
+                    arrays.positions,
+                    arrays.colors,
+                    arrays.sizes,
+                    arrays.scales,
+                    arrays.angles,
+                    arrays.bytes,
+                    points
+                )
             );
         } else {
-            build_quads(
-                e,
-                this,
-                base,
-                arrays.positions,
-                arrays.colors,
-                arrays.sizes,
-                arrays.scales,
-                arrays.angles,
-                points,
+            typed_call!(
+                FAMILY,
+                0x00e6_9ea0,
+                build_quads(
+                    e,
+                    this,
+                    base,
+                    arrays.positions,
+                    arrays.colors,
+                    arrays.sizes,
+                    arrays.scales,
+                    arrays.angles,
+                    points
+                )
             );
         }
         let streams = e.mem.u32(t + 0x8bc);

@@ -9189,9 +9189,9 @@ pub fn fn_00e70140(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: Ptr) {
             }
         }
         let (stride, declaration) = if bytes != 0 {
-            (0x28u32, fn_00e69790(e, this))
+            (0x28u32, e.call(0x00e6_9790, &args![this]).u32())
         } else {
-            (0x24u32, fn_00e696a0(e, this))
+            (0x24u32, e.call(0x00e6_96a0, &args![this]).u32())
         };
         e.call(DATA_SET_SECOND_00E8F040, &args![buffer, declaration]);
         if e.mem.u32(buffer.wrapping_add(0x20)) > 0 {
@@ -9223,12 +9223,14 @@ pub fn fn_00e70140(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: Ptr) {
         }
         let count16 = count as u16;
         if bytes != 0 {
-            fn_00e6ab40(
-                e, this, base, positions, colors, sizes, scales, angles, bytes, count16,
+            e.call(
+                0x00e6_ab40,
+                &args![this, base, positions, colors, sizes, scales, angles, bytes, count16],
             );
         } else {
-            fn_00e69ea0(
-                e, this, base, positions, colors, sizes, scales, angles, count16,
+            e.call(
+                0x00e6_9ea0,
+                &args![this, base, positions, colors, sizes, scales, angles, count16],
             );
         }
         let streams = e.get(this, NiDX9Renderer::object_8bc);

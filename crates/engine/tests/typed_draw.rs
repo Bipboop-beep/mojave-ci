@@ -24,6 +24,11 @@ use engine_typed::{crt, culling, dispatch, pathing, shader};
 
 #[path = "typed_draw/movie.rs"]
 mod movie;
+#[allow(dead_code)]
+#[path = "support/stand_ins.rs"]
+mod reached;
+#[path = "typed_draw/replaced_callees.rs"]
+mod replaced_callees;
 #[path = "typed_draw/tri_shapes.rs"]
 mod tri_shapes;
 #[path = "typed_draw/unplaced_b_g5.rs"]
