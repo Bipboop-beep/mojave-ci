@@ -1837,6 +1837,44 @@ fn tesobjectcell_query_cell_is_interior_paths() {
 }
 
 #[test]
+fn vector_to_ni_reaches_replaced_entity_getter() {
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    Diff::new(entry!(
+        0x0056_0d50,
+        reference_streams::tesobjectrefr_invoke_vector_to_ni(Ptr, Ptr)
+    ))
+    .family_with_doubles(&engine_typed::collision::COLLISION)
+    .inputs(&[Input::Of(SEEDS)])
+    .setup(move |e, case| {
+        let proxy = 0x3210_0000;
+        let dest = 0x3210_0100;
+        let replacement = case.word(0);
+        e.register_double(0x004a_e750, move |_, _| Ret {
+            eax: proxy,
+            ..Ret::default()
+        });
+        let count = seen.clone();
+        e.register_double(0x0056_0dc0, move |_, a| {
+            assert_eq!(a, [proxy]);
+            count.set(count.get() + 1);
+            Ret {
+                eax: replacement,
+                ..Ret::default()
+            }
+        });
+        e.register_double(0x0045_8620, move |_, a| {
+            assert_eq!(a, [dest, replacement]);
+            Ret::default()
+        });
+        vec![0x3210_0200, dest]
+    })
+    .run()
+    .assert_same();
+    assert_ne!(calls.get(), 0);
+}
+
+#[test]
 fn tesobjectrefr_invoke_vector_to_ni_paths() {
     Diff::new(entry!(
         0x0056_0d50,

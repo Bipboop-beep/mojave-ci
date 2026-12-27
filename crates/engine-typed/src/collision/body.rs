@@ -323,7 +323,7 @@ pub fn linear_velocity(e: &mut Engine, this: Ptr) -> Ptr {
     if entity == 0 {
         e.call(ZERO_VECTOR_GETTER, &args![]).ptr()
     } else {
-        linear_velocity_of(e, Ptr::new(entity))
+        typed_call!(FAMILY, 0x0056_0dc0, linear_velocity_of(e, Ptr::new(entity)))
     }
 }
 

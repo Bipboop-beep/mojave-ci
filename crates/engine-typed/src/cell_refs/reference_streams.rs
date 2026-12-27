@@ -63,21 +63,6 @@ fn component_ni_pointer_release(e: &mut Engine, handle: Ptr) {
     );
 }
 
-fn component_entity_first_velocity(e: &mut Engine, this: Ptr) -> Ptr {
-    let part = engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x009d_9f40,
-        crate::dispatch::scene::part_e0(e, crate::word_as(this))
-    )
-    .addr();
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0045_c650,
-        crate::cell_refs::tes_p2::fn_0045c650(e, crate::word_as(part))
-    ))
-    .ptr::<()>()
-}
-
 fn component_body_first_velocity(e: &mut Engine, this: Ptr) -> Ptr {
     let entity = engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -92,7 +77,11 @@ fn component_body_first_velocity(e: &mut Engine, this: Ptr) -> Ptr {
         ))
         .ptr::<()>()
     } else {
-        component_entity_first_velocity(e, Ptr::<()>::new(entity))
+        engine_core::typed_call!(
+            crate::collision::FAMILY,
+            0x0056_0dc0,
+            crate::collision::body::linear_velocity_of(e, Ptr::new(entity))
+        )
     }
 }
 

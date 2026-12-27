@@ -466,6 +466,40 @@ fn collision_quaternion_rounding() {
 }
 
 #[test]
+fn collision_linear_velocity_reaches_replaced_entity_getter() {
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    let expected = std::rc::Rc::new(std::cell::Cell::new(0));
+    let proxies = expected.clone();
+    Diff::new(entry!(0x0056_0d80, body::linear_velocity(Ptr<_>) -> Ptr<_>))
+        .family_with_doubles(&collision::COLLISION)
+        .family(&dispatch::DISPATCH)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(move |e, case| {
+            stand_ins(e, 0);
+            let reference = block(e, 0x40, &[0; 16]);
+            let entity = e.mem.alloc(0x200);
+            let proxy = if case.word(0) == 1 { entity } else { 0 };
+            e.mem.set_u32(reference + 8, proxy);
+            if proxy != 0 {
+                proxies.set(proxies.get() + 1);
+            }
+            let calls = seen.clone();
+            e.register_double(0x0056_0dc0, move |_, a| {
+                assert_ne!(proxy, 0);
+                assert_eq!(a, [entity]);
+                calls.set(calls.get() + 1);
+                (entity + 0x40).into_ret()
+            });
+            vec![reference]
+        })
+        .run()
+        .assert_same();
+    assert_ne!(calls.get(), 0);
+    assert_eq!(calls.get(), expected.get());
+}
+
+#[test]
 fn collision_linear_velocity() {
     // No controller, a controller without a proxy, a proxy.
     Diff::new(entry!(0x0056_0d80, body::linear_velocity(Ptr<_>) -> Ptr<_>))

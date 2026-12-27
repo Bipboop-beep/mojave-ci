@@ -4372,7 +4372,7 @@ pub fn fn_00560d80(e: &mut Engine, this: Ptr) -> Ptr {
     if entity == 0 {
         e.call(ZERO_VECTOR_GETTER, &args![]).ptr()
     } else {
-        fn_00560dc0(e, Ptr::new(entity))
+        e.call(0x0056_0dc0, &args![entity]).ptr()
     }
 }
 
