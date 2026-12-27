@@ -880,3 +880,27 @@ fn get_distance_between_facing_actors_scratch() {
         },
     );
 }
+
+#[test]
+fn is_target_in_hit_cone_scratch() {
+    super::compare_scratch(
+        entry!(0x009a_6ae0, facing::is_target_in_hit_cone(Ptr, Ptr, Ptr) -> bool),
+        0x48,
+        &[0, 4],
+        |e| {
+            setup_world(e);
+            e.mem.set_u32(PLAYER_CHARACTER, 0xdead_beef);
+            e.mem.set_f32(HEADING_SLOT, 4.0);
+            let actor = alloc_ref(e, RefSpec::default());
+            let target = alloc_ref(
+                e,
+                RefSpec {
+                    pos: [0.0, 200.0, 0.0],
+                    is_actor: false,
+                    ..RefSpec::default()
+                },
+            );
+            vec![actor, target, 0]
+        },
+    );
+}

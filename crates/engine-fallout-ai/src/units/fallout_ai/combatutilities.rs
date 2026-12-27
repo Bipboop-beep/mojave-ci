@@ -1053,6 +1053,7 @@ pub fn fn_009a6ae0(e: &mut Engine, actor: Ptr, target: Ptr, angle_out: Ptr) -> b
             x87_add(heading, m32(e, local(0x8))),
             m32(e, local(0x24)),
         ));
+        e.mem.set_f32(local(0x44), difference);
         let difference = e.call(FLOAT_ABS, &args![difference]).f64();
         let to_degrees: f64 = e.global(DOUBLE_RADIANS_TO_DEGREES);
         store_f32(e, local(0x20), x87_mul(difference, to_degrees));
@@ -1060,6 +1061,7 @@ pub fn fn_009a6ae0(e: &mut Engine, actor: Ptr, target: Ptr, angle_out: Ptr) -> b
         if fcom(load_f32(e, local(0x20)), half_turn) & 0x41 == 0 {
             let full_turn: f64 = e.global(DOUBLE_360);
             let folded = float_arg(x87_sub(load_f32(e, local(0x20)), full_turn));
+            e.mem.set_f32(local(0x48), folded);
             let folded = e.call(FLOAT_ABS_2, &args![folded]).f32();
             e.mem.set_f32(local(0x20), folded);
         }
