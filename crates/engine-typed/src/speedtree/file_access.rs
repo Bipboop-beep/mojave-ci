@@ -60,7 +60,8 @@ pub fn parse_int(e: &mut Engine, file: Ptr<FileAccess>) -> i32 {
 pub fn parse_int_and_skip(e: &mut Engine, file: Ptr<FileAccess>) -> i32 {
     let index = e.get(file, FileAccess::cursor);
     let word = checked_byte(e, file, index);
-    advance(e, file, 8);
+    advance(e, file, 4);
+    advance(e, file, 4);
     e.mem.i32(word)
 }
 

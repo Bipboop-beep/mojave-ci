@@ -1429,3 +1429,21 @@ fn leaf_chunks() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn parse_int_and_skip_cursor_stores() {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        world(&mut e);
+        let file = word_file(&mut e, &[0x1b5e, 0xff11_2233, 0, 0x1b5d]);
+        e.mem.set_u32(file, 4);
+        e.mem.watch(file, 4, false);
+        let colour = if rewrite {
+            file_access::parse_int_and_skip(&mut e, Ptr::new(file))
+        } else {
+            e.call(0x00b3_ede0, &[file]).i32()
+        };
+        (colour, e.mem.take_watch_hits())
+    };
+    assert_eq!(run(false), run(true));
+}
