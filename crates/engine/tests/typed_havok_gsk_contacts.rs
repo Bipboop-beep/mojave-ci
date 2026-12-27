@@ -1627,6 +1627,35 @@ mod hkpgsk_geometry {
     }
 
     #[test]
+    fn hkp_gsk_linear_cast_triangle_scale() {
+        let mut e = Engine::new_untyped_for_test();
+        e.map(0x0100_0000, 0x0030_0000);
+        e.mem.set_f32(THREE, 3.0);
+        e.mem.set_f32(HALF, 0.5);
+        e.mem.set_f64(EDGE_TOLERANCE, 0.001);
+        e.mem.set_f64(LINEAR_CAST_BOUND_LIMIT, 1e14);
+        e.mem.set_f32(LINEAR_CAST_START_DISTANCE, 1e7);
+        let this = e.mem.alloc(0x200);
+        let (shape, _) = sphere(&mut e, 1.0, &[SPHERE_CENTRE]);
+        let support = e.mem.u32(e.mem.u32(shape) + 0x38);
+        // The cast starts with one B vertex. Supply the four-vertex case at dispatch.
+        e.register_double(support, move |e, a| {
+            st(e, a[2], SPHERE_CENTRE);
+            e.mem.set_u32(this + 4, 4);
+            Ret::default()
+        });
+        let ray = make_ray(&mut e, ORIGIN, [20.0, 0.0, 0.0, 0.0]);
+        let result = record(&mut e, 1.0);
+        let found = e.mem.alloc(4);
+        super::check_triangle_scale(
+            &mut e,
+            this,
+            0x00da_9b30,
+            &[this, found, shape, 0, 0, ray, result],
+        );
+    }
+
+    #[test]
     fn hkp_gsk_linear_cast() {
         engine_core::typed::diff::Diff::new(entry!(
             0x00da_9b30,
@@ -3236,6 +3265,19 @@ mod hkpgsk_numeric {
     }
 
     #[test]
+    fn hkp_gsk_get_closest_feature_triangle_scale() {
+        let mut e = Engine::new_untyped_for_test();
+        e.map(0x0100_0000, 0x0030_0000);
+        let (this, transform) = feature_setup(&mut e);
+        let (a, b) = shapes(&mut e, BASE, BASE);
+        let result = e.mem.alloc(0x10);
+        e.mem.set_u32(this, 1);
+        e.mem.set_u32(this + 4, 4);
+        e.mem.set_u32(this + 0x10, 1);
+        super::check_triangle_scale(&mut e, this, 0x00da_ad40, &[this, a, b, transform, result]);
+    }
+
+    #[test]
     fn hkp_gsk_get_closest_feature() {
         engine_core::typed::diff::Diff::new(entry!(0x00da_ad40, hkpgsk_numeric::hkp_gsk_get_closest_feature(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32),).havok_float()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])]).setup(|e,case| {
@@ -4307,4 +4349,22 @@ mod hkphingeconstraintdata_utility {
         .run()
         .assert_same();
     }
+}
+
+fn check_triangle_scale(e: &mut engine_core::Engine, this: u32, caller: u32, args: &[u32]) {
+    use engine_core::prelude::*;
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = std::rc::Rc::clone(&calls);
+    e.register_double(0x00da_8fb0, move |_, a| {
+        seen.borrow_mut().push(a.to_vec());
+        Ret {
+            eax: u32::MAX,
+            ..Ret::default()
+        }
+    });
+    e.call(caller, args);
+    assert_eq!(
+        *calls.borrow(),
+        [vec![this + 0xa0, this + 0x20, 1.0f32.to_bits()]]
+    );
 }

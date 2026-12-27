@@ -1212,7 +1212,7 @@ pub fn hkp_gsk_get_closest_feature(
                     let r = e
                         .call(
                             0x00da_8fb0,
-                            &engine_core::args![Ptr::<()>::new(b(0)), Ptr::<()>::new(a(0)), 1.0],
+                            &engine_core::args![Ptr::<()>::new(b(0)), Ptr::<()>::new(a(0)), 1.0f32],
                         )
                         .i32();
                     if r < 0 {
@@ -2316,7 +2316,7 @@ pub fn hkp_gsk_linear_cast(
                     let r = e
                         .call(
                             0x00da_8fb0,
-                            &engine_core::args![Ptr::<()>::new(b(0)), Ptr::<()>::new(a(0)), 1.0],
+                            &engine_core::args![Ptr::<()>::new(b(0)), Ptr::<()>::new(a(0)), 1.0f32],
                         )
                         .i32();
                     if r < 0 {
