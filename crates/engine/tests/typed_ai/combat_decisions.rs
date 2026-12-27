@@ -5080,7 +5080,7 @@ fn cover_safe() {
     ))
     .family(&engine_core::typed::leaf::LEAVES)
     .inputs(&[
-        Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
         Input::Of(&[0, 1, 0x100]),
         Input::Of(&[127, 128, 150, 151]),
     ])
@@ -5105,7 +5105,7 @@ fn cover_safe() {
         if mode >= 5 {
             e.mem.set_u8(cover + 0x4c, 2);
         }
-        if mode == 6 {
+        if mode >= 6 {
             e.map(0x0101_1000, 0x2000);
             e.mem.set_f64(0x0101_1588, 0.5);
             e.mem.set_f64(0x0101_2070, 1.0);
@@ -5119,7 +5119,8 @@ fn cover_safe() {
             for (base, y) in [(cover + 0x28, -1.0), (cover + 0x34, 1.0)] {
                 e.mem.set_f32(base, 32.0);
                 e.mem.set_f32(base + 4, y);
-                e.mem.set_f32(base + 8, 8.0);
+                let low = (mode == 7 && y < 0.0) || (mode == 8 && y > 0.0);
+                e.mem.set_f32(base + 8, if low { 0.0 } else { 8.0 });
             }
         }
         e.register_double(0x7710_0000, move |_, _| position.into_ret());
