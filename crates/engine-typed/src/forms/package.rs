@@ -1520,6 +1520,11 @@ pub fn set_never_run(e: &mut Engine, this: u32, reference: u32, value: u8) {
 /// The type 9 data's constructor: its vtable (over `TESPackageData`'s) and no second location.
 /// Returns `this`.
 pub fn type_9_data_construct(e: &mut Engine, this: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0067_ad20,
+        super::package_data::construct(e, this)
+    );
     e.mem.set_u32(this, TYPE_9_DATA_VTABLE);
     e.mem.set_u32(at(this, SMALL_SECOND_LOCATION), 0);
     this

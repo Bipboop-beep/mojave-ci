@@ -97,3 +97,11 @@ fn actor_data_save_kind() {
 fn actor_data_load_kind() {
     check_actor_kind(0x0047_ea70);
 }
+
+#[test]
+fn type_9_data_construct_sets_base_vtable() {
+    compare(&FORMS, 0x0067_acf0, |e| {
+        let data = e.mem.alloc(8);
+        (vec![data], data, 8)
+    });
+}

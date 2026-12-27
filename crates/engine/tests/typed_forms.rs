@@ -11536,7 +11536,7 @@ fn pf_set_is_created() {
 #[test]
 fn pf_type_9_data_construct() {
     Diff::new(entry!(0x0067_acf0, package::type_9_data_construct(u32) -> u32))
-        .pf_caller()
+        .pf_reads(&[0x0067_ad20])
         .setup(|e, _| {
             world(e);
             vec![ob_garbage(e, 8)]
