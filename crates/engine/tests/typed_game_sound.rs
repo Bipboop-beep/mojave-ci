@@ -1886,3 +1886,25 @@ fn play_state_changes() {
     );
     assert_eq!(play[0], play[1]);
 }
+
+#[test]
+fn open_stereo_flags() {
+    let wave = sound_stores(
+        entry!(0x00ae_b270, game_sound::sound::open(Ptr) -> u32),
+        open_wave_case,
+        &[2, 0, 0, 2, 0, 0x30],
+        &[8, 0x1a8],
+    );
+    assert_eq!(wave[0], wave[1]);
+}
+
+#[test]
+fn open_ogg_stereo_flags() {
+    let ogg = sound_stores(
+        entry!(0x00ae_bff0, game_sound::sound::open_ogg(Ptr) -> u32),
+        open_ogg_case,
+        &[6, 2, 0x40, 0],
+        &[8, 0x1a8],
+    );
+    assert_eq!(ogg[0], ogg[1]);
+}

@@ -1700,12 +1700,14 @@ pub fn open_ogg(e: &mut Engine, this: Ptr) -> u32 {
         0x00af_2100,
         decode(e, Ptr::new(reader), data, bytes)
     );
-    let flags = if field(e, this, SOUND_TYPE_FLAGS) & 1 != 0 || channels > 1 {
-        update_kind(e, this, |kind| (kind & !2) | 1);
-        0x40
+    if field(e, this, SOUND_TYPE_FLAGS) & 1 != 0 || channels > 1 {
+        set_field(e, this, BUFFER_FLAGS, 0x40);
+        update_kind(e, this, |kind| kind & !2);
+        update_kind(e, this, |kind| kind | 1);
     } else {
-        0x30010
-    };
+        set_field(e, this, BUFFER_FLAGS, 0x30010);
+    }
+    let flags = field(e, this, BUFFER_FLAGS);
     set_field(e, this, BUFFER_FLAGS, flags | 0x2a0);
     if preload {
         let bytes = half_second.wrapping_add(bytes);
@@ -2032,7 +2034,8 @@ fn open_wave(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u32 {
     set_field(e, this, BUFFER_DESC, 0x24);
     let kind = field(e, this, SOUND_TYPE_FLAGS);
     if e.mem.u16(wave + 2) > 1 && (kind & 1 == 0 || kind & 2 != 0) {
-        update_kind(e, this, |kind| (kind | 1) & !2);
+        update_kind(e, this, |kind| kind | 1);
+        update_kind(e, this, |kind| kind & !2);
         if field(e, this, SOUND_TYPE_FLAGS) & 0x0800_0000 == 0 {
             e.call(PRINT, &args![MULTI_CHANNEL, filename]);
         }
