@@ -1680,6 +1680,7 @@ fn load_numeric_id() {
 fn write_flags() {
     Diff::new(entry!(0x0048_4d60, tesform::write_flags(u32, u32)))
         .forms()
+        .compare_calls(&[0x0042_8110, 0x0042_80f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);
@@ -1695,6 +1696,7 @@ fn write_flags() {
 fn read_flags() {
     Diff::new(entry!(0x0048_4da0, tesform::read_flags(u32, u32)))
         .forms()
+        .compare_calls(&[0x0042_8110, 0x0042_80f0])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Flag,

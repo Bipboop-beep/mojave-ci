@@ -87,8 +87,6 @@ const COMPARE_MESSAGE: u32 = 0x0101_c978;
 // ---- what the one-line bodies read ----
 /// The target's byte order: not 0 when it stores multi-byte values big-endian (`00401500`).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// A save buffer's save kind, the word at +0x17 (`00428110`).
-const BUFFER_SAVE_KIND_AT: u32 = 0x17;
 /// `TESFile`: its flags (bit 0 a master, `00471c20`), its master list (`00464df0`), the next file
 /// of its chain (`00473c70`), its compile index (`00473250`), the current chunk's size
 /// (`00401660`) and whether it is byte-swapped (`00401680`).
@@ -329,7 +327,7 @@ fn component_to_form(e: &mut Engine, component: u32) -> u32 {
 /// Whether bit 0 of a save buffer's save kind is set (`00428110`'s word at +0x17 into a local,
 /// then `004280f0`'s test).
 fn buffer_saves_flags(e: &mut Engine, buffer: u32) -> bool {
-    e.mem.u32(buffer.wrapping_add(BUFFER_SAVE_KIND_AT)) & 1 != 0
+    super::component_queries::component_change_flags_have(e, engine_core::Ptr::new(buffer), 1)
 }
 
 // Typed from 004835e0
@@ -845,25 +843,36 @@ pub fn id_in_low_range(_e: &mut Engine, form_id: u32) -> bool {
     form_id != 0 && form_id <= 0x7ff
 }
 
+fn change_words(e: &mut Engine, changes: u32, extra: u32) -> (u32, u32) {
+    e.with_stack(8, |e, words| {
+        e.mem.set_u32(words.addr() + 4, extra);
+        e.mem.set_u32(words.addr(), changes);
+        (e.mem.u32(words.addr()), e.mem.u32(words.addr() + 4))
+    })
+}
+
 // Typed from 00484b60
 /// A change of `changes` on the form, to `BGSSaveLoadGame`'s add-change with a last word 0 (the
 /// exe stores `changes` into the outgoing word with `008c71b0`).
 pub fn add_change(e: &mut Engine, this: u32, changes: u32) {
+    let (changes, extra) = change_words(e, changes, 0);
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
-    e.call(BGS_ADD_CHANGE, &args![bgs, this, changes, 0u32]);
+    e.call(BGS_ADD_CHANGE, &args![bgs, this, changes, extra]);
 }
 
 // Typed from 00484b90
 /// `TESForm::ForceChange` (Xbox PDB): [`add_change`] with a last word 1.
 pub fn force_change(e: &mut Engine, this: u32, changes: u32) {
+    let (changes, extra) = change_words(e, changes, 1);
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
-    e.call(BGS_ADD_CHANGE, &args![bgs, this, changes, 1u32]);
+    e.call(BGS_ADD_CHANGE, &args![bgs, this, changes, extra]);
 }
 
 // Typed from 00484bc0
 /// The form and `changes` to the add-change's sibling (`0084a780`), the word stored as in
 /// [`add_change`].
 pub fn change_sibling(e: &mut Engine, this: u32, changes: u32) {
+    let changes = with_item(e, changes, |e, word| e.mem.u32(word));
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
     typed_call!(
         crate::save::FAMILY,
@@ -2052,12 +2061,12 @@ fn read_float(e: &mut Engine, file: u32, buffer: u32, offset: u16) -> (f32, u16)
         let copy = locals.addr();
         copy_memory(e, copy, buffer.wrapping_add(u32::from(offset)), 4u32);
         let bits = x87_quiet_bits(e.mem.u32(copy));
-        let bits = if file_is_swapped(e, file) {
-            bits.swap_bytes()
-        } else {
-            bits
-        };
-        f32::from_bits(bits)
+        let work = copy + 4;
+        e.mem.set_u32(work, bits);
+        if file_is_swapped(e, file) {
+            swap_word(e, work);
+        }
+        e.mem.f32(work)
     });
     (value, offset.wrapping_add(4))
 }

@@ -117,3 +117,59 @@ fn copy_flags_from_interleaves_style_and_bits() {
         (vec![target, source], target, 0x4c)
     });
 }
+
+fn check_form_word(at: u32) {
+    compare(&FORMS, at, |e| {
+        e.map(0x011d_d000, 4096);
+        let form = e.mem.alloc(64);
+        let buffer = e.mem.alloc(64);
+        e.mem.set_u32(buffer + 0x17, 0x20);
+        answer(e, 0x0084_a690, 0);
+        answer(e, 0x0084_a780, 0);
+        let arg = if at >= 0x0048_4d60 { buffer } else { 1 };
+        (vec![form, arg], e.next_stack_local(8), 8)
+    });
+}
+
+#[test]
+fn tes_form_add_change_word() {
+    check_form_word(0x0048_4b60);
+}
+
+#[test]
+fn tes_form_force_change_word() {
+    check_form_word(0x0048_4b90);
+}
+
+#[test]
+fn tes_form_change_sibling_word() {
+    check_form_word(0x0048_4bc0);
+}
+
+#[test]
+fn tes_form_write_flags_word() {
+    check_form_word(0x0048_4d60);
+}
+
+#[test]
+fn tes_form_read_flags_word() {
+    check_form_word(0x0048_4da0);
+}
+
+#[test]
+fn tes_form_read_float_word() {
+    compare(&FORMS, 0x0048_61f0, |e| {
+        super::world(e);
+        let form = super::form(e, 0x28, 0, 1);
+        super::components(e, form, 8);
+        e.mem.set_u32(super::CHUNK_FLOAT, 1f32.to_bits());
+        e.mem.set_u32(super::CHUNK_FLOAT_AT, 0);
+        let file = super::file(e, false);
+        e.mem
+            .set_u32(file + super::chunks::TAG, u32::from_le_bytes(*b"DATA"));
+        e.mem.set_u32(file + super::FILE_CHUNK_SIZE_AT, 4);
+        let dest = e.mem.alloc(4);
+        let work = e.with_stack(4, |e, _| e.next_stack_local(8) + 4);
+        (vec![form, file, dest, 0], work, 4)
+    });
+}
