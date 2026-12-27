@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod cases {
+    use super::super::*;
     use crate::units::platform::tests::{call, kernel_engine, VIRTUAL_ALLOC, VIRTUAL_FREE};
     use crate::units::platform::*;
 
