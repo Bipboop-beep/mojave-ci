@@ -1131,9 +1131,8 @@ pub fn shadow_scene_node_update_queued_object_lighting_ov2(
         let child = e.mem.u32(children.wrapping_add(4 * index));
         if child != 0 {
             let r = if e.vcall(child, SLOT_IS_TRI_BASED_GEOM, &args![]).u32() != 0 {
-                shadow_scene_node_update_queued_object_lighting(
-                    e, child, first, second, third, fourth,
-                )
+                e.call(0x00b5_b260, &args![child, first, second, third, fourth])
+                    .u8()
             } else {
                 shadow_scene_node_update_queued_object_lighting_ov2(
                     e, child, first, second, third, fourth,
@@ -1178,7 +1177,8 @@ pub fn shadow_scene_node_update_queued_object_lighting_list_ov2(
         let child = e.mem.u32(children.wrapping_add(4 * index));
         if child != 0 {
             let r = if e.vcall(child, SLOT_IS_TRI_BASED_GEOM, &args![]).u32() != 0 {
-                shadow_scene_node_update_queued_object_lighting_list(e, child, first, second, third)
+                e.call(0x00b5_b410, &args![child, first, second, third])
+                    .u8()
             } else {
                 shadow_scene_node_update_queued_object_lighting_list_ov2(
                     e, child, first, second, third,
@@ -2855,22 +2855,14 @@ pub fn shadow_scene_node_update_queued_object_lighting_start(
     }
     if collect & 0xff == 0 {
         if e.vcall(object, SLOT_IS_TRI_BASED_GEOM, &args![]).u32() != 0 {
-            shadow_scene_node_update_queued_object_lighting(
-                e,
-                object,
-                scene_node,
-                skip_culled,
-                rooms,
-                others,
+            e.call(
+                0x00b5_b260,
+                &args![object, scene_node, skip_culled, rooms, others],
             );
         } else {
-            shadow_scene_node_update_queued_object_lighting_ov2(
-                e,
-                object,
-                scene_node,
-                skip_culled,
-                rooms,
-                others,
+            e.call(
+                0x00b5_c490,
+                &args![object, scene_node, skip_culled, rooms, others],
             );
         }
         return 1;
@@ -2947,13 +2939,7 @@ pub fn shadow_scene_node_update_queued_object_lighting_start(
             e.call(CRT_QSORT, &args![array, count, 4u32, 0x00b5_aa70u32]);
         }
         e.mem.set_u32(array.wrapping_add(4 * count), 0);
-        shadow_scene_node_update_queued_object_lighting_list_ov2(
-            e,
-            object,
-            scene_node,
-            array,
-            skip_culled,
-        );
+        e.call(0x00b5_c5c0, &args![object, scene_node, array, skip_culled]);
         e.call(SCRAP_HEAP_DEALLOCATE, &args![heap, array]);
     });
     1

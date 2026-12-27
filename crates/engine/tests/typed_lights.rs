@@ -12,6 +12,11 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::lights::{self, walk};
 
+#[allow(dead_code)]
+#[path = "support/stand_ins.rs"]
+mod reached;
+#[path = "typed_lights/replaced_callees.rs"]
+mod replaced_callees;
 #[path = "typed_lights/scene_node.rs"]
 mod scene_node;
 #[path = "typed_lights/update.rs"]
@@ -1129,7 +1134,7 @@ mod queue {
     }
 
     /// The doubles of the drain's callees, on top of the walk tests' ones.
-    fn queue_stand_ins(e: &mut Engine) {
+    pub(super) fn queue_stand_ins(e: &mut Engine) {
         stand_ins(e);
         e.map(0x0102_3000, 0x1000);
         e.map(0x010a_2000, 0x1000);
@@ -1225,7 +1230,7 @@ mod queue {
     }
 
     /// The scene node with its light list (`lights`) and the scene node pointer.
-    fn scene_node(e: &mut Engine, lights: &[u32]) -> u32 {
+    pub(super) fn scene_node(e: &mut Engine, lights: &[u32]) -> u32 {
         let node = e.mem.u32(0x011f_91c8);
         list(e, node + 0xb4, lights);
         node
@@ -1233,7 +1238,7 @@ mod queue {
 
     /// The parent of kind `kind` (0 none, 1 a room, 2 the other kind, 3 some other object) holding
     /// `lights` in its array.
-    fn parent(e: &mut Engine, kind: u32, lights: &[u32]) -> u32 {
+    pub(super) fn parent(e: &mut Engine, kind: u32, lights: &[u32]) -> u32 {
         let rtti = match kind {
             0 => return 0,
             1 => ROOM_RTTI,

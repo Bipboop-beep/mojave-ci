@@ -484,7 +484,11 @@ pub fn update_tree(
     others: u32,
 ) -> u8 {
     walk_tree(e, object, &mut |e, geometry| {
-        update_geometry(e, geometry, node, unused, rooms, others)
+        typed_call!(
+            super::FAMILY,
+            0x00b5_b260,
+            update_geometry(e, geometry, node, unused, rooms, others)
+        )
     })
 }
 
@@ -493,7 +497,11 @@ pub fn update_tree(
 /// object walk with [`update_geometry_list`] for the geometries.
 pub fn update_tree_list(e: &mut Engine, object: u32, first: u32, lights: u32, third: u32) -> u8 {
     walk_tree(e, object, &mut |e, geometry| {
-        update_geometry_list(e, geometry, first, lights, third)
+        typed_call!(
+            super::FAMILY,
+            0x00b5_b410,
+            update_geometry_list(e, geometry, first, lights, third)
+        )
     })
 }
 
@@ -523,9 +531,17 @@ pub fn update_start(e: &mut Engine, object: u32, node: u32, skip_culled: u32, co
     }
     if collect & 0xff == 0 {
         if walk::slot_word(e, object, SLOT_IS_TRI_BASED_GEOM) != 0 {
-            update_geometry(e, object, node, skip_culled, from.rooms, from.others);
+            let _: u8 = typed_call!(
+                super::FAMILY,
+                0x00b5_b260,
+                update_geometry(e, object, node, skip_culled, from.rooms, from.others)
+            );
         } else {
-            update_tree(e, object, node, skip_culled, from.rooms, from.others);
+            let _: u8 = typed_call!(
+                super::FAMILY,
+                0x00b5_c490,
+                update_tree(e, object, node, skip_culled, from.rooms, from.others)
+            );
         }
         return 1;
     }
@@ -578,7 +594,11 @@ pub fn update_start(e: &mut Engine, object: u32, node: u32, skip_culled: u32, co
             e.call(QSORT, &args![array, count, 4u32, LUMINANCE_COMPARE]);
         }
         e.mem.set_u32(array.wrapping_add(4 * count), 0);
-        update_tree_list(e, object, node, array, skip_culled);
+        let _: u8 = typed_call!(
+            super::FAMILY,
+            0x00b5_c5c0,
+            update_tree_list(e, object, node, array, skip_culled)
+        );
         e.call(SCRAP_DEALLOCATE, &args![heap, array]);
     });
     1
