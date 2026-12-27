@@ -13,10 +13,13 @@
 //! control word, so every comparison runs under both words by default (the family is
 //! [`engine_typed::animation::ANIMATION`], `Threads::Both`).
 
+use super::reached::{Reached, LOCAL};
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::{path_controller, ANIMATION};
+use std::cell::Cell;
+use std::rc::Rc;
 
 const VT_FN: u32 = 0x00ff_2000;
 const VT_SLOTS: u32 = 0x100;
@@ -1123,4 +1126,389 @@ fn path_controller_create_clone() {
     })
     .run()
     .assert_same();
+}
+
+// ---- The family's own functions replaced ----
+
+const KEY_INFO: u32 = 0x00a4_9d00;
+const GEN_PATH_INTERP: u32 = 0x00a4_9e10;
+const CALC_REF_FRAME: u32 = 0x00a4_9e70;
+const SPEED: u32 = 0x00a4_a610;
+const LENGTH: u32 = 0x00a4_a6a0;
+const TOTAL: u32 = 0x00a4_a8e0;
+const CONSTANT_SPEED_SEGMENT: u32 = 0x00a4_a980;
+const SEGMENT: u32 = 0x00a4_ab50;
+const COPY_MEMBERS: u32 = 0x00a4_b0b0;
+
+/// Five speeds no float holds: the weights multiply them as they are in ST0.
+#[test]
+fn length_reaches_the_replaced_speed() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_a6a0,
+        path_controller::length(Ptr, u32, u32, f32) -> f32
+    ))
+    .family_with_doubles(&ANIMATION)
+    .inputs(&[Input::Of(&[HALF, ONE, 0x3eaa_aaab]), Input::Of(&[3, 7, 11])])
+    .setup(move |e, c| {
+        gauss(e);
+        let this = controller(e, &[]);
+        let ratio = f32::from_bits(c.word(0));
+        let at = |abscissa: f32| (SPEED, vec![this, 4, 9, (abscissa * ratio).to_bits()]);
+        seen.expect(e, [0.1f32, 0.3, 0.5, 0.7, 0.9].map(at).to_vec());
+        let mut answer = 1.0 / f64::from(c.word(1));
+        seen.stand_in(e, SPEED, move |_, _| {
+            answer += 1.0 / 3.0;
+            ret_f(answer)
+        });
+        vec![this, 4, 9, c.word(0)]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// A path of three keys at lengths 0, 1 and 3; at half of it the search starts 0.5 into the second
+/// segment with the guess 0.25. The length comes first, the speed only where the length is out of
+/// tolerance, and the next guess is this one less their quotient, both taken whole from ST0.
+#[test]
+fn constant_speed_segment_reaches_the_replaced_length_and_speed() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_a980,
+        path_controller::constant_speed_segment(Ptr, f32, Ptr, Ptr, Ptr)
+    ))
+    .family_with_doubles(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .setup(move |e, c| {
+        let two = |n: i32| 2f64.powi(n);
+        // The length while out of tolerance, the speed, how often it is out, the second guess.
+        let (length, speed, misses, next) = match c.word(0) {
+            0 => (0.5, 2.0, 0, 0.0),
+            1 => (1.0, 2.0, 1, 0.0),
+            2 => (0.25, 2.0, 1, 0.375),
+            3 => (1.0, 2.0, 32, 0.0),
+            // Narrowed to a float first, the length would lose its last bit.
+            4 => (
+                0.5 + two(-12) + two(-26),
+                1.0,
+                1,
+                0.25 - two(-12) - two(-26),
+            ),
+            // And the speed would be 1 + 2^-23, the guess 2^-25 more.
+            _ => (1.0, 1.0 + two(-24) + two(-30), 1, -0.25 + two(-25)),
+        };
+        e.map(0x0103_2000, 0x1000);
+        e.mem
+            .set_u64(ARC_LENGTH_TOLERANCE, f64::from(0.0001f32).to_bits());
+        let this = controller(e, &[]);
+        let data = key_data(e, 3, 1, 0x7000, 0x10);
+        e.mem.set_u32(this + PATH_DATA, data);
+        let lengths = block(e, 12, &[0, ONE, 0x4040_0000]);
+        e.mem.set_u32(this + PARTIAL_LENGTHS, lengths);
+        e.mem.set_u32(this + TOTAL_LENGTH, 0x4040_0000);
+        let mut calls = Vec::new();
+        let mut guess = 0.25f64;
+        for _ in 0..misses {
+            let words = vec![this, 1, 2, (guess as f32).to_bits()];
+            calls.push((LENGTH, words.clone()));
+            calls.push((SPEED, words));
+            guess += next - 0.25;
+        }
+        if misses < 32 {
+            calls.push((LENGTH, vec![this, 1, 2, (guess as f32).to_bits()]));
+        }
+        seen.expect(e, calls);
+        let mut left = misses;
+        seen.stand_in(e, LENGTH, move |_, _| {
+            left -= 1;
+            ret_f(if left >= 0 { length } else { 0.5 })
+        });
+        seen.stand_in(e, SPEED, move |_, _| ret_f(speed));
+        let out = block(e, 12, &[0x6666_6666; 3]);
+        vec![this, HALF, out, out + 4, out + 8]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// Four keys: one length per segment at the ratio 1. The second moves the table, which is found
+/// again for its sum.
+#[test]
+fn total_length_reaches_the_replaced_length() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x00a4_a8e0, path_controller::total_length(Ptr) -> f32))
+        .family_with_doubles(&ANIMATION)
+        // The cached total: below 0, 0, above.
+        .inputs(&[Input::Of(&[0xbf80_0000, 0, HALF])])
+        .setup(move |e, c| {
+            e.register(TABLE_ALLOCATE, |e, a| ret(e.mem.alloc(a[0])));
+            e.register(TABLE_FREE, |_, _| ret(0));
+            let this = controller(e, &[]);
+            let data = key_data(e, 4, 1, 0x7000, 0x10);
+            e.mem.set_u32(this + PATH_DATA, data);
+            e.mem.set_u32(this + TOTAL_LENGTH, c.word(0));
+            let calls = if c.word(0) == 0xbf80_0000 {
+                (0..3)
+                    .map(|i| (LENGTH, vec![this, i, i + 1, ONE]))
+                    .collect()
+            } else {
+                vec![]
+            };
+            seen.expect(e, calls);
+            let moved = block(e, 16, &[ONE, 0x4000_0000, 0, 0]);
+            seen.stand_in(e, LENGTH, move |e, a| {
+                if a[1] == 1 {
+                    e.mem.set_u32(this + PARTIAL_LENGTHS, moved);
+                }
+                ret_f(f64::from(a[1]) + 1.0 / 3.0)
+            });
+            vec![this]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The compared lengths are as many as the replacement says, not as the path has keys.
+#[test]
+fn is_equal_reaches_the_replaced_key_info() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_a710,
+        path_controller::is_equal(Ptr, Ptr) -> bool
+    ))
+    .family_with_doubles(&ANIMATION)
+    // The count answered; whether the controllers have partial lengths.
+    .inputs(&[Input::Of(&[1, 2, 0]), Input::Flag])
+    .setup(move |e, c| {
+        stand_ins(e);
+        e.register(TIME_CONTROLLER_IS_EQUAL, |_, _| ret(1));
+        e.register(VT_FN + 0x5c, |_, _| ret(1));
+        let data = object(e, 0x18, &[], &[1, 2, 0, 0, 0]);
+        // The lengths differ in the second word.
+        let [this, other] = [HALF, ONE].map(|second| {
+            let this = controller(e, &[]);
+            e.mem.set_u32(this + PATH_DATA, data);
+            e.mem.set_u32(this + PERCENT_DATA, data);
+            if c.word(1) == 1 {
+                let lengths = block(e, 8, &[0, second]);
+                e.mem.set_u32(this + PARTIAL_LENGTHS, lengths);
+            }
+            this
+        });
+        let calls = if c.word(1) == 1 {
+            vec![(KEY_INFO, vec![this, LOCAL, LOCAL, LOCAL, LOCAL])]
+        } else {
+            vec![]
+        };
+        seen.expect(e, calls);
+        let count = c.word(0);
+        seen.stand_in(e, KEY_INFO, move |e, a| {
+            e.mem.set_u32(a[1], 0x7000);
+            e.mem.set_u32(a[2], count);
+            e.mem.set_u32(a[3], 1);
+            e.mem.set_u8(a[4], 0x10);
+            ret(0)
+        });
+        vec![this, other]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The first key the replacement leaves is the one kept.
+#[test]
+fn segment_reaches_the_replaced_constant_speed_search() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_ab50,
+        path_controller::segment(Ptr, f32, Ptr, Ptr, Ptr)
+    ))
+    .family_with_doubles(&ANIMATION)
+    // Constant speed or not.
+    .inputs(&[Input::Of(&[0x10, 0])])
+    .setup(move |e, c| {
+        let this = controller(e, &[]);
+        let keys = block(e, 0x20, &[ONE, 0, 0, 0, ONE]);
+        let data = key_data(e, 2, 1, keys, 0x10);
+        e.mem.set_u32(this + PATH_DATA, data);
+        e.mem.set_u16(this + FLAGS, c.word(0) as u16);
+        let out = block(e, 12, &[0x6666_6666; 3]);
+        let given = vec![this, HALF, out, out + 4, out + 8];
+        let calls = if c.word(0) == 0 {
+            vec![]
+        } else {
+            vec![(CONSTANT_SPEED_SEGMENT, given.clone())]
+        };
+        seen.expect(e, calls);
+        seen.stand_in(e, CONSTANT_SPEED_SEGMENT, |e, a| {
+            words(e, a[2], &[5, 8, QUARTER]);
+            ret(0)
+        });
+        given
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+#[test]
+fn link_object_reaches_the_replaced_total_length() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x00a4_adc0, path_controller::link_object(Ptr, u32)))
+        .family_with_doubles(&ANIMATION)
+        // Constant speed or not.
+        .inputs(&[Input::Of(&[0x10, 0])])
+        .setup(move |e, c| {
+            e.register(TIME_CONTROLLER_LINK_OBJECT, |_, _| ret(0));
+            e.register(STREAM_GET_OBJECT_FROM_LINK_ID, |_, _| ret(0));
+            let this = controller(e, &[]);
+            e.mem.set_u16(this + FLAGS, c.word(0) as u16);
+            e.mem.set_u32(this + TOTAL_LENGTH, 0xbf80_0000);
+            let calls = if c.word(0) == 0 {
+                vec![]
+            } else {
+                vec![(TOTAL, vec![this])]
+            };
+            seen.expect(e, calls);
+            seen.stand_in(e, TOTAL, |_, _| ret_f(1.0 / 3.0));
+            vec![this, 0x9000]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The destination's total is asked for, though the source's replaces it in the end: the
+/// allocation in between sees it.
+#[test]
+fn copy_members_reaches_the_replaced_total_length() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_b0b0,
+        path_controller::copy_members(Ptr, Ptr, u32)
+    ))
+    .family_with_doubles(&ANIMATION)
+    // The source's flags: constant speed with stale lengths, either alone.
+    .inputs(&[Input::Of(&[0x11, 0x10, 0x01])])
+    .setup(move |e, c| {
+        e.register(TIME_CONTROLLER_COPY_MEMBERS, |_, _| ret(0));
+        e.register(TABLE_ALLOCATE, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(MEMCPY, |_, _| ret(0));
+        let source = controller(e, &[]);
+        let destination = controller(e, &[]);
+        e.mem.set_u16(source + FLAGS, c.word(0) as u16);
+        let lengths = block(e, 8, &[0, HALF]);
+        e.mem.set_u32(source + PARTIAL_LENGTHS, lengths);
+        e.mem.set_u32(source + TOTAL_LENGTH, HALF);
+        e.mem.set_u32(destination + TOTAL_LENGTH, 0xbf80_0000);
+        let calls = if c.word(0) == 0x11 {
+            vec![(TOTAL, vec![destination])]
+        } else {
+            vec![]
+        };
+        seen.expect(e, calls);
+        seen.stand_in(e, TOTAL, |_, _| ret_f(1.0 / 3.0));
+        vec![source, destination, 0x5555]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The segment is found first, the frame made with the flag for it, the point last. The frame moves
+/// the first key and the ratio in the caller's locals and the second key too, which is kept from
+/// before. The point is the local's, whatever the replacement answers.
+#[test]
+fn update_reaches_the_replaced_segment_frame_and_point() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x00a4_afa0, path_controller::update(Ptr, u32)))
+        .family_with_doubles(&ANIMATION)
+        // The frame is stored or not.
+        .inputs(&[Input::Of(&[0x20, 0])])
+        .setup(move |e, c| {
+            e.register(FLOAT_KEY_GEN_INTERP, |_, _| ret_f(0.5));
+            let this = controller(e, &[]);
+            e.mem.set_u16(this + TIME_FLAGS, 8);
+            let path = key_data(e, 2, 1, 0x7000, 0x10);
+            let percentage = key_data(e, 4, 3, 0x6000, 0x08);
+            e.mem.set_u32(this + PATH_DATA, path);
+            e.mem.set_u32(this + PERCENT_DATA, percentage);
+            e.mem.set_u32(this + SCALED_TIME, 2.0f32.to_bits());
+            let frame = c.word(0) != 0;
+            e.mem.set_u16(this + FLAGS, c.word(0) as u16);
+            let target = e.mem.alloc(0x70);
+            e.mem.set_u32(this + TARGET, target);
+            let mut calls = vec![(SEGMENT, vec![this, HALF, LOCAL, LOCAL, LOCAL])];
+            if frame {
+                calls.push((CALC_REF_FRAME, vec![this, 3, 5, ONE, LOCAL]));
+                calls.push((GEN_PATH_INTERP, vec![this, LOCAL, 7, 5, QUARTER]));
+            } else {
+                calls.push((GEN_PATH_INTERP, vec![this, LOCAL, 3, 5, ONE]));
+            }
+            seen.expect(e, calls);
+            let slots = Rc::new(Cell::new([0; 3]));
+            let kept = slots.clone();
+            seen.stand_in(e, SEGMENT, move |e, a| {
+                kept.set([a[2], a[3], a[4]]);
+                for (at, word) in kept.get().into_iter().zip([3, 5, ONE]) {
+                    e.mem.set_u32(at, word);
+                }
+                ret(0)
+            });
+            seen.stand_in(e, CALC_REF_FRAME, move |e, a| {
+                for (at, word) in slots.get().into_iter().zip([7, 9, QUARTER]) {
+                    e.mem.set_u32(at, word);
+                }
+                words(e, a[4], &[11, 12, 13, 14, 15, 16, 17, 18, 19]);
+                ret(0)
+            });
+            seen.stand_in(e, GEN_PATH_INTERP, |e, a| {
+                words(e, a[1], &[21, 22, 23]);
+                ret(0x7777)
+            });
+            let update = block(e, 4, &[HALF]);
+            vec![this, update]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The one call of either path: into the new controller, or into null without one.
+#[test]
+fn create_clone_reaches_the_replaced_copy() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_b330,
+        path_controller::create_clone(Ptr, u32) -> Ptr
+    ))
+    .family_with_doubles(&ANIMATION)
+    .inputs(&[Input::Flag])
+    .setup(move |e, c| {
+        e.map(0x0101_2000, 0x1000);
+        e.mem.set_u32(MINUS_ONE, 0xbf80_0000);
+        e.register(TIME_CONTROLLER_CONSTRUCT, |_, _| ret(0));
+        let made = if c.word(0) == 1 { e.mem.alloc(0x64) } else { 0 };
+        e.register_double(OPERATOR_NEW, move |_, _| ret(made));
+        let this = controller(e, &[]);
+        seen.expect(e, vec![(COPY_MEMBERS, vec![this, made, 0x5555])]);
+        seen.stand_in(e, COPY_MEMBERS, |_, _| ret(0x7777));
+        vec![this, 0x5555]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
 }

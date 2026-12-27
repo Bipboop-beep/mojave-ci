@@ -284,9 +284,11 @@ pub fn length(e: &mut Engine, this: Ptr, first: u32, second: u32, ratio: f32) ->
     for offset in (0..0x14u32).step_by(4) {
         let abscissa = e.mem.u32(GAUSS_ABSCISSAS + offset);
         let at = x87_store32(x87_mul(x87_load32(abscissa), x87_m32(ratio_bits)));
-        let speed = speed(e, this, first, second, f32::from_bits(x87_quiet_bits(at)));
+        let at = f32::from_bits(x87_quiet_bits(at));
+        // FMUL takes the speed from ST0, a replacement's whole.
+        let speed = typed_call!(FAMILY, 0x00a4_a610, speed(e, this, first, second, at); registers this, first, second, at).st0;
         let weight = e.mem.u32(GAUSS_WEIGHTS + offset);
-        let weighted = x87_mul(x87_load32(speed.to_bits()), x87_m32(weight));
+        let weighted = x87_mul(speed, x87_m32(weight));
         sum = x87_store32(x87_add(weighted, x87_m32(sum)));
     }
     let length = x87_store32(x87_mul(x87_load32(sum), x87_m32(ratio_bits)));
@@ -319,13 +321,17 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if own != 0 {
         let count = e.with_stack(0x10, |e, locals| {
             let base = locals.addr();
-            path_key_info(
-                e,
-                this,
-                Ptr::new(base + 8),
-                Ptr::new(base),
-                Ptr::new(base + 4),
-                Ptr::new(base + 0xc),
+            typed_call!(
+                FAMILY,
+                0x00a4_9d00,
+                path_key_info(
+                    e,
+                    this,
+                    Ptr::new(base + 8),
+                    Ptr::new(base),
+                    Ptr::new(base + 4),
+                    Ptr::new(base + 0xc)
+                )
             );
             e.mem.u32(base)
         });
@@ -425,7 +431,7 @@ pub fn total_length(e: &mut Engine, this: Ptr) -> f32 {
             let mut index = 0u32;
             loop {
                 let next = index.wrapping_add(1);
-                let segment = length(e, this, index, next, 1.0);
+                let segment = typed_call!(FAMILY, 0x00a4_a6a0, length(e, this, index, next, 1.0));
                 let segment = x87_store32(x87_load32(segment.to_bits()));
                 let lengths = e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS));
                 let slot = lengths.wrapping_add(index.wrapping_mul(4));
@@ -518,15 +524,16 @@ pub fn constant_speed_segment(
     let mut steps = 0u32;
     loop {
         let guess = f32::from_bits(x87_quiet_bits(ratio));
-        let length = length(e, this, first, second, guess);
-        let error = x87_store32(x87_sub(x87_load32(length.to_bits()), x87_m32(into_segment)));
+        // FSUB and, below, FDIV take the answers from ST0, a replacement's whole.
+        let length = typed_call!(FAMILY, 0x00a4_a6a0, length(e, this, first, second, guess); registers this, first, second, guess).st0;
+        let error = x87_store32(x87_sub(length, x87_m32(into_segment)));
         let error = x87_load32(error);
         let magnitude = x87_store32(error.abs());
         if x87_load32(magnitude) <= tolerance {
             break;
         }
-        let speed = speed(e, this, first, second, guess);
-        let step = x87_div(error, x87_load32(speed.to_bits()));
+        let speed = typed_call!(FAMILY, 0x00a4_a610, speed(e, this, first, second, guess); registers this, first, second, guess).st0;
+        let step = x87_div(error, speed);
         ratio = x87_store32(x87_sub(x87_load32(ratio), step));
         steps += 1;
         if steps >= 0x20 {
@@ -556,7 +563,11 @@ pub fn segment(
     ratio_out: Ptr,
 ) {
     if (flags_byte(e, this) >> 4) & 1 != 0 {
-        constant_speed_segment(e, this, time, first_out, second_out, ratio_out);
+        typed_call!(
+            FAMILY,
+            0x00a4_a980,
+            constant_speed_segment(e, this, time, first_out, second_out, ratio_out)
+        );
         let first = e.mem.u32(first_out.addr());
         e.mem
             .set_u32(this.addr().wrapping_add(LAST_PATH_INDEX), first);
@@ -682,7 +693,7 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let flags = e.mem.u16(t + FLAGS) | 1;
     e.mem.set_u16(t + FLAGS, flags);
     if (flags.to_le_bytes()[0] >> 4) & 1 != 0 && flags_byte(e, this) & 1 != 0 {
-        let total = total_length(e, this);
+        let total = typed_call!(FAMILY, 0x00a4_a8e0, total_length(e, this));
         e.mem
             .set_u32(t + TOTAL_LENGTH, x87_store32(x87_load32(total.to_bits())));
         let flags = e.mem.u16(t + FLAGS) & 0xfffe;
@@ -788,19 +799,27 @@ pub fn update(e: &mut Engine, this: Ptr, update: u32) {
             .f64();
         e.mem.set_u32(ratio_slot, x87_store32(value));
         let percent = f32::from_bits(x87_quiet_bits(e.mem.u32(ratio_slot)));
-        segment(
-            e,
-            this,
-            percent,
-            Ptr::new(first_slot),
-            Ptr::new(second_slot),
-            Ptr::new(ratio_slot),
+        typed_call!(
+            FAMILY,
+            0x00a4_ab50,
+            segment(
+                e,
+                this,
+                percent,
+                Ptr::new(first_slot),
+                Ptr::new(second_slot),
+                Ptr::new(ratio_slot)
+            )
         );
         let second = e.mem.u32(second_slot);
         if (flags_byte(e, this) >> 5) & 1 != 0 {
             let ratio = f32::from_bits(x87_quiet_bits(e.mem.u32(ratio_slot)));
             let first = e.mem.u32(first_slot);
-            calc_ref_frame(e, this, first, second, ratio, Ptr::new(matrix));
+            typed_call!(
+                FAMILY,
+                0x00a4_9e70,
+                calc_ref_frame(e, this, first, second, ratio, Ptr::new(matrix))
+            );
             let target = e.mem.u32(t + TARGET);
             for word in 0..9u32 {
                 let value = e.mem.u32(matrix + 4 * word);
@@ -809,7 +828,11 @@ pub fn update(e: &mut Engine, this: Ptr, update: u32) {
         }
         let ratio = f32::from_bits(x87_quiet_bits(e.mem.u32(ratio_slot)));
         let first = e.mem.u32(first_slot);
-        gen_path_interp(e, this, Ptr::new(point), first, second, ratio);
+        typed_call!(
+            FAMILY,
+            0x00a4_9e10,
+            gen_path_interp(e, this, Ptr::new(point), first, second, ratio)
+        );
         let target = e.mem.u32(t + TARGET);
         for word in 0..3u32 {
             let value = e.mem.u32(point + 4 * word);
@@ -857,7 +880,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
         let flags = e.mem.u16(to + FLAGS) | 0x10;
         e.mem.set_u16(to + FLAGS, flags);
         if flags_byte(e, destination) & 1 != 0 {
-            let total = total_length(e, destination);
+            let total = typed_call!(FAMILY, 0x00a4_a8e0, total_length(e, destination));
             e.mem
                 .set_u32(to + TOTAL_LENGTH, x87_store32(x87_load32(total.to_bits())));
             let flags = e.mem.u16(to + FLAGS) & 0xfffe;
@@ -974,7 +997,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     if object != 0 {
         init_path_controller(e, object);
     }
-    copy_members(e, this, Ptr::new(object), cloning);
+    typed_call!(
+        FAMILY,
+        0x00a4_b0b0,
+        copy_members(e, this, Ptr::new(object), cloning)
+    );
     Ptr::new(object)
 }
 

@@ -388,9 +388,11 @@ pub fn fn_00a4a6a0(
     for offset in (0..0x14u32).step_by(4) {
         let abscissa = e.global::<u32>(GAUSS_ABSCISSAS + offset);
         let at = x87_store32(x87_mul(x87_load32(abscissa), x87_m32(ratio_bits)));
-        let speed = fn_00a4a610(e, this, first, second, f32::from_bits(x87_quiet_bits(at)));
+        let speed = e
+            .call(0x00a4_a610, &args![this, first, second, x87_quiet_bits(at)])
+            .f64();
         let weight = e.global::<u32>(GAUSS_WEIGHTS + offset);
-        let weighted = x87_mul(x87_load32(speed.to_bits()), x87_m32(weight));
+        let weighted = x87_mul(speed, x87_m32(weight));
         sum = x87_store32(x87_add(weighted, x87_m32(sum)));
     }
     let length = x87_store32(x87_mul(x87_load32(sum), x87_m32(ratio_bits)));
@@ -432,13 +434,9 @@ pub fn ni_path_controller_is_equal(
         // the key size.
         let count = e.with_stack(0x10, |e, locals| {
             let base = locals.addr();
-            fn_00a49d00(
-                e,
-                this,
-                Ptr::new(base + 8),
-                Ptr::new(base),
-                Ptr::new(base + 4),
-                Ptr::new(base + 0xc),
+            e.call(
+                0x00a4_9d00,
+                &args![this, base + 8, base, base + 4, base + 0xc],
             );
             e.mem.u32(base)
         });
@@ -513,8 +511,8 @@ pub fn fn_00a4a8e0(e: &mut Engine, this: Ptr<NiPathController>) -> f32 {
             let mut index = 0u32;
             loop {
                 let next = index.wrapping_add(1);
-                let segment = fn_00a4a6a0(e, this, index, next, 1.0);
-                let segment = x87_store32(x87_load32(segment.to_bits()));
+                let segment = e.call(0x00a4_a6a0, &args![this, index, next, 1.0f32]).f64();
+                let segment = x87_store32(segment);
                 let lengths = e.get(this, NiPathController::m_pfPartialLength);
                 let at = lengths.wrapping_add(index.wrapping_mul(4));
                 let sum = x87_add(x87_load32(e.mem.u32(at)), x87_m32(segment));
@@ -611,15 +609,19 @@ pub fn fn_00a4a980(
     let mut steps = 0u32;
     loop {
         let guess = f32::from_bits(x87_quiet_bits(ratio));
-        let length = fn_00a4a6a0(e, this, first, second, guess);
-        let error = x87_store32(x87_sub(x87_load32(length.to_bits()), x87_m32(into_segment)));
+        let length = e
+            .call(0x00a4_a6a0, &args![this, first, second, guess])
+            .f64();
+        let error = x87_store32(x87_sub(length, x87_m32(into_segment)));
         let error = x87_load32(error);
         let magnitude = x87_store32(error.abs());
         if x87_load32(magnitude) <= tolerance {
             break;
         }
-        let speed = fn_00a4a610(e, this, first, second, guess);
-        let step = x87_div(error, x87_load32(speed.to_bits()));
+        let speed = e
+            .call(0x00a4_a610, &args![this, first, second, guess])
+            .f64();
+        let step = x87_div(error, speed);
         ratio = x87_store32(x87_sub(x87_load32(ratio), step));
         steps += 1;
         if steps >= 0x20 {
@@ -649,7 +651,10 @@ pub fn fn_00a4ab50(
     ratio_out: Ptr,
 ) {
     if (flags_byte(e, this) >> 4) & 1 != 0 {
-        fn_00a4a980(e, this, time, first_out, second_out, ratio_out);
+        e.call(
+            0x00a4_a980,
+            &args![this, time, first_out, second_out, ratio_out],
+        );
         let first = e.mem.u32(first_out.addr());
         e.set(this, NiPathController::m_uiLastPathIdx, first);
         return;
@@ -758,12 +763,8 @@ pub fn ni_path_controller_link_object(e: &mut Engine, this: Ptr<NiPathController
     let flags = e.get(this, NiPathController::m_uFlags) | 1;
     e.set(this, NiPathController::m_uFlags, flags);
     if (flags as u8 >> 4) & 1 != 0 && flags_byte(e, this) & 1 != 0 {
-        let total = fn_00a4a8e0(e, this);
-        e.set(
-            this,
-            NiPathController::m_fTotalLength,
-            x87_store32(x87_load32(total.to_bits())),
-        );
+        let total = e.call(0x00a4_a8e0, &args![this]).f64();
+        e.set(this, NiPathController::m_fTotalLength, x87_store32(total));
         let flags = e.get(this, NiPathController::m_uFlags) & 0xfffe;
         e.set(this, NiPathController::m_uFlags, flags);
     }
@@ -863,19 +864,15 @@ pub fn ni_path_controller_update(e: &mut Engine, this: Ptr<NiPathController>, up
             .f64();
         e.mem.set_u32(ratio_slot, x87_store32(value));
         let percent = f32::from_bits(x87_quiet_bits(e.mem.u32(ratio_slot)));
-        fn_00a4ab50(
-            e,
-            this,
-            percent,
-            Ptr::new(first_slot),
-            Ptr::new(second_slot),
-            Ptr::new(ratio_slot),
+        e.call(
+            0x00a4_ab50,
+            &args![this, percent, first_slot, second_slot, ratio_slot],
         );
         let second = e.mem.u32(second_slot);
         if (flags_byte(e, this) >> 5) & 1 != 0 {
             let ratio = f32::from_bits(x87_quiet_bits(e.mem.u32(ratio_slot)));
             let first = e.mem.u32(first_slot);
-            ni_path_controller_calc_ref_frame(e, this, first, second, ratio, Ptr::new(matrix));
+            e.call(0x00a4_9e70, &args![this, first, second, ratio, matrix]);
             let target = e.get(this, NiPathController::m_pkTarget);
             for word in 0..9u32 {
                 let value = e.mem.u32(matrix + 4 * word);
@@ -884,7 +881,7 @@ pub fn ni_path_controller_update(e: &mut Engine, this: Ptr<NiPathController>, up
         }
         let ratio = f32::from_bits(x87_quiet_bits(e.mem.u32(ratio_slot)));
         let first = e.mem.u32(first_slot);
-        ni_path_controller_gen_path_interp(e, this, Ptr::new(point), first, second, ratio);
+        e.call(0x00a4_9e10, &args![this, point, first, second, ratio]);
         let target = e.get(this, NiPathController::m_pkTarget);
         for word in 0..3u32 {
             let value = e.mem.u32(point + 4 * word);
@@ -941,11 +938,11 @@ pub fn fn_00a4b0b0(
         let flags = e.get(destination, NiPathController::m_uFlags) | 0x10;
         e.set(destination, NiPathController::m_uFlags, flags);
         if flags_byte(e, destination) & 1 != 0 {
-            let total = fn_00a4a8e0(e, destination);
+            let total = e.call(0x00a4_a8e0, &args![destination]).f64();
             e.set(
                 destination,
                 NiPathController::m_fTotalLength,
-                x87_store32(x87_load32(total.to_bits())),
+                x87_store32(total),
             );
             let flags = e.get(destination, NiPathController::m_uFlags) & 0xfffe;
             e.set(destination, NiPathController::m_uFlags, flags);
@@ -1048,7 +1045,7 @@ pub fn ni_path_controller_create_clone(
     if object != 0 {
         init_path_controller(e, object);
     }
-    fn_00a4b0b0(e, this, Ptr::new(object), cloning);
+    e.call(0x00a4_b0b0, &args![this, object, cloning]);
     Ptr::new(object)
 }
 

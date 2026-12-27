@@ -34,7 +34,8 @@ impl Reached {
     /// Starts an engine's list with the calls it has to make, in order. Each setup calls this once.
     pub fn expect(&self, e: &mut Engine, expected: Vec<Call>) {
         self.0.borrow_mut().push(Run {
-            stack: stack_top(e),
+            // The last byte of the frame, which is a multiple of 8 bytes.
+            stack: stack_top(e) + 7,
             expected,
             calls: Vec::new(),
         });
