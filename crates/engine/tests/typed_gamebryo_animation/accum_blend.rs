@@ -10,6 +10,7 @@
 //! makes quaternion calls), and send the matrix-times-point and the square root by address so
 //! their translations run on both sides.
 
+use super::reached::Reached;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -504,4 +505,114 @@ fn accum_blend_get_viewer_strings() {
     })
     .run()
     .assert_same();
+}
+
+const ALLOCATE: u32 = 0x00aa_13e0;
+const BASE_IS_EQUAL: u32 = 0x00a3_6fd0;
+const TRANSFORMS_EQUAL: u32 = 0x00a3_91c0;
+const DEFAULT_CONSTRUCTOR: u32 = 0x00a3_9230;
+const COPY_MEMBERS: u32 = 0x00a3_a450;
+
+/// An allocation that answers `block`, 0 for a failed one.
+fn allocation(e: &mut Engine, block: u32) {
+    e.register_double(ALLOCATE, move |_, _| block.into_ret());
+}
+
+/// The constructor's answer, not the block, is the factory's.
+#[test]
+fn accum_blend_create_reaches_the_replaced_constructor() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x00a3_9700, accum_blend::create() -> Ptr<_>))
+        .family_with_doubles(&ANIMATION)
+        .inputs(&[Input::Flag])
+        .setup(move |e, case| {
+            let block = if case.word(0) == 1 { 0x5800 } else { 0 };
+            allocation(e, block);
+            let calls = if block == 0 {
+                vec![]
+            } else {
+                vec![(DEFAULT_CONSTRUCTOR, vec![block])]
+            };
+            seen.expect(e, calls);
+            seen.stand_in(e, DEFAULT_CONSTRUCTOR, |_, _| 0x9900u32.into_ret());
+            vec![]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The members are copied into what the constructor answers, or into null without a block.
+#[test]
+fn accum_blend_create_clone_reaches_the_replaced_constructor_and_copy() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a3_a660,
+        accum_blend::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .family_with_doubles(&ANIMATION)
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        world(e);
+        let this = accum(e, 1, &[0x100]);
+        let block = if case.word(0) == 1 { 0x5800 } else { 0 };
+        allocation(e, block);
+        let calls = if block == 0 {
+            vec![(COPY_MEMBERS, vec![this, 0, 0x77])]
+        } else {
+            vec![
+                (DEFAULT_CONSTRUCTOR, vec![block]),
+                (COPY_MEMBERS, vec![this, 0x9900, 0x77]),
+            ]
+        };
+        seen.expect(e, calls);
+        seen.stand_in(e, DEFAULT_CONSTRUCTOR, |_, _| 0x9900u32.into_ret());
+        seen.stand_in(e, COPY_MEMBERS, |_, _| 0x1111u32.into_ret());
+        vec![this, 0x77]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// Equal transforms answered unequal and unequal ones equal; only the answer's low byte counts.
+#[test]
+fn accum_blend_is_equal_reaches_the_replaced_transform_equality() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a3_9780,
+        accum_blend::is_equal(Ptr<_>, Ptr<_>) -> bool
+    ))
+    .family_with_doubles(&ANIMATION)
+    // The base's answer; the transforms' answer.
+    .inputs(&[Input::Flag, Input::Flag])
+    .setup(move |e, case| {
+        world(e);
+        let (base, equal) = (case.word(0), case.word(1));
+        e.register_double(BASE_IS_EQUAL, move |_, _| base.into_ret());
+        let this = accum(e, 0, &[]);
+        let other = accum(e, 0, &[]);
+        if equal == 1 {
+            words(e, other + ACCUMULATED, &SET);
+        }
+        let calls = if base == 1 {
+            vec![(
+                TRANSFORMS_EQUAL,
+                vec![this + ACCUMULATED, other + ACCUMULATED],
+            )]
+        } else {
+            vec![]
+        };
+        seen.expect(e, calls);
+        seen.stand_in(e, TRANSFORMS_EQUAL, move |_, _| {
+            (0x5a5a_5a00 | equal).into_ret()
+        });
+        vec![this, other]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
 }

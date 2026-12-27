@@ -329,7 +329,11 @@ pub fn create(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    default_constructor(e, Ptr::new(object))
+    typed_call!(
+        FAMILY,
+        0x00a3_9230,
+        default_constructor(e, Ptr::new(object))
+    )
 }
 
 // Typed from 00a39720
@@ -365,10 +369,14 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
         return false;
     }
-    quat_transform_equal(
-        e,
-        Ptr::new(this.addr().wrapping_add(ACCUMULATED)),
-        Ptr::new(other.addr().wrapping_add(ACCUMULATED)),
+    typed_call!(
+        FAMILY,
+        0x00a3_91c0,
+        quat_transform_equal(
+            e,
+            Ptr::new(this.addr().wrapping_add(ACCUMULATED)),
+            Ptr::new(other.addr().wrapping_add(ACCUMULATED))
+        )
     )
 }
 
@@ -476,11 +484,19 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, OBJECT_SIZE)
     );
     if object == 0 {
-        copy_members(e, this, Ptr::NULL, cloning);
+        typed_call!(
+            FAMILY,
+            0x00a3_a450,
+            copy_members(e, this, Ptr::NULL, cloning)
+        );
         return Ptr::NULL;
     }
-    let clone = default_constructor(e, Ptr::new(object));
-    copy_members(e, this, clone, cloning);
+    let clone = typed_call!(
+        FAMILY,
+        0x00a3_9230,
+        default_constructor(e, Ptr::new(object))
+    );
+    typed_call!(FAMILY, 0x00a3_a450, copy_members(e, this, clone, cloning));
     clone
 }
 

@@ -5,6 +5,10 @@
 
 use engine as _;
 
+#[allow(dead_code)]
+#[path = "support/stand_ins.rs"]
+mod reached;
+
 #[path = "typed_gamebryo_animation/accum_blend.rs"]
 mod accum_blend;
 #[path = "typed_gamebryo_animation/alpha_controller.rs"]

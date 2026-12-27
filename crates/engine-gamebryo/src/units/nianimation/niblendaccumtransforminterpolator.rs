@@ -923,7 +923,7 @@ pub fn fn_00a39700(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    fn_00a39230(e, Ptr::new(object))
+    e.call(0x00a3_9230, &args![object]).ptr()
 }
 
 // Translated from 00a39720 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -965,11 +965,11 @@ pub fn ni_blend_accum_transform_interpolator_is_equal(
     if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
         return false;
     }
-    ni_quat_transform_operator_equal(
-        e,
-        Ptr::new(this.addr() + ACCUMULATED),
-        Ptr::new(other.addr() + ACCUMULATED),
+    e.call(
+        0x00a3_91c0,
+        &args![this.addr() + ACCUMULATED, other.addr() + ACCUMULATED],
     )
+    .bool()
 }
 
 /// A new accumulation array of `size` items (`size * 0x68` bytes from the
@@ -1059,11 +1059,11 @@ pub fn ni_blend_accum_transform_interpolator_create_clone(
 ) -> Ptr {
     let object = e.call(NI_ALLOCATE, &args![OBJECT_SIZE]).u32();
     if object == 0 {
-        fn_00a3a450(e, this, Ptr::NULL, cloning);
+        e.call(0x00a3_a450, &args![this, 0u32, cloning]);
         return Ptr::NULL;
     }
-    let clone = fn_00a39230(e, Ptr::new(object));
-    fn_00a3a450(e, this, clone, cloning);
+    let clone: Ptr = e.call(0x00a3_9230, &args![object]).ptr();
+    e.call(0x00a3_a450, &args![this, clone, cloning]);
     clone
 }
 
