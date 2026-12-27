@@ -58523,7 +58523,8 @@ fn navmesh_search_constants(e: &mut Engine) {
     e.mem.set_f32(0x0101_e570, 4.0);
     e.mem.set_f32(0x0102_b3c8, std::f32::consts::PI);
     e.mem.set_f32(0x0106_b648, -std::f32::consts::PI);
-    e.mem.set_u64(0x0101_ff40, std::f64::consts::PI.to_bits());
+    // 006a77bd and 006a77c9 use the same widened single-precision value.
+    e.mem.set_f64(0x0101_ff40, f64::from(std::f32::consts::PI));
     e.mem.set_u64(0x0101_1588, 0.5f64.to_bits());
     e.mem.set_u64(0x0102_90b0, 0.25f64.to_bits());
     e.mem.set_u64(0x0101_2060, 0f64.to_bits());
