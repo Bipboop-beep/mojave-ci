@@ -298,3 +298,19 @@ CI does not test the engine crates yet, and builds them only in the two
 package workflows, which are started by hand. For engine changes,
 describe what you built and tested in the pull request, and see
 [Changes to the game's behavior](#changes-to-the-games-behavior).
+
+Plugins look up our Windows and Direct3D functions by name or address
+while the game runs. If you change `crates/engine-platform`,
+`crates/engine-core/src/units/platform*` or `script-extender`, also run
+the tests that say when one of them is gone:
+
+```sh
+cargo test --locked --manifest-path script-extender/Cargo.toml
+```
+
+They need x86-64 Linux and MinGW's 32-bit C compiler
+(`i686-w64-mingw32-gcc`), and they build the whole engine. That is too
+much for the checks on GitHub, so those don't run them, and none of the
+commands above does. We run them on the joined changes before we land
+them on `main`. They don't notice two functions that were exchanged: if
+you move one, also test what it does.
