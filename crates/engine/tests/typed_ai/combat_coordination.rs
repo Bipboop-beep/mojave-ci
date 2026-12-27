@@ -5219,6 +5219,14 @@ fn prepare_find_best_flee_location_branches(e: &mut Engine, stage: u32) -> Vec<u
     n025_owner(e, ally, 16.0, 0);
     n025_owner(e, f.attacker, 16.0, 0);
     e.mem.set_u32(COMBAT_MANAGER, 0x6000);
+    if stage == 3 {
+        // A teammate with no crime against the player will help the fleeing player.
+        // Slot 0x1a0 on the target rules out attacking it directly.
+        e.mem.set_u32(0x011d_ea3c, f.attacker);
+        e.mem.set_u8(ally + 0x18d, 1);
+        slot(e, 0x1a0, 1);
+        return args![f.state, 0u32, out, 0u32].to_vec();
+    }
     if stage == 0 {
         return args![f.state, 0u32, out, 0u32].to_vec();
     }
@@ -6996,7 +7004,7 @@ fn coordination_combat_state_find_best_flee_location() {
     .family_with_doubles(&engine_typed::ai::AI)
     .translation_calls_plainly(&[0x0099_7400, 0x0099_b8e0])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c| prepare_find_best_flee_location_branches(e, c.word(0)))
     .run()

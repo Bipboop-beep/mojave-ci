@@ -3540,9 +3540,9 @@ fn effect_sweep_callees(e: &mut Engine) {
     e.register(0x0082_16c0, logged::<0xca>);
 }
 
-// Two matching shader effects compete for the minimum or for cleanup.
-fn shader_pair(e: &mut Engine, lists: u32, weapon: bool) {
-    for value in [3.0, 1.0] {
+// The shortest matching effect is neither first nor last.
+fn shader_effects(e: &mut Engine, lists: u32, weapon: bool) {
+    for value in [3.0, 1.0, 2.0] {
         let effect = object(e, 0x100);
         e.mem.set_u32(effect + 0x20, 1);
         e.mem.set_u32(effect + 0xc, 0x1234);
@@ -3638,7 +3638,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
             effect_sweep_callees(e);
             seed_effects(e, lists);
             if case.word(1) == 3 {
-                shader_pair(e, lists, false);
+                shader_effects(e, lists, false);
                 return vec![lists, 0x1234];
             }
             let worldspace = effect_field(e, lists, case.word(1), 0xc);
@@ -3661,7 +3661,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         effect_sweep_callees(e);
         seed_effects(e, lists);
         if case.word(1) == 3 {
-            shader_pair(e, lists, true);
+            shader_effects(e, lists, true);
             return vec![lists, 0x1234, 0x5678];
         }
         let worldspace = effect_field(e, lists, case.word(1), 0xc);
@@ -3958,12 +3958,6 @@ fn muzzle_flash_callees(e: &mut Engine) {
             ret(a[0])
         });
     }
-    e.register(0x005a_e3d0, |e, a| {
-        log_words(e, 0xe8, a);
-        let item = e.mem.u32(a[1]);
-        append(e, a[0], item);
-        ret(0)
-    });
     e.map(0x0101_2000, 0x1000);
     e.mem.set_u64(0x0101_2060, 0.0f64.to_bits());
 }
@@ -4279,10 +4273,6 @@ fn save_callees(e: &mut Engine) {
     });
     e.register(0x00ec_43fb, |_, a| ret(a[0]));
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
-    e.register(0x005a_e3d0, |e, a| {
-        append(e, a[0], e.mem.u32(a[1]));
-        ret(0)
-    });
     // The crime's constructor (`009eb420`) runs: the initializer of its time stamp field (`004300a0`)
     // stands in, and it reads the exe's `FLT_MAX` at `01092b60`.
     e.map(CRIME_FLOAT_MAX & !0xfff, 0x1000);

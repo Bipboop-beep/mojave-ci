@@ -301,7 +301,6 @@ const CALLEES: &[u32] = &[
     0x005a_1e50,
     0x005a_03f0,
     0x005a_4320,
-    0x005a_e3d0,
     0x005c_0880,
     0x005c_1ae0,
     0x005c_c7a0,
@@ -376,7 +375,8 @@ fn stand_ins(e: &mut Engine) {
     macro_rules! float_slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, float_slot::<$s>); )* };
     }
-    slots!(0x0 0x4 0x1f4 0x22c 0x27c 0x28 0x94 0x210 0x2f4 0x370 0x3a4 0x3b0 0x3fc 0x428 0x434 0x448 0x540 0x644);
+    slots!(0x0 0x4 0x148 0x1f4 0x22c 0x27c 0x28 0x94 0x210
+           0x1f4 0x22c 0x27c 0x28 0x94 0x210 0x2f4 0x370 0x3a4 0x3b0 0x3fc 0x428 0x434 0x448 0x540 0x644);
     float_slots!(0xc 0x75c 0x764 0x76c);
 
     // The small accessors whose result the code uses, as the game's do.
@@ -480,20 +480,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0084_54f0, |e: &mut Engine, a| {
         e.mem.set_u32(a[0] + 8, 0);
-        ret(0)
-    });
-    e.register(0x005a_e3d0, |e: &mut Engine, a| {
-        let item = e.mem.u32(a[1]);
-        let mut at = a[0];
-        if e.mem.u32(at) != 0 {
-            while e.mem.u32(at + 4) != 0 {
-                at = e.mem.u32(at + 4);
-            }
-            let created = e.mem.alloc(8);
-            e.mem.set_u32(at + 4, created);
-            at = created;
-        }
-        e.mem.set_u32(at, item);
         ret(0)
     });
     e.register(0x0076_b610, |e: &mut Engine, a| {

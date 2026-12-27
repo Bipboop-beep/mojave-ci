@@ -1289,7 +1289,9 @@ fn actor_mover_rotation_and_rebuilt_handler() {
         .assert_same();
     Diff::new(entry!(0x009d_d2d0, actor_mover::rebuild_handler(Ptr)))
         .on_mover(
-            &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 148],
+            &[
+                1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 61, 148, 502,
+            ],
             false,
         )
         .run()

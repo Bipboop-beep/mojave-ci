@@ -318,12 +318,6 @@ fn stand_ins(e: &mut Engine) {
     });
     // The list of the moved actors: the first insert sets the head's
     // item, the search walks it and the insert after a node links a new one.
-    e.register(0x005a_e3d0, |e, a| {
-        log_words(e, 0x69, a);
-        let item = e.mem.u32(a[1]);
-        e.mem.set_u32(a[0], item);
-        ret(a[0])
-    });
     e.register(0x005f_65d0, |e, a| {
         log_words(e, 0x6a, a);
         let item = e.mem.u32(a[1]);
