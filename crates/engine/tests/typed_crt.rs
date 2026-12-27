@@ -598,6 +598,77 @@ fn body_argument(x: f64) -> f64 {
     }
 }
 
+/// A call log forces the full sequence. Leave the other engine on the shortcut used in play.
+fn check_sqrt_shortcut(entry: u32) {
+    use engine_core::units::crt::{set_x87_control_word, x87_control_word};
+
+    let mut values = vec![
+        0.0,
+        -0.0,
+        1.0,
+        2.0,
+        4.0,
+        f64::from_bits(1),
+        f64::MIN_POSITIVE,
+        f64::MAX,
+    ];
+    // Sweep double inputs and the same numbers rounded to single precision.
+    let mut bits = 0x9e37_79b9_7f4a_7c15u64;
+    for _ in 0..4000 {
+        bits ^= bits << 13;
+        bits ^= bits >> 7;
+        bits ^= bits << 17;
+        let x = f64::from_bits(bits & !(1 << 63));
+        values.extend(
+            [x, f64::from(x as f32)]
+                .into_iter()
+                .filter(|v| v.is_finite()),
+        );
+    }
+
+    for &flags in GLOBALS {
+        let mut fast = Engine::new_untyped_for_test();
+        let mut full = Engine::new_untyped_for_test();
+        for e in [&mut fast, &mut full] {
+            e.typed_apply_for_test(&[&crt::CRT, &leaf::LEAVES], "");
+            world(e);
+            globals(e, flags);
+        }
+        full.call_log = Some(Vec::new());
+        for word in saved_words() {
+            for &x in &values {
+                assert!(fast.typed_direct(crt::FAMILY, 0x00ec_605d));
+                set_x87_control_word(&mut fast, word);
+                let actual = fast.call(entry, &words(x)).st0.to_bits();
+                let actual_word = x87_control_word(&mut fast);
+                set_x87_control_word(&mut full, word);
+                let expected = full.call(entry, &words(x)).st0.to_bits();
+                let expected_word = x87_control_word(&mut full);
+                assert_eq!(
+                    (actual, actual_word),
+                    (expected, expected_word),
+                    "{entry:08x} {x:e} {word:04x} {flags:x}"
+                );
+                let log = full.call_log.as_mut().unwrap();
+                assert!(log.iter().any(|call| call.0 == 0x00ec_605d));
+                log.clear();
+            }
+            for page in [0x0126_f000, 0x0127_0000, 0x011c_1000, 0x011c_2000, PTD] {
+                assert_eq!(
+                    fast.mem.bytes(page, 0x1000),
+                    full.mem.bytes(page, 0x1000),
+                    "{page:08x} {word:04x} {flags:x}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn ci_sqrt_shortcut_matches_full_sequence() {
+    check_sqrt_shortcut(0x00ec_6040);
+}
+
 #[test]
 fn ci_sqrt_reaches_each_replacement_on_positive_input() {
     for addr in [0x00ed_2808, 0x00ec_605d] {
