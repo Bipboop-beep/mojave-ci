@@ -3951,6 +3951,20 @@ mod tests {
     use super::*;
     use crate::args;
 
+    #[test]
+    fn start_installs_every_sync_import_in_its_slot() {
+        let (mut e, slot) = engine_with_imports();
+        start(&mut e).unwrap();
+        assert_eq!(SYNC_IMPORTS.len(), 17);
+        for (i, name) in SYNC_IMPORTS.iter().enumerate() {
+            assert!(!SYNC_IMPORTS[..i].contains(name), "{name}");
+            let expected = sync_import(name).unwrap_or_else(|| panic!("no replacement for {name}"));
+            let installed = e.registered_fn(slot(name)).unwrap();
+            assert!(crate::abi::same_fn(installed, expected), "{name}");
+        }
+        assert!(sync_import("MissingImport").is_none());
+    }
+
     /// `NV_HANG_DUMP`: unset, empty, `0` and `off` are off; a number is its seconds (at least 1); anything else 10 s.
     /// The watchdog dumps at `secs` and `2 * secs` without a frame, never before main's first frame.
     #[test]
