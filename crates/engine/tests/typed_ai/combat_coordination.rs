@@ -346,7 +346,6 @@ const N025_EXTERNAL: &[u32] = &[
     0x005a_00a0,
     0x005a_4320,
     0x005c_3420,
-    0x005d_43c0,
     0x005d_8a70,
     0x005d_c960,
     0x005e_04c0,
@@ -5220,7 +5219,9 @@ fn prepare_find_best_flee_location_branches(e: &mut Engine, stage: u32) -> Vec<u
     n025_owner(e, f.attacker, 16.0, 0);
     e.mem.set_u32(COMBAT_MANAGER, 0x6000);
     if stage == 3 {
-        // A teammate with no crime against the player will help the fleeing player.
+        // 005d43c0 returns the ally's embedded extra list. Clear the byte containing
+        // the player crime list bit (type 0x35) so 008bffc0 finds no crime.
+        e.mem.set_u8(ally + 0x44 + 8 + (0x35 >> 3), 0);
         // Slot 0x1a0 on the target rules out attacking it directly.
         e.mem.set_u32(0x011d_ea3c, f.attacker);
         e.mem.set_u8(ally + 0x18d, 1);
