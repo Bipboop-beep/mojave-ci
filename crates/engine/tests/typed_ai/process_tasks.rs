@@ -3916,7 +3916,7 @@ fn combatcontroller_update_b_force_sneak_paths() {
             &[
                 Arguments(&[At(0), Zero]),
                 Region(0, 0xcc),
-                Set8(Member(0, 0xc7), Zero),
+                Set8(Member(0, 0xc7), Bits(1)),
                 Answer(0x008b_39f0, &[Sample(4)]),
             ],
             &[
