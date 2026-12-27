@@ -1,6 +1,6 @@
 """Small sources for each guard. Run from the repository root."""
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import runpy
 import re
 import tempfile
@@ -14,7 +14,7 @@ permissions = runpy.run_path("research/mod-support/permissions.py")
 rules = runpy.run_path("scripts/check")
 FAMILY = reg.TYPED / "example/mod.rs"
 FILE = FAMILY.with_name("child.rs")
-PARENT = "pub static SAMPLE: Family = Family { funcs, };\nfn funcs() { all.extend(child::funcs()); }"
+PARENT = "pub static SAMPLE: Family = Family { funcs, };\nfn funcs() { let mut all = Vec::new(); all.extend(child::funcs()); all }"
 CHILD = "// Typed from 00400001\npub fn free(e: &mut Engine) {}\n"
 TABLE = "pub fn funcs() { vec![entry!(0x0040_0001, free())] }\n"
 
@@ -28,7 +28,7 @@ def trace_errors(text):
 class Registration(unittest.TestCase):
     def test_trace_example(self):
         self.assertTrue(list(trace_errors("NV_TRACE_LIST=a NV_TRACE_OUT=b")))
-        self.assertFalse(list(trace_errors(Path("research/nv-trace/README.md").read_text())))
+        self.assertFalse(list(trace_errors(Path("research/nv-trace/README.md").read_text(encoding="utf-8"))))
 
     def test_platform_marker(self):
         code = "// Platform: replaces 00ed0cdf (allocator)\npub fn allocate() {}"
@@ -80,9 +80,9 @@ class Registration(unittest.TestCase):
     def test_removal(self):
         for kind in ("Typed from", "Platform: replaces"):
             line = f"// {kind} 00400001"
-            changes = rules["marker_changes"]
-            self.assertEqual(changes("-" + line)[kind, "00400001"], 1)
-            self.assertFalse(+changes(f"-{line}\n+  {line}"))
+            changes = rules["markers"]
+            self.assertEqual(changes(line)[kind, "00400001"], 1)
+            self.assertFalse(changes(f"/*\n{line}\n*/"))
 
 
 class Calls(unittest.TestCase):
@@ -100,7 +100,7 @@ class Calls(unittest.TestCase):
                      "use self::child::free as f; f(e)", "use self::child as c; c::free(e)",
                      "use self::child::*; free(e)", "let f = child::free; let g = f; g(e)"):
             self.assertTrue(self.check("fn helper() {" + body + "}"), body)
-        for body in ("other::free(e)", "callback(child::free)", "obj.free(e)",
+        for body in ("other::free(e)", "obj.free(e)",
                      "typed_call!(FAMILY, 0x00400001, child::free(e))", "e.call(0x00400001, &[])",
                      "entry!(0, child::free())", "/* child::free(e) */"):
             self.assertFalse(self.check("fn helper() {" + body + "}"), body)
@@ -114,33 +114,40 @@ class Calls(unittest.TestCase):
         self.assertTrue(list(calls.findings(path, code.replace("open_bs_file", "caller"), marked)))
 
 
-class Grants(unittest.TestCase):
-    def test_permissions(self):
+    def test_function_values(self):
+        for body in ("(child::free)(e)", "static F: fn() = child::free;", "const F: fn() = child::free;",
+                     "for f in [child::free] { f(e); }", "let f = if x {child::free} else {other};",
+                     "let (f, _) = (child::free, 0);", "let f = child::free as fn();",
+                     "go!(child::free)", "callback(child::free)", "Ops { f: child::free }",
+                     "Some([child::free][0])", "let Some(f) = Some(child::free) else {return};"):
+            self.assertTrue(self.check("fn helper() {" + body + "}"), body)
+        self.assertTrue(self.check("mod inner { use super::child::free; fn t() { free(e); } }"))
+        alias = "pub use self::child::free as other;"
+        marked = dict(calls.definitions([(FILE, CHILD), (FAMILY, alias)]))
+        self.assertTrue(list(calls.findings(FILE, "fn t() { super::other(e); }", marked)))
+
+    def test_shadows(self):
+        for body in ("for free in hooks { free(e); }", "if let Some(free) = hook { free(e); }",
+                     "let f = |free: fn(u32) -> u32| free(1);", "fn free() {} free();"):
+            self.assertFalse(self.check("use self::child::free; fn t() {" + body + "}"), body)
+        for cfg in ("#[test]", "#[cfg(test)] #[allow(dead_code)]", "#[cfg(all(test, debug_assertions))]"):
+            self.assertFalse(self.check(cfg + " pub(crate) fn t() { child::free(e); }"))
+        self.assertFalse(self.check("fn t() { by_words! {0x00400001 => child::free()} }".replace("child::",""), FILE))
+
+    def test_windows(self):
+        path = PureWindowsPath(r"crates\engine-typed\src\example\child.rs")
+        self.assertEqual(calls.location(path), calls.location(FILE))
+        self.assertEqual(path.as_posix(), FILE.as_posix())
+
+
+class Observations(unittest.TestCase):
+    def test_merge(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "case.rs"
-            path.write_text("""
-fn shared(d: Diff) -> Diff { d.ignore_calls(&[0x00400002, 0x00400003]) }
-fn cases() {
-    Diff::new(entry!(0x00400001, first())).with(shared).compare_calls(&[0x00400003]);
-    Diff::new(entry!(0x00400004, second())).ignore_calls(&[0x00400002, 0x00400002]);
-}
-""")
-            self.assertEqual(Counter(permissions["scan"]([path])),
-                             {(0x400001, 0x400002): 1, (0x400004, 0x400002): 2})
-
-    def test_filtered_duplicates(self):
-        before = "let list = in_place_but(&[0x01, 0x02, 0x02], 0x01);"
-        self.assertEqual(permissions["omitted"](FILE, before, "&list", {}), [2, 2])
-
-    def test_counts(self):
-        compare = permissions["compare"]
-        one, two = Counter({(1, 2): 1}), Counter({(1, 2): 2})
-        self.assertFalse(list(compare(two, one)))
-        self.assertTrue(list(compare(one, two)))
-        self.assertTrue(list(compare(two, one, True)))
-        self.assertTrue(list(compare(one, Counter({(3, 2): 1}))))
-        with self.assertRaises(ValueError):
-            permissions["read_table"](permissions["HEADER"] + "\n1\t2\t1\t")
+            path = Path(folder) / "case.tsv"
+            path.write_text("00400001\t00400002\t1\n"*2, encoding="utf-8")
+            rows = list(permissions["merge"](path.parent, {}, {}, True, "recorded before repair"))
+            self.assertEqual(rows[0], "# partial case")
+            self.assertEqual(rows[-1], "case\t00400001\t00400002\t2\t-\t-\trecorded before repair")
 
 
 class Moves(unittest.TestCase):

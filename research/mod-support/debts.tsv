@@ -1,6 +1,5 @@
 path	caller	callee	reason
 crates/engine-core/src/units/crt.rs	fclose_nolock	00ecd291	CRT stream cleanup frees the name directly. Verify allocator ownership first.
-crates/engine-core/src/units/crt.rs	realloc (after copy)	00ecd291	Releases the old allocation to implement HeapReAlloc. Check ownership before exposing this internal free to replacements.
 crates/engine-typed/src/animation/accum_blend.rs	create	00a39230	Existing local call of default_constructor needs a dispatch comparison before conversion.
 crates/engine-typed/src/animation/accum_blend.rs	create_clone	00a39230	Existing local call of default_constructor needs a dispatch comparison before conversion.
 crates/engine-typed/src/animation/accum_blend.rs	create_clone	00a3a450	Existing local call of copy_members needs a dispatch comparison before conversion.
@@ -22,61 +21,73 @@ crates/engine-typed/src/animation/path_controller.rs	total_length	00a4a6a0	Exist
 crates/engine-typed/src/animation/path_controller.rs	update	00a49e10	Existing local call of gen_path_interp needs a dispatch comparison before conversion.
 crates/engine-typed/src/animation/path_controller.rs	update	00a49e70	Existing local call of calc_ref_frame needs a dispatch comparison before conversion.
 crates/engine-typed/src/animation/path_controller.rs	update	00a4ab50	Existing local call of segment needs a dispatch comparison before conversion.
-crates/engine-typed/src/animation/pixel_format.rs	set_replacement_format	00a62280	Existing local call of release_replacement_data needs a dispatch comparison before conversion.
 crates/engine-typed/src/animation/pos_data.rs	get_sequence_data	00a490e0	Existing local call of replace_anim needs a dispatch comparison before conversion.
 crates/engine-typed/src/animation/pos_data.rs	load_binary	00a490e0	Existing local call of replace_anim needs a dispatch comparison before conversion.
+crates/engine-typed/src/animation/transform_data.rs	REPLACES	00a4e2e0	Passed set_rotation_keys as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/animation/transform_data.rs	REPLACES	00a4e350	Passed set_position_keys as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/animation/transform_data.rs	REPLACES	00a4e3b0	Passed set_scale_keys as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/animation/transform_data.rs	load_binary	00a4e2e0	Passed set_rotation_keys as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/animation/transform_data.rs	load_binary	00a4e350	Passed set_position_keys as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/animation/transform_data.rs	load_binary	00a4e3b0	Passed set_scale_keys as a function value. Check the original call and dispatch in the callback.
 crates/engine-typed/src/cell_refs/scenegraph.rs	set_reference_id_on_scenegraph	004b6dc0	Recursive call needs a stack and dispatch comparison before conversion.
 crates/engine-typed/src/collision/body.rs	linear_velocity	00560dc0	Existing local call of linear_velocity_of needs a dispatch comparison before conversion.
 crates/engine-typed/src/crt/fdiv.rs	divide_st0_by_st1_kept_on	00ed6ae1	Existing local call of divide_st0_by_st1_kept needs a dispatch comparison before conversion.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6414	The register switch jumps to form0_st0 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed641f	The register switch jumps to form2_st0 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed642a	The register switch jumps to form4_st0 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6430	The register switch jumps to form5_st0 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6436	The register switch jumps to form6_st0 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed643c	The register switch jumps to form7_st0 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6442	The register switch jumps to form0_st1 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6463	The register switch jumps to form2_st1 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed647e	The register switch jumps to form4_st1 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed649a	The register switch jumps to form5_st1 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64aa	The register switch jumps to form6_st1 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64be	The register switch jumps to form7_st1 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64ce	The register switch jumps to form0_st2 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64f3	The register switch jumps to form2_st2 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6512	The register switch jumps to form4_st2 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6532	The register switch jumps to form5_st2 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6546	The register switch jumps to form6_st2 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed655e	The register switch jumps to form7_st2 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6572	The register switch jumps to form0_st3 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6597	The register switch jumps to form2_st3 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed65b6	The register switch jumps to form4_st3 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed65d6	The register switch jumps to form5_st3 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed65ea	The register switch jumps to form6_st3 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6602	The register switch jumps to form7_st3 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6616	The register switch jumps to form0_st4 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed663b	The register switch jumps to form2_st4 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed665a	The register switch jumps to form4_st4 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed667a	The register switch jumps to form5_st4 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed668e	The register switch jumps to form6_st4 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66a6	The register switch jumps to form7_st4 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66ba	The register switch jumps to form0_st5 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66df	The register switch jumps to form2_st5 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66fe	The register switch jumps to form4_st5 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed671e	The register switch jumps to form5_st5 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6732	The register switch jumps to form6_st5 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed674a	The register switch jumps to form7_st5 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed675e	The register switch jumps to form0_st6 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6783	The register switch jumps to form2_st6 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67a2	The register switch jumps to form4_st6 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67c2	The register switch jumps to form5_st6 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67d6	The register switch jumps to form6_st6 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67ee	The register switch jumps to form7_st6 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6802	The register switch jumps to form0_st7 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6827	The register switch jumps to form2_st7 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6846	The register switch jumps to form4_st7 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6866	The register switch jumps to form5_st7 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed687a	The register switch jumps to form6_st7 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6892	The register switch jumps to form7_st7 with live x87 state. Verify its ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	Existing local call of fprem_body needs a dispatch comparison before conversion.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_m16i	00ed68a6	Passed divide_st1_by_st0 as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_m32	00ed68a6	Passed divide_st1_by_st0 as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_m32i	00ed68a6	Passed divide_st1_by_st0 as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_m64	00ed68a6	Passed divide_st1_by_st0 as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6414	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed641f	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed642a	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6430	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6436	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed643c	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6442	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6463	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed647e	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed649a	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64aa	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64be	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64ce	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed64f3	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6512	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6532	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6546	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed655e	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6572	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6597	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed65b6	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed65d6	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed65ea	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6602	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6616	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed663b	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed665a	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed667a	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed668e	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66a6	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66ba	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66df	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed66fe	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed671e	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6732	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed674a	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed675e	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6783	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67a2	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67c2	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67d6	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed67ee	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6802	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6827	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6846	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6866	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed687a	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6892	The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
+crates/engine-typed/src/crt/fdiv.rs	fdivr_m16i	00ed68b9	Passed divide_st0_by_st1 as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/crt/fdiv.rs	fdivr_m32	00ed68b9	Passed divide_st0_by_st1 as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/crt/fdiv.rs	fdivr_m32i	00ed68b9	Passed divide_st0_by_st1 as a function value. Check the original call and dispatch in the callback.
+crates/engine-typed/src/crt/fdiv.rs	fdivr_m64	00ed68b9	Passed divide_st0_by_st1 as a function value. Check the original call and dispatch in the callback.
 crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	Existing local call of fprem_body needs a dispatch comparison before conversion.
 crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	Existing local call of fprem_body needs a dispatch comparison before conversion.
 crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted_on	00ed6cfc	Existing local call of fprem_adjusted needs a dispatch comparison before conversion.
@@ -88,7 +99,6 @@ crates/engine-typed/src/draw/packed.rs	draw_points	00e69790	Existing local call 
 crates/engine-typed/src/draw/packed.rs	draw_points	00e69ea0	Existing local call of build_quads needs a dispatch comparison before conversion.
 crates/engine-typed/src/draw/packed.rs	draw_points	00e6ab40	Existing local call of build_quads_with_byte needs a dispatch comparison before conversion.
 crates/engine-typed/src/draw/shapes.rs	segmented_render_immediate	00a87040	Existing local call of merge_enabled_segments needs a dispatch comparison before conversion.
-crates/engine-typed/src/extra_data/arrays.rs	navmesh_ptr_copy	0042fd70	Existing local call of navmesh_ptr_set needs a dispatch comparison before conversion.
 crates/engine-typed/src/extra_data/copy.rs	copy_list_for_container	004103d0	Existing local call of add_extra_copy needs a dispatch comparison before conversion.
 crates/engine-typed/src/extra_data/copy.rs	copy_list_for_reference	004103d0	Existing local call of add_extra_copy needs a dispatch comparison before conversion.
 crates/engine-typed/src/extra_data/copy.rs	remove_non_persistent_cell_data	004121b0	Existing local call of thread_flag_4 needs a dispatch comparison before conversion.
@@ -102,49 +112,6 @@ crates/engine-typed/src/extra_data/more_setters.rs	set_weapon_mod_flags	0042e680
 crates/engine-typed/src/extra_data/more_setters.rs	set_weapon_mod_slot	0042e450	Existing local call of weapon_mod_flags_new needs a dispatch comparison before conversion.
 crates/engine-typed/src/extra_data/more_setters.rs	set_weapon_mod_slot	0042e480	Existing local call of or_byte_c needs a dispatch comparison before conversion.
 crates/engine-typed/src/extra_data/more_setters.rs	set_weapon_mod_slot	0042e480	Existing local call of or_byte_c needs a dispatch comparison before conversion.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00430200	The constructor switch calls limbs_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00430780	The constructor switch calls starting_position_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004308c0	The constructor switch calls type_49_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004308f0	The constructor switch calls light_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00430c70	The constructor switch calls lock_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00430dd0	The constructor switch calls follower_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00430f30	The constructor switch calls guarded_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004311f0	The constructor switch calls type_2e_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431230	The constructor switch calls teleport_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431360	The constructor switch calls map_marker_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004314c0	The constructor switch calls audio_marker_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431620	The constructor switch calls audio_buoy_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431780	The constructor switch calls action_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431830	The constructor switch calls container_changes_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431950	The constructor switch calls original_reference_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431a40	The constructor switch calls ownership_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431ae0	The constructor switch calls global_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431b80	The constructor switch calls rank_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431c20	The constructor switch calls count_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431d10	The constructor switch calls health_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431e20	The constructor switch calls uses_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431ec0	The constructor switch calls time_left_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00431f60	The constructor switch calls charge_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432000	The constructor switch calls script_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432220	The constructor switch calls scale_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004322c0	The constructor switch calls ghost_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004322f0	The constructor switch calls worn_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432320	The constructor switch calls worn_left_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432350	The constructor switch calls cannot_wear_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432380	The constructor switch calls hot_key_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432470	The constructor switch calls topic_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004324a0	The constructor switch calls topic_new_empty directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004325b0	The constructor switch calls seed_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432650	The constructor switch calls start_location_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004326c0	The constructor switch calls start_location_at directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004327e0	The constructor switch calls reference_pointer_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432810	The constructor switch calls package_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432870	The constructor switch calls package_new_with directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004328d0	The constructor switch calls trespass_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	004329d0	The constructor switch calls crime_list_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432aa0	The constructor switch calls crime_list_new_with directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432be0	The constructor switch calls leveled_item_new directly. Check its argument layout first.
-crates/engine-typed/src/extra_data/objects.rs	construct_at	00432c20	The constructor switch calls persistent_cell_new directly. Check its argument layout first.
 crates/engine-typed/src/havok/memory_and_packfiles/hkobjectcopier_agent.rs	save_body_member	00e036b0	Existing local call of save_body needs a dispatch comparison before conversion.
 crates/engine-typed/src/havok/memory_and_packfiles/hkobjectcopier_agent.rs	save_extras_array	00e03ea0	Existing local call of save_extras needs a dispatch comparison before conversion.
 crates/engine-typed/src/havok/memory_and_packfiles/hkobjectcopier_agent.rs	save_extras_member	00e03ea0	Existing local call of save_extras needs a dispatch comparison before conversion.
@@ -229,7 +196,6 @@ crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0a0	Exis
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0a0	Existing local call of stage_texture needs a dispatch comparison before conversion.
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0a0	Existing local call of stage_texture needs a dispatch comparison before conversion.
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0a0	Existing local call of stage_texture needs a dispatch comparison before conversion.
-crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0a0	Existing local call of stage_texture needs a dispatch comparison before conversion.
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0e0	Existing local call of stage_second_texture needs a dispatch comparison before conversion.
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0e0	Existing local call of stage_second_texture needs a dispatch comparison before conversion.
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0e0	Existing local call of stage_second_texture needs a dispatch comparison before conversion.
@@ -249,4 +215,3 @@ crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c190	Exis
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c190	Existing local call of stage_shared_texture needs a dispatch comparison before conversion.
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c290	Existing local call of stage_fourth_texture needs a dispatch comparison before conversion.
 crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c2c0	Existing local call of stage_fifth_texture needs a dispatch comparison before conversion.
-crates/engine-typed/src/shader/tree_programs.rs	construct	00bb6030	Existing local call of max_instances needs a dispatch comparison before conversion.

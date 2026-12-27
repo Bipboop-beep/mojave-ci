@@ -86,6 +86,17 @@ fn startup_collects_the_marked_addresses() {
     let engine = Engine::new();
     let mut collected = Addresses::new();
     let families = engine::typed::all_families();
+    let mut gated: Vec<_> = families
+        .iter()
+        .filter(|f| !f.past_gate)
+        .map(|f| f.name)
+        .collect();
+    gated.sort_unstable();
+    assert_eq!(
+        gated,
+        ["bs_audio", "bs_core", "io_tasks"],
+        "review the families disabled by default"
+    );
     let mut enabled = Engine::new_untyped_for_test();
     let names = families
         .iter()
@@ -99,8 +110,9 @@ fn startup_collects_the_marked_addresses() {
             assert!(
                 enabled.typed_direct(family.id, addr)
                     && (!family.past_gate || engine.typed_direct(family.id, addr)),
-                "{addr:08x} missing from {}. Run without tracing and with NV_TYPED=all",
-                family.name
+                "{addr:08x} missing from {}. NV_TYPED={:?}",
+                family.name,
+                std::env::var_os("NV_TYPED")
             );
         }
     }

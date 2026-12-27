@@ -414,6 +414,162 @@ type Setup = Box<dyn Fn(&mut Engine, &Case) -> Vec<u32>>;
 /// The inputs a test says stop ([`Diff::expect_stops`]).
 type StopCases = Box<dyn Fn(&Case) -> bool>;
 
+// Count actual omissions separately from the comparison. Sum positive deficits per case
+// and control word, so an extra call on another input cannot cancel a missing one.
+mod in_place {
+    use super::{overridable, Side};
+    use std::collections::BTreeMap;
+    use std::io::Write;
+    use std::sync::{Mutex, OnceLock};
+
+    type Counts = BTreeMap<(u32, u32), usize>;
+    enum Mode {
+        Record(std::fs::File),
+        Check(Counts),
+        Uncovered,
+    }
+    struct Audit {
+        program: String,
+        mode: Mode,
+        seen: Counts,
+    }
+    impl Audit {
+        fn open() -> Self {
+            let path = std::env::current_exe().unwrap();
+            let program = path
+                .file_stem()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .split('-')
+                .next()
+                .unwrap()
+                .to_owned();
+            let mode = if let Some(dir) = std::env::var_os("MCI_RECORD_IN_PLACE") {
+                let file = std::path::PathBuf::from(dir).join(format!("{program}.tsv"));
+                Mode::Record(
+                    std::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(&file)
+                        .unwrap_or_else(|e| {
+                            panic!("{}: {e}. Record once into an empty folder", file.display())
+                        }),
+                )
+            } else {
+                let file = concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../research/mod-support/in-place.tsv"
+                );
+                let text =
+                    std::fs::read_to_string(file).expect("read research/mod-support/in-place.tsv");
+                let mut lines = text.lines();
+                let header = lines.next().expect("missing in-place header");
+                if let Some(names) = header.strip_prefix("# partial ") {
+                    if !names.split_whitespace().any(|name| name == program) {
+                        return Self {
+                            program,
+                            mode: Mode::Uncovered,
+                            seen: Counts::new(),
+                        };
+                    }
+                    lines.next();
+                }
+                let mut allowed = Counts::new();
+                for row in lines {
+                    let fields: Vec<_> = row.split('\t').collect();
+                    assert_eq!(fields.len(), 7, "bad in-place row {row}");
+                    if fields[0] == program {
+                        let pair = (
+                            u32::from_str_radix(fields[1], 16).unwrap(),
+                            u32::from_str_radix(fields[2], 16).unwrap(),
+                        );
+                        assert!(
+                            allowed.insert(pair, fields[3].parse().unwrap()).is_none(),
+                            "duplicate {row}"
+                        );
+                    }
+                }
+                Mode::Check(allowed)
+            };
+            Self {
+                program,
+                mode,
+                seen: Counts::new(),
+            }
+        }
+    }
+
+    pub(super) fn observe(caller: u32, a: &Side, b: &Side, ignored: &[u32], only: bool) {
+        // Unit tests of Diff itself use synthetic addresses and deliberate omissions.
+        if cfg!(test) {
+            return;
+        }
+        static AUDIT: OnceLock<Mutex<Audit>> = OnceLock::new();
+        let audit = AUDIT.get_or_init(|| Mutex::new(Audit::open()));
+        if ignored.is_empty() && !only {
+            return;
+        }
+        let mut hidden = BTreeMap::new();
+        let mut skipped = None;
+        for call in &a.calls {
+            if skipped.is_some_and(|depth| call.depth <= depth) {
+                skipped = None;
+            }
+            if skipped.is_none() && ignored.contains(&call.addr) {
+                skipped = Some(call.depth);
+            }
+            if skipped.is_some()
+                || (only
+                    && matches!(a.engine.registered_identity(call.addr), Some((_, false)))
+                    && !overridable().contains(&call.addr))
+            {
+                hidden.insert(call.addr, 0usize);
+            }
+        }
+        if hidden.is_empty() {
+            return;
+        }
+        for call in &a.calls {
+            if let Some(n) = hidden.get_mut(&call.addr) {
+                *n += 1;
+            }
+        }
+        for call in &b.calls {
+            if let Some(n) = hidden.get_mut(&call.addr) {
+                *n = n.saturating_sub(1);
+            }
+        }
+        let mut guard = audit.lock().unwrap_or_else(|e| e.into_inner());
+        let Audit {
+            program,
+            mode,
+            seen,
+        } = &mut *guard;
+        for (callee, n) in hidden {
+            if n == 0 {
+                continue;
+            }
+            let key = (caller, callee);
+            match mode {
+                Mode::Uncovered => return,
+                Mode::Record(file) => writeln!(file, "{caller:08x}\t{callee:08x}\t{n}").unwrap(),
+                Mode::Check(allowed) => {
+                    let count = seen.entry(key).or_default();
+                    *count += n;
+                    let limit = allowed.get(&key).copied().unwrap_or_default();
+                    assert!(
+                        *count <= limit,
+                        "ignored {count} times, allowed {limit}. Restore the call or explain it in \
+                         research/mod-support/in-place.tsv after recording the full program:\n\
+                         {program}\t{caller:08x}\t{callee:08x}\t{count}\t-\t-\t<reason>"
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// One function's comparison ([`Diff::run`]).
 pub struct Diff {
     addr: u32,
@@ -868,6 +1024,13 @@ impl Diff {
             word,
             Branch::ByAddress,
             report,
+        );
+        in_place::observe(
+            self.addr,
+            &translation,
+            &typed,
+            &self.ignored_calls,
+            self.stand_in_calls_only,
         );
         // The case's word holds through the call on both sides, or the comparison ran another precision
         // than the one it names.

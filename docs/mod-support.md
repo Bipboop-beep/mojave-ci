@@ -1,10 +1,12 @@
 # How mods reach the engine
 
-A plugin can replace a game function at its original address. In the
-experimental script extender mode, the engine registers the replacement
-there. The whole family that owns that address then goes through the
-dispatcher for the rest of the run. A direct Rust call can skip the
-replacement even when the game plays fine without mods.
+Mods replace game functions by address. If your code calls such a function
+directly, the mod's version doesn't run. The game can keep working until a
+player tries the mod.
+
+In experimental script extender mode, the engine registers a plugin's
+replacement at the original address. The family that owns that address
+then goes through the dispatcher for the rest of the run.
 
 ## What to keep
 
@@ -17,55 +19,65 @@ replacement even when the game plays fine without mods.
    address. For an address in
    [overridable.tsv](../crates/engine-core/data/overridable.tsv), use
    `e.call`. This applies in helpers and within a file too. Calling through
-   a local alias has the same problem. Passing a callback as a value is fine.
+   a local alias has the same problem. The same goes for a
+   function you pass on or store in a table. Whoever calls it later skips
+   the replacement. Pass a closure that uses `typed_call!`.
 3. **Keep the call.** Reading a field yourself can skip the getter a mod
    replaced. Keep the call visible in the differential test. Check shared
-   fixtures too. `ignore_calls` grants permission to omit a call and
-   `compare_calls` takes it back.
-4. **Keep lookups stable.** Preserve family membership, table order, DLL
+   fixtures too. `ignore_calls`, `compares_calls_to_stand_ins` and
+   `translation_calls_plainly` each hide calls from the comparison.
+   `compare_calls` brings back calls hidden by `ignore_calls`.
+4. **Keep names and ordinals.** Preserve family membership, table order, DLL
    names, export names, ordinals and paths used outside the crate. Keep
    the overridable table and its readers intact.
 
+Test-only code can call a subject directly. The two memory file routes in
+`crates/host/src/game_file.rs` would call themselves if they dispatched
+again. The second table in `pathing/navmeshrender` repeats its parent's
+entries, so the parent alone collects them.
+
 ## Run the checks
 
-From the repository root with Python 3 and the project's Rust toolchain,
-run the checks GitHub runs on a pull request.
+Commit first, since the rules check compares commits. Run these two
+commands from the repository root. GitHub runs them too. You need Python
+3.9 or newer and the Rust toolchain from this repository.
 
 ```sh
 scripts/check origin/main
 cargo test --locked -p nvinspect
 ```
 
-- **Lost marker** or **missing from collected entries** means to restore the
-  marker, table entry or collector named by the check. For a deliberate
-  removal the project lead adds a row to
-  [removals.tsv](../research/mod-support/removals.tsv) with the marker kind
-  (`Typed from` or `Platform: replaces`), eight hex digits and a reason,
-  separated by tabs. Review that decision with the code. The check cannot
-  tell who approved it.
-- **Plain call** means to route the call through the dispatcher. Remove
-  one corresponding line from [debts.tsv](../research/mod-support/debts.tsv)
-  for each old call repaired. The list can only shrink.
-- **Ignored more often** means to undo a new permission or reinstate the
-  comparison. [in-place.tsv](../research/mod-support/in-place.tsv) counts
-  grants per caller and callee across test cases, including duplicates.
-  These counts say nothing about how many times the game runs a call.
-  Run `python3 research/mod-support/permissions.py --shrink` after removing
-  grants. An increase needs review and a new explanation in the row's
-  last column. A baseline row records an inherited allowance.
-- **Restore an import** means to check the DLL name and the exact name or
-  ordinal in the core or platform layer. A new helper the reader cannot
-  follow needs a small test in
-  [examples.py](../crates/nvinspect/tests/mod_support/examples.py).
+- **`Restore // Typed from ...`** or **`missing from collected entries`**
+  means a function lost its marker, its entry or the line collecting its
+  table. Put it back. If it has to go, explain why in the pull request.
+  A maintainer adds a tab-separated row to
+  [removals.tsv](../research/mod-support/removals.tsv) with the kind,
+  address or import key shown in the message, and a reason of at least
+  three words. The check cannot tell who approved it.
+- **`calls ... plainly`** means to look at the caller in the original
+  first. If it calls that address, use `typed_call!`, or `e.call` for an
+  overridable address. If it doesn't, a replacement mustn't run there
+  either. Move the shared work into an unmarked helper and use it in both
+  places. Remove the repaired line from [debts.tsv](../research/mod-support/debts.tsv)
+  or [shared-work.tsv](../research/mod-support/shared-work.tsv). Update
+  paths and callers when moving code. Counts per callee can only shrink.
+- **`ignored N times, allowed M`** means that the differential test now
+  leaves out more calls than before. Take back the exception or restore
+  the call. See the recording instructions below.
+- **`restore ... in imports or layer_imports`** means to restore the
+  DLL name and exact name or ordinal. If a reader doesn't understand a
+  new pattern, add an example to [examples.py](../crates/nvinspect/tests/mod_support/examples.py).
 
 ## Check a move
 
 Keep a split separate from behavior changes. Generate a plan outside the
-repository, using the commit immediately before the move.
+repository. On a fresh branch use the merge base below. If other changes
+precede the move, set `base` to the commit immediately before it.
 
 ```sh
+base=$(git merge-base origin/main HEAD)
 file=crates/engine-typed/src/magic/geometry_decal.rs
-scripts/check-move origin/main "$file" > ../split.tsv
+scripts/check-move "$base" "$file" > ../split.tsv
 ```
 
 Keep the hash and first five columns. In the last column leave `stays`
@@ -75,12 +87,12 @@ Under it give one line like `- 00683900 fn_00683900` per marked function.
 Review the two files together. Validate the plan first, then the commits.
 
 ```sh
-scripts/check-move origin/main "$file" --plan ../split.tsv
-scripts/check-move origin/main "$file" --plan ../split.tsv --head HEAD
+scripts/check-move "$base" "$file" --plan ../split.tsv
+scripts/check-move "$base" "$file" --plan ../split.tsv --head HEAD
 ```
 
-A stale inventory needs regeneration and review. For a destination
-mismatch, reconcile the plan with the module that owns the function.
+A stale inventory needs regeneration and review. If the plan and the
+code name different modules, find out which is right and change the other.
 For a missing or changed item, move it once, together with its marker,
 and undo unrelated edits. The checker handles one split within a typed
 family and path updates in typed sources and engine tests. It compares
@@ -99,10 +111,29 @@ cargo test --locked -p engine --test typed_interface
 ```
 
 Only the engine test checks startup and the compiled tables, including
-families off by default. To compare replacement logs for a fixed input,
-put one caller and callee in hex per line, once per hit, and run
-`python3 research/mod-support/permissions.py --hits before.txt after.txt`.
-A changed count needs investigation even if the addresses match.
+families off by default.
+
+The joint check also runs the differential tests. For each input and
+control word, the harness counts calls left out by `ignore_calls` or
+`compares_calls_to_stand_ins` that the translation made more often than
+the hand-written code. It sums those differences per test program, caller
+and callee. A plain Rust call on the translation side leaves no event to
+count. The [list](../research/mod-support/in-place.tsv) currently covers
+only the programs named on its first line.
+
+To record those programs, use a fresh folder and run each program once
+without a filter. Recording leaves the usual comparisons on and replaces
+only the count check. Run again without the variable to check the list.
+
+```sh
+out=$(mktemp -d)
+MCI_RECORD_IN_PLACE="$out" cargo test --locked -p engine --test typed_env --test typed_interface --test typed_explored
+python3 research/mod-support/permissions.py "$out" --partial
+```
+
+Review the changes. Give each new or increased count a fresh reason of at
+least three words. After full coverage, record every differential program
+and omit `--partial`. A partial run must never replace a complete list.
 
 For a [route recording](../research/nv-trace/README.md), set
 `NV_TYPED=all` on both runs. Tracing otherwise disables the hand-written

@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import sys
 
-from rust import clean, end_group, ENTRY, MARK
+from rust import IMPORT, imports, clean, end_group, ENTRY, MARK
 
 TYPED = Path("crates/engine-typed/src")
 CORE = Path("crates/engine-core/src")
@@ -17,7 +17,7 @@ REPLACEMENT = re.compile(r"^\s*// Platform: replaces ([\da-fA-F]{8})\b", re.M)
 
 
 def module(path):
-    return path.parent if path.name == "mod.rs" else path.with_suffix("")
+    return path.parent if path.name in ("lib.rs", "mod.rs") else path.with_suffix("")
 
 
 def body(code, match):
@@ -25,22 +25,43 @@ def body(code, match):
     return code[start:end_group(code, start)]
 
 
+def collector(table):
+    """Recognize the straight-line builders used by the families. Reject unknown operations."""
+    pieces, pos = [], 0
+    for entry in ENTRY.finditer(table):
+        pieces.append(table[pos:entry.start()])
+        pieces.append("E")
+        pos = end_group(table, table.index("(", entry.start()))
+    pieces.append(table[pos:])
+    code = re.sub(r"\s+", "", CHILD.sub("C", "".join(pieces))[1:-1])
+    code = code.removeprefix("useengine_core::entry;").removeprefix("typeD=NiPersistentSrcTextureRendererData;")
+    vec = r"vec!\[(?:(?:engine_core::|crate::)?E,?)+\]"
+    start = rf"(?:C|{vec}|Vec::(?:new\(\)|with_capacity\(\d+\)))"
+    extend = rf"(?P<v>\w+)={start};(?:(?P=v)\.(?:extend\((?:C|{vec})\)|push\(E\));)+(?P=v)"
+    return re.fullmatch(rf"{vec}|C(?:\.into_iter\(\)(?:\.chain\(C\))+\.collect\(\))?|letmut{extend}", code)
+
+
 def collect(files):
     tables, roots, marked = {}, {}, {}
     errors = []
     definitions = {}
+    owners = {}
+    aliases = {}
     function = re.compile(r"\bfn (\w+)")
     for path, text in files.items():
         code = clean(text)
 
+        children = [(m.end(), end_group(code, m.end()-1), m[1])
+                    for m in re.finditer(r"\bmod (\w+)\s*\{", code)]
         for marker in MARK.finditer(text):
             address = int(marker[1], 16)
             if address in marked:
-                errors.append(f"{path}: duplicate marker {address:08x}, also in {marked[address]}")
+                errors.append(f"{path.as_posix()}: duplicate marker {address:08x}, also in {marked[address].as_posix()}")
             marked[address] = path
+            owners[address] = module(path).joinpath(*(name for a,b,name in children if a <= marker.start() < b))
             definition = function.search(code, marker.end())
             if not definition:
-                errors.append(f"{path}: restore the definition for {address:08x}")
+                errors.append(f"{path.as_posix()}: restore the definition for {address:08x}")
             else:
                 definitions[address] = definition[1]
         if not TABLE.search(text) and "Family {" not in text:
@@ -48,7 +69,14 @@ def collect(files):
         code = code.split("#[cfg(test)]\nmod tests")[0]
         for name, fields in FAMILY.findall(code):
             if not re.search(r"\bfuncs\s*,", fields):
-                errors.append(f"{path}: restore the funcs field of {name}")
+                errors.append(f"{path.as_posix()}: restore the funcs field of {name}")
+            if "past_gate:" in fields:
+                off = path.parent.name in {"bs_audio", "bs_core", "io_tasks"}
+                main = path.parent.name in {"sky", "setup", "interface", "lights", "hud", "process"}
+                if f"past_gate: {str(not off).lower()}" not in fields:
+                    errors.append(f"{path.as_posix()}: review the default switch for {name}")
+                if ("Threads::Main" in fields) != main:
+                    errors.append(f"{path.as_posix()}: review the thread mode for {name}")
             roots[name] = module(path)
         for match in TABLE.finditer(code):
             owner = module(path)
@@ -56,6 +84,8 @@ def collect(files):
                 # Inline children (forms_016) have separate tables in the same source.
                 children = re.findall(r"^\w*\s*mod (\w+)\s*\{", code[:match.start()], re.M)
                 owner /= children[-1]
+            aliases[owner] = {alias: full for tree in IMPORT.findall(code)
+                              for full, alias in imports(tree)}
             tables[owner, match[1]] = body(code, match)
 
     reached = {}
@@ -63,10 +93,12 @@ def collect(files):
 
     def visit(family, key):
         if key in seen or key not in tables:
-            errors.append(f"{family}: missing or repeated table {key[0]}::{key[1]}")
+            errors.append(f"{family}: missing or repeated table {key[0].as_posix()}::{key[1]}")
             return
         seen.add(key)
         table = tables[key]
+        if not collector(table):
+            errors.append(f"{key[0].as_posix()}: use unconditional entry! rows and extend each child table in full")
         events = [*ENTRY.finditer(table), *CHILD.finditer(table)]
         for event in sorted(events, key=lambda match: match.start()):
             if event.re is ENTRY:
@@ -74,6 +106,22 @@ def collect(files):
                 address = int(addr, 16)
                 if address in reached:
                     errors.append(f"{family}: {address:08x} collected twice")
+                parts = target.split("::")
+                original = parts[0]
+                if original in aliases[key[0]]:
+                    parts = list(aliases[key[0]][original]) + parts[1:]
+                parts.pop()
+                owner = key[0]
+                if parts and parts[0] == "crate":
+                    owner = Path(*owner.parts[:3])
+                    parts.pop(0)
+                while parts and parts[0] in ("super", "self"):
+                    if parts.pop(0) == "super":
+                        owner = owner.parent
+                actual = owner.joinpath(*parts)
+                if address in marked and actual != owners[address] and (
+                        "::" in target or original in aliases[key[0]]):
+                    errors.append(f"{key[0].as_posix()}: {address:08x} points at {target} in {actual.as_posix()}, expected {marked[address].as_posix()}")
                 start = table.index("(", event.start())
                 signature = table[event.end():end_group(table, start)]
                 reached[address] = (family, target.split("::")[-1], "".join(signature.split()))
@@ -90,17 +138,17 @@ def collect(files):
         visit(family, (path, "funcs"))
     for address, name in definitions.items():
         if address in reached and reached[address][1] != name:
-            errors.append(f"{marked[address]}: register {name} at {address:08x}, "
+            errors.append(f"{marked[address].as_posix()}: register {name} at {address:08x}, "
                           f"found {reached[address][1]}")
     for address in sorted(marked.keys() - reached.keys()):
-        errors.append(f"{marked[address]}: {address:08x} missing from collected entries. "
+        errors.append(f"{marked[address].as_posix()}: {address:08x} missing from collected entries. "
                       "Restore the entry and extend the family table with the module's funcs().")
     for address in sorted(reached.keys() - marked.keys()):
         errors.append(f"{reached[address]}: restore the marker for {address:08x}")
     for path, name in tables.keys() - seen:
         # navmeshrender's local table duplicates the parent's live entries.
         if path != TYPED / "pathing/navmeshrender":
-            errors.append(f"{path}::{name} is never collected. Extend the family table.")
+            errors.append(f"{path.as_posix()}::{name} is never collected. Extend the family table.")
     return reached, roots, errors
 
 
@@ -114,6 +162,8 @@ def provided(roots, read):
             yield f"Restore {part}::units::funcs in the engine's assemble! list"
     if not re.search(r"for family in crate::FAMILIES\s*\{\s*engine_core::typed::provide\(family\)", listed):
         yield "Restore the loop providing engine-typed's FAMILIES"
+    if re.search(r"\breturn\b", listed.split("pub mod units {")[-1].split("for family in crate::FAMILIES")[0]):
+        yield "Remove the early return before providing the families"
     for name, path in roots.items():
         if FORMS in path.parents:
             found = f"provide(&crate::{path.name}::{name})" in forms
@@ -123,7 +173,7 @@ def provided(roots, read):
             member = "main_unit" if path == TYPED / "main" else path.name
             found = table and re.search(rf"\b{member}::{name}\b", table[1])
         if not found:
-            yield f"{path}: provide {name} in the crate's family list"
+            yield f"{path.as_posix()}: provide {name} in the crate's family list"
 
 
 def platform(read):
@@ -131,10 +181,10 @@ def platform(read):
     host = read(Path("crates/host/src/game_file.rs"))
     for unit in ["crt", "platform"]:
         path = CORE / f"units/{unit}.rs"
-        raw = path.read_text()
+        raw = path.read_text(encoding="utf-8")
         code = clean(raw)
         if f"out.extend({unit}::funcs())" not in units:
-            yield f"{path}: collect {unit}::funcs in engine-core"
+            yield f"{path.as_posix()}: collect {unit}::funcs in engine-core"
         entries = {(int(a, 16), n) for a, n in ENTRY.findall(body(code, TABLE.search(code)))}
         for mark in REPLACEMENT.finditer(raw):
             addr = int(mark[1], 16)
@@ -146,7 +196,7 @@ def platform(read):
                     if not route or name.replace("_", "") not in body_call(src.replace("_", ""), route):
                         yield f"{where}: restore the memory-file route for {addr:08x} {name}"
             elif (addr, name) not in entries:
-                yield f"{path}: restore entry! for {addr:08x} {name} in funcs()"
+                yield f"{path.as_posix()}: restore entry! for {addr:08x} {name} in funcs()"
 
 
 def body_call(code, match):
@@ -155,9 +205,16 @@ def body_call(code, match):
 
 
 def sources():
+    for folder in Path("crates").glob("*/src"):
+        if folder in (CORE, TYPED, FORMS, PLATFORM):
+            continue
+        for path in folder.rglob("*.rs"):
+            raw = path.read_text(encoding="utf-8")
+            if MARK.search(raw) or REPLACEMENT.search(raw):
+                raise ValueError(f"{path.as_posix()}: add the new marked crate to both registration checks")
     for root in ROOTS:
         for path in root.rglob("*.rs"):
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             if "Typed from" in text or (root == TYPED and ("Family {" in text or TABLE.search(text))):
                 yield path, text
 
@@ -179,12 +236,12 @@ def layer(lib, platform, processor):
         yield "Restore the marked processor addresses in engine-platform's layer_funcs()"
 
 
-def imports():
+def import_rows():
     # DLL imports are keyed by (case-insensitive DLL, exact name or #ordinal).
     # A vtable method or a procedure found dynamically has no row in this table.
     table = set()
     for path, name in [(CORE / "units/platform.rs", "imports"), (PLATFORM / "lib.rs", "layer_imports")]:
-        raw = path.read_text()
+        raw = path.read_text(encoding="utf-8")
         code = clean(raw)
         match = re.search(rf"fn {name}\(\)[^{{]*\{{", code)
         section = raw[match.end():end_group(code, match.end()-1)]
@@ -192,7 +249,7 @@ def imports():
             dll = "kernel32.dll" if row[1] == "k" else row[1].strip('"').lower()
             table.add((dll, row[2]))
     for path in [CORE / "units/platform.rs", *PLATFORM.rglob("*.rs")]:
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             mark = re.match(r"// Platform: replaces ([\w.]+) (\w+) \(import\b(.*)", line)
             if not mark:
                 continue
@@ -200,18 +257,18 @@ def imports():
             if ordinal := re.search(r"ordinal (\d+)", suffix):
                 name = "#" + ordinal[1]
             if (dll.lower(), name) not in table:
-                yield f"{path}: restore {dll} {name} in imports or layer_imports"
+                yield f"{path.as_posix()}: restore {dll} {name} in imports or layer_imports"
 
 
 def check():
     reached, roots, errors = collect(dict(sources()))
     def read(path):
-        return clean(path.read_text())
+        return clean(path.read_text(encoding="utf-8"))
     errors.extend(provided(roots, read))
     errors.extend(platform(read))
     errors.extend(layer(read(PLATFORM / "lib.rs"), read(CORE / "units/platform.rs"),
-                        (PLATFORM / "d3d9.rs").read_text()))
-    errors.extend(imports())
+                        (PLATFORM / "d3d9.rs").read_text(encoding="utf-8")))
+    errors.extend(import_rows())
     print(f"{len(reached)} addresses in {len(roots)} families")
     return errors
 

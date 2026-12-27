@@ -30,8 +30,3 @@ fn families_collect_the_marked_addresses() {
 fn game_calls_reach_replacements() {
     check("crates/nvinspect/tests/mod_support/calls.py");
 }
-
-#[test]
-fn ignored_calls_do_not_grow() {
-    check("research/mod-support/permissions.py");
-}

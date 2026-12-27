@@ -198,7 +198,7 @@ def goes_up_behind_a_name(file):
 
 
 def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True)
+    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8")
 
 
 def parents(commit):
@@ -699,64 +699,112 @@ def game_code_errors(base):
         )
 
 
-def marker_changes(diff):
-    """Count renamed files and moves across files together, but keep the marker kinds apart."""
+def markers(source):
     from collections import Counter
-    changes = Counter()
-    for sign, kind, address in re.findall(
-        r"^([-+])\s*// (Typed from|Platform: replaces) ([0-9a-fA-F]{8})\b", diff, re.M
+    result = Counter()
+    # Read full blobs. A comment around an otherwise unchanged line can retire a marker.
+    source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
+    for kind, address in re.findall(
+        r"^[ \t]*// (Typed from|Platform: replaces) ([0-9a-fA-F]{8})\b", source, re.M
     ):
-        changes[kind, address.lower()] += 1 if sign == "-" else -1
-    return changes
+        result[kind, address.lower()] += 1
+    for dll, name, suffix in re.findall(
+        r"^[ \t]*// Platform: replaces ([\w.]+) (\w+) \(import\b(.*)", source, re.M
+    ):
+        ordinal = re.search(r"ordinal (\d+)", suffix)
+        result["import", dll.lower() + "!" + ("#" + ordinal[1] if ordinal else name)] += 1
+    return result
 
 
 def mod_errors(base):
     from collections import Counter
-    if git("rev-parse", "--verify", f"{base}^{{commit}}").returncode:
-        return  # A source archive or first commit has no comparison tree.
-    diff = git("diff", "--no-renames", "--no-textconv", "-U0", base, "HEAD", "--",
-               "crates/engine*/src/*.rs")
-    if diff.returncode:
-        yield f"Could not compare game markers with {base}: {diff.stderr}"
+    common = git("merge-base", base, "HEAD")
+    if common.returncode:
         return
+    base = common.stdout.strip()
     folder = "research/mod-support"
 
-    def rows(commit, file):
-        return Counter(git("show", f"{commit}:{folder}/{file}.tsv").stdout.splitlines()[1:])
+    def read(commit, path):
+        return git("show", f"{commit}:{path}").stdout
 
-    allowed = rows("HEAD", "removals") - rows(base, "removals")
-    lost = marker_changes(diff.stdout)
+    def rows(commit, file):
+        return read(commit, f"{folder}/{file}.tsv").splitlines()[1:]
+
+    changed = git("diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--",
+                  "crates/*/src/*.rs")
+    if changed.returncode:
+        yield f"Could not compare game markers with {base}: {changed.stderr}"
+        return
+    lost = Counter()
+
+    def targets(text):
+        # The marker and key can survive a change of the Rust stand-in.
+        return Counter((dll.lower(), name, function) for dll, name, function in re.findall(
+            r'\(\s*(k|"[^"]+"),\s*"([^"]+)"\s*,\s*entry!\(\s*0,\s*([\w:]+)', text))
+
+    for path in changed.stdout.split("\0")[:-1]:
+        old_text, new_text = read(base, path), read("HEAD", path)
+        lost.update(markers(old_text))
+        lost.subtract(markers(new_text))
+        if path in ("crates/engine-platform/src/lib.rs", "crates/engine-core/src/units/platform.rs"):
+            old_targets, new_targets = targets(old_text), targets(new_text)
+            for dll, name, target in old_targets - new_targets:
+                if any(key[:2] == (dll, name) for key in new_targets - old_targets):
+                    yield f"{path}: restore the import {dll} {name} pointing at {target}"
+    for commit, sign in ((base, 1), ("HEAD", -1)):
+        for address in re.findall(r"^([0-9a-fA-F]{8})\t", read(commit, "crates/engine-core/data/overridable.tsv"), re.M):
+            lost["overridable", address.lower()] += sign
+    allowed = Counter(rows("HEAD", "removals")) - Counter(rows(base, "removals"))
     for row in allowed.elements():
         fields = row.split("\t")
-        if len(fields) != 3 or not fields[2].strip() or lost[tuple(fields[:2])] != 1:
-            yield f"{folder}/removals.tsv: name one lost marker and the reason for removing it: {row}"
+        if len(fields) != 3 or len(fields[2].split()) < 3 or lost[tuple(fields[:2])] != 1:
+            yield f"{folder}/removals.tsv: name one lost marker and give at least three words: {row}"
         else:
             del lost[tuple(fields[:2])]
     for (kind, address), count in lost.items():
         if count > 0:
-            yield (f"Restore // {kind} {address} and its registration. Only the project lead "
+            label = "// " + kind if kind in ("Typed from", "Platform: replaces") else kind
+            yield (f"Restore {label} {address} and its registration. Only a maintainer "
                    f"may record a removal in {folder}/removals.tsv (docs/mod-support.md).")
-    permissions = f"{folder}/in-place.tsv"
-    if (not git("cat-file", "-e", f"{base}:{permissions}").returncode
-            and git("diff", "--quiet", base, "HEAD", "--", permissions).returncode):
-        previous = {}
-        for commit in (base, "HEAD"):
-            for line in git("show", f"{commit}:{permissions}").stdout.splitlines()[1:]:
-                fields = line.split("\t")
-                if len(fields) != 4 or not fields[2].isdecimal():
-                    yield f"{permissions}: expected caller, callee, count and reason: {line}"
-                    continue
-                a, b, count, reason = fields
-                if commit == base:
-                    previous[a, b] = int(count), reason
-                else:
-                    n, why = previous.get((a, b), (0, ""))
-                    if int(count) > n and reason.strip() in ("", "baseline", why.strip()):
-                        yield f"{permissions}: give a new reason for increasing {a} -> {b} from {n} to {count}"
-    old = rows(base, "debts")
-    if not git("cat-file", "-e", f"{base}:{folder}/debts.tsv").returncode:
-        for row in (rows("HEAD", "debts") - old).elements():
-            yield f"{folder}/debts.tsv can only shrink. Call by address instead: {row}"
+
+    previous = {}
+    inventory = f"{folder}/in-place.tsv"
+    if not git("cat-file", "-e", f"{base}:{inventory}").returncode:
+        was = read(base, inventory).splitlines()
+        now = read("HEAD", inventory).splitlines()
+        if not now:
+            yield f"Restore {inventory}"
+        elif now[0].startswith("# partial "):
+            if (was and was[0].startswith("program\t")) or (
+                    was and was[0].startswith("# partial ") and
+                    not set(was[0].split()[2:]) <= set(now[0].split()[2:])):
+                yield f"{inventory}: restore the programs already covered"
+    for commit in (base, "HEAD"):
+        seen = set()
+        for row in rows(commit, "in-place"):
+            fields = row.split("\t")
+            if fields[0] == "program" or (commit == base and len(fields) == 4):
+                continue
+            key = tuple(fields[:3])
+            if (len(fields) != 7 or key in seen or not fields[3].isdecimal()
+                    or int(fields[3]) == 0 or not all(re.fullmatch("[0-9a-f]{8}", a) for a in key[1:])):
+                yield f"{folder}/in-place.tsv: malformed or duplicate row {row}"
+                continue
+            seen.add(key)
+            count, reason = int(fields[3]), " ".join(fields[-1].casefold().split())
+            if commit == base:
+                previous[key] = count, reason
+            else:
+                n, old = previous.get(key, (0, ""))
+                if len(reason.split()) < 3 or (count > n and reason == old):
+                    yield f"{folder}/in-place.tsv: give a fresh reason of at least three words for {key}"
+    for table in ("debts", "shared-work"):
+        if git("cat-file", "-e", f"{base}:{folder}/{table}.tsv").returncode:
+            continue
+        def counts(commit):
+            return Counter(row.split("\t")[2] for row in rows(commit, table))
+        for callee in counts("HEAD") - counts(base):
+            yield f"{folder}/{table}.tsv can only shrink per callee. Check the original call to {callee}."
 
 
 def write_code_texts():
@@ -791,6 +839,9 @@ def main():
         print("\n".join(f"{scope} {name}" for scope, name in names().items()))
         return
     base = sys.argv[1] if len(sys.argv) == 2 else "origin/main"
+    dirty = git("status", "--porcelain", "--untracked-files=all").stdout.splitlines()
+    if dirty:
+        print(f"mod support: compares commits, {len(dirty)} files not committed")
     errors = [*whitespace_errors(base), *link_errors(), *lock_errors(), *game_code_errors(base), *mod_errors(base)]
     print("\n".join(errors) if errors else "ok")
     sys.exit(bool(errors))
