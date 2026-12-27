@@ -358,3 +358,79 @@ fn set_weapon_mod_slot_reaches_its_replaced_callees() {
         |p| vec![(OR_BYTE, vec![p.extra, 0])],
     );
 }
+
+fn marker_buffer(e: &mut Engine) -> (u32, u32, u32) {
+    let [_, _, buffer] = xs_world(e, 1, true);
+    let (list, extras) = list_of(e, &[0x2c]);
+    let data = e.mem.alloc(0x10);
+    e.mem.set_u32(extras[0] + 0xc, data);
+    e.mem.set_u8(data + 0xc, 0x37);
+    e.mem.set_u32(XS_KIND_TABLE + 4 * 0x2c, 1);
+    e.mem.set_u32(buffer + 0x17, 1);
+    (list, buffer, data)
+}
+
+#[test]
+fn buffered_load_reaches_marker_setter() {
+    const SET: u32 = 0x0042_e680;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0042_8150,
+        extra_data::buffered::load_game_buffered(u32, u32)
+    ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
+    .replaced_case()
+    .family(&engine_typed::pathing::PATHING)
+    .ignore_calls(XF_IN_PLACE)
+    .ignore_calls(XS_IN_PLACE)
+    .compare_calls(&[SET])
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        let (list, buffer, data) = marker_buffer(e);
+        let flags = 0xfe + case.word(0);
+        e.register(0x0086_4a60, |_, _| ret(1));
+        let mut bytes = [0x2c, flags as u8].into_iter();
+        e.register_double(0x0086_4980, move |e, a| {
+            assert_eq!(a[2], 1);
+            e.mem.set_u8(a[1], bytes.next().unwrap());
+            Ret::default()
+        });
+        seen.expect(e, vec![(SET, vec![data, flags])]);
+        seen.stand_in(e, SET, |e, a| {
+            e.mem.set_u8(a[0] + 0xc, !(a[1] as u8));
+            Ret::default()
+        });
+        vec![list, buffer]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+#[test]
+fn buffered_save_reaches_marker_getter() {
+    const GET: u32 = 0x0042_4940;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0042_6a30,
+        extra_data::buffered::save_game_buffered(u32, u32)
+    ))
+    .replaced_case()
+    .family(&engine_typed::pathing::PATHING)
+    .ignore_calls(XF_IN_PLACE)
+    .ignore_calls(XS_IN_PLACE)
+    .compare_calls(&[GET])
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        let (list, buffer, data) = marker_buffer(e);
+        let flags = 0xfe + case.word(0);
+        seen.expect(e, vec![(GET, vec![data])]);
+        seen.stand_in(e, GET, move |_, _| low(flags));
+        vec![list, buffer]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

@@ -4,7 +4,7 @@
 //! (`0042dae0`). The buffer's own accessors of this family are done in place: its save kind
 //! (`00428110`, the unaligned word at +0x17, tested by `004280f0` and set by `00428130`), its flags
 //! (`0042ce30`, +0x2c) and the flag bit 3 of its word at +0x28 (`0042ce90`, `0042ce50`); so are the
-//! leaves a map marker's byte (`00424940`) and its store (`0042e680`), a form's id (`0084e3a0`), a
+//! leaves for a form's id (`0084e3a0`), a
 //! list node's item and next, an item's word at +0x28 (`0045cd60`), an array's count (+8) and
 //! element (`006a7ad0`), a handle's word (`00559450`), an object's word at +0x14 (`00825c00`), a
 //! reference's extra list (`005d43c0`), a list node's item store (`00726c60`), the buffer's word at
@@ -620,11 +620,15 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
                 e.vcall(object, 0x0c, &args![buffer]);
             }
         }
-        // The map marker: its data's byte at +0xc (`00424940`, in place).
+        // The map marker: its data's byte at +0xc.
         0x2c => {
             let data = word_at(e, extra, 0x0c);
             let flags = if data != 0 {
-                u32::from(e.mem.u8(data.wrapping_add(EXTRA_PAYLOAD)))
+                u32::from(typed_call!(
+                    FAMILY,
+                    0x0042_4940,
+                    classes::byte_at_c(e, data)
+                ))
             } else {
                 0
             };
@@ -1253,9 +1257,11 @@ fn load_payload(
             if extra != 0 {
                 let data = word_at(e, extra, 0x0c);
                 if data != 0 {
-                    // `0042e680` in place: the byte at +0xc.
-                    e.mem
-                        .set_u8(data.wrapping_add(EXTRA_PAYLOAD), low_byte(flags));
+                    typed_call!(
+                        FAMILY,
+                        0x0042_e680,
+                        more_setters::set_byte_c(e, data, low_byte(flags))
+                    );
                 }
             }
         }

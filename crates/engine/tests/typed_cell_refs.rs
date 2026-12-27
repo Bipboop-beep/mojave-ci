@@ -13412,6 +13412,7 @@ fn xs_save_game_buffered() {
         extra_data::buffered::save_game_buffered(u32, u32)
     ))
     .xs_buffered()
+    .compare_calls(&[0x0042_4940])
     .run()
     .assert_same();
 }
@@ -13424,6 +13425,7 @@ fn xs_load_game_buffered() {
     ))
     .family_with_doubles(&engine_typed::forms::FORMS)
     .xs_buffered()
+    .compare_calls(&[0x0042_e680])
     .run()
     .assert_same();
 }
@@ -13555,6 +13557,7 @@ fn xs_save_game_buffered_time_left() {
         let [list, _, buffer] = xs_time_left_world(e, case.word(0));
         vec![list, buffer]
     })
+    .compare_calls(&[0x0042_4940])
     .run()
     .assert_same();
 }
@@ -13575,6 +13578,7 @@ fn xs_load_game_buffered_time_left() {
         e.mem.set_u32(XS_FIRST_KIND, 0x27);
         vec![list, buffer]
     })
+    .compare_calls(&[0x0042_e680])
     .run()
     .assert_same();
 }
@@ -13815,6 +13819,7 @@ fn xs_load_game_buffered_leveled_creature() {
         e.mem.set_u32(XS_FIRST_KIND, 0x2e);
         vec![list, buffer]
     })
+    .compare_calls(&[0x0042_e680])
     .run()
     .assert_same();
 }
