@@ -1988,6 +1988,8 @@ fn fork_join_runs_helpers_and_survives_barriers() {
     assert_eq!(ran.load(Ordering::SeqCst), 3);
     assert_eq!(outside.load(Ordering::SeqCst), 0);
     assert_eq!((e.mem.heap_available(), e.mem.heap_top()), heap);
+    local_registrations(&mut e);
+    caller_panic_waits_for_a_running_helper(&mut e);
     // Each helper runs with the caller's x87 control word, the engine's copy too: the CRT's
     // `fabs` saves and restores it through `_ctrlfp` (00ec6cde), so the culling walkers keep
     // main's precision (single, 24 bits) past their first `fabs`.
@@ -2171,9 +2173,14 @@ fn the_drawing_helper_runs_beside_its_poster_and_joins() {
     type Seen = (bool, [u16; 3], u32, (u32, u32), u32, u32);
     let seen: std::sync::Arc<Mutex<Option<Seen>>> = std::sync::Arc::default();
     let (job_go, job_seen) = (go.clone(), seen.clone());
+    assert!(draw_post_ready(&e));
     assert!(post_draw(
         &mut e,
         Box::new(move |w: &mut Engine| {
+            assert_eq!(
+                finish_draw_at_exit(Duration::ZERO),
+                DrawAtExit::StillRunning
+            );
             while !job_go.load(Ordering::SeqCst) {
                 std::thread::yield_now();
             }
@@ -2195,11 +2202,20 @@ fn the_drawing_helper_runs_beside_its_poster_and_joins() {
     ));
     crate::units::crt::set_x87_control_word(&mut e, main_word);
     assert!(draw_posted());
+    assert!(!draw_post_ready(&e));
     assert!(!post_draw(&mut e, Box::new(|_| {})), "one job at a time");
     assert!(!on_draw_helper());
     // The job can only finish after this: it runs beside main.
     go.store(true, Ordering::SeqCst);
     assert!(join_draw(&e));
+    assert!(!draw_posted());
+    assert!(draw_post_ready(&e));
+    let (mut foreign, _) = engine_with_imports();
+    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        post_draw(&mut foreign, Box::new(|_| {}))
+    }));
+    assert!(refused.is_err());
+    assert!(!foreign.mem.is_shared());
     assert!(!draw_posted());
     let (helper, words, tls, stack, local, value) =
         seen.lock().unwrap().take().expect("the job ran");
@@ -2240,6 +2256,7 @@ fn the_drawing_helper_runs_beside_its_poster_and_joins() {
         })
     ));
     assert!(wait_draw(&e));
+    assert!(!draw_post_ready(&e));
     assert!(draw_posted(), "waited for, not joined");
     assert!(wait_draw(&e), "a second wait answers at once");
     assert!(
@@ -2306,4 +2323,91 @@ fn the_drawing_helper_runs_beside_its_poster_and_joins() {
     assert!(join_draw(&e));
     assert_eq!(next.load(Ordering::SeqCst), local, "the same first local");
     world.leave_guest();
+}
+
+fn local_registrations(e: &mut Engine) {
+    const SLOT: u32 = 0x0040_7000;
+    fn answer<const N: u32>(_: &mut Engine, _: &[u32]) -> Ret {
+        Ret {
+            eax: N,
+            ..Ret::default()
+        }
+    }
+    e.register(SLOT, answer::<11>);
+    let late = late_registrations_for_tests(e);
+    assert_eq!(e.call(SLOT, &[]).eax, 11);
+    let old = caller_swap(e, SLOT, answer::<22>).unwrap();
+    assert!(crate::abi::same_fn(old, answer::<11>));
+    assert_eq!(e.call(SLOT, &[]).eax, 22);
+    assert!(crate::abi::same_fn(
+        caller_swap(e, SLOT, old).unwrap(),
+        answer::<22>
+    ));
+    assert!(!helper_register(e, SLOT, answer::<33>));
+    assert_eq!(e.call(SLOT, &[]).eax, 11);
+    assert!(caller_swap(e, SLOT + 4, answer::<22>).is_none());
+    assert!(e.registered_fn(SLOT + 4).is_none());
+    assert!(fork_join(e, 2, &|w, n| {
+        assert_eq!(w.call(SLOT, &[]).eax, 11);
+        if n == 1 {
+            assert!(caller_swap(w, SLOT, answer::<22>).is_none());
+            assert_eq!(w.call(SLOT, &[]).eax, 11);
+            assert!(helper_register(w, SLOT, answer::<33>));
+        }
+    }));
+    assert!(fork_join(e, 2, &|w, n| {
+        assert_eq!(w.call(SLOT, &[]).eax, if n == 1 { 33 } else { 11 });
+    }));
+    assert_eq!(late_registrations_for_tests(e), late);
+    e.register(SLOT, answer::<44>);
+    assert!(fork_join(e, 2, &|w, _| {
+        assert_eq!(w.call(SLOT, &[]).eax, 44);
+    }));
+
+    let family = crate::typed::Family {
+        name: "local",
+        id: crate::typed::FamilyId::new(27),
+        past_gate: true,
+        threads: crate::typed::Threads::Both,
+        stage2: false,
+        funcs: || vec![(SLOT, answer::<11>)],
+    };
+    let mut typed = Engine::new_untyped();
+    typed.typed_apply_for_test(&[&family], "local");
+    assert!(typed.typed_family_direct(family.id));
+    assert!(caller_swap(&mut typed, SLOT, answer::<22>).is_none());
+    assert!(typed.typed_family_direct(family.id));
+    assert_eq!(typed.call(SLOT, &[]).eax, 11);
+}
+
+fn caller_panic_waits_for_a_running_helper(e: &mut Engine) {
+    let entered = AtomicBool::new(false);
+    let finished = AtomicBool::new(false);
+    let pool = *POOL.get().unwrap();
+    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        fork_join_first(e, 1, &|_, n| {
+            let until = std::time::Instant::now() + Duration::from_secs(5);
+            if n == 0 {
+                while !entered.load(Ordering::SeqCst) {
+                    assert!(std::time::Instant::now() < until);
+                    std::thread::yield_now();
+                }
+                panic!("caller stopped");
+            }
+            entered.store(true, Ordering::SeqCst);
+            // Join withdraws the job when the caller unwinds.
+            while guard(&pool.state).job.is_some() {
+                assert!(std::time::Instant::now() < until);
+                std::thread::yield_now();
+            }
+            finished.store(true, Ordering::SeqCst);
+        })
+    }));
+    assert!(finished.load(Ordering::SeqCst));
+    assert_eq!(guard(&pool.state).running, 0);
+    assert_eq!(
+        caught.unwrap_err().downcast_ref::<&str>(),
+        Some(&"caller stopped")
+    );
+    assert!(fork_join(e, 2, &|_, _| {}));
 }
