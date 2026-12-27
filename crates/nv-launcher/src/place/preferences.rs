@@ -146,7 +146,7 @@ pub fn set_launcher_key(own: &Path, key: &str, value: &str) -> std::io::Result<(
 mod tests {
     use super::{
         intro_ended, intro_seen, intro_shown, launcher_ini, note_intro_if_shown, note_intro_shown,
-        set_key_when_allowed, set_launcher_key, set_sounds, sounds_on, write_held_keys,
+        set_key_when_allowed, set_sounds, sounds_on, write_held_keys,
     };
 
     /// The intro is noted in the launcher's own file, and its other lines stay.
@@ -237,7 +237,7 @@ bIntroShown=1
         {
             std::fs::create_dir(&blocked).unwrap();
             std::os::unix::fs::symlink(launcher_ini(&a), launcher_ini(&blocked)).unwrap();
-            assert!(set_launcher_key(&blocked, "Choice", "wrong").is_err());
+            assert!(super::set_launcher_key(&blocked, "Choice", "wrong").is_err());
             assert_eq!(
                 std::fs::read(launcher_ini(&a)).unwrap(),
                 b"[Launcher]\r\nChoice=last\r\n"
