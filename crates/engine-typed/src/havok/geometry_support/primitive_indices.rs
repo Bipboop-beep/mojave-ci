@@ -107,7 +107,7 @@ pub fn shorts(e: &mut Engine, mode: i32, indexes: Ptr, count: i32, offset: i32, 
 pub fn primitive(e: &mut Engine, record: Ptr, out: Ptr) {
     let r = record.addr();
     let kind = e.mem.u8(r + 20);
-    let mode = e.mem.i32(r);
+    let mode = i32::from(e.mem.u8(r));
     if kind == 0 {
         let count = e.mem.i32(r + 8);
         let first = e.mem.i32(r + 12);
@@ -248,4 +248,22 @@ pub fn triangle(e: &mut Engine, this: Ptr, index: u32, second: u32, third: u32, 
         );
         true
     });
+}
+
+#[cfg(test)]
+#[test]
+fn primitive_passes_only_the_mode_byte_to_consecutive() {
+    let mut e = Engine::new_untyped_for_test();
+    let record = e.mem.alloc(28);
+    e.mem.set_u32(record, 0xabcdef03);
+    e.mem.set_u32(record + 8, 3);
+    e.mem.set_u32(record + 12, 0);
+    e.mem.set_u8(record + 20, 0);
+    let out = e.mem.alloc(4);
+    e.register(0x00e6_0e40, |e, a| {
+        e.mem.set_u32(a[3], a[0]);
+        Ret::default()
+    });
+    primitive(&mut e, Ptr::new(record), Ptr::new(out));
+    assert_eq!(e.mem.u32(out), 3);
 }
