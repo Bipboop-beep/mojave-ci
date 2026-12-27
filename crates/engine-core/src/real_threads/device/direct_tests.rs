@@ -1,6 +1,6 @@
-use super::tests::engine_with_imports;
 use super::*;
 use crate::args;
+use crate::real_threads::tests::engine_with_imports;
 use std::sync::mpsc;
 
 const TIMEOUT: Duration = Duration::from_secs(5);
