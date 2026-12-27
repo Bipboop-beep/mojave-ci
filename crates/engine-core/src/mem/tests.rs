@@ -2251,3 +2251,88 @@ fn bench_random_word_access() {
         }
     }
 }
+
+#[test]
+fn shared_unmap_defers_all_pages_then_returns_a_batch_for_one_excess_page() {
+    let mut m = Mem::new();
+    m.start_sharing();
+    let mut other = m.view();
+    m.map(0x04000000, 4097 * 4096);
+    other.unmap(0x04000000, 4097 * 4096);
+    let owner = m.shared.unwrap();
+    owner.with(|mem| {
+        assert_eq!(mem.kept_pages(), 4097);
+        assert_eq!(mem.host_calls(), 1);
+    });
+    assert_eq!(m.deferred_pages(), 1);
+    assert_eq!(other.deferred_pages(), 1);
+    // No workers are running. It is safe to return pages now.
+    assert_eq!(m.hand_back_deferred(), 1);
+    owner.with(|mem| {
+        assert_eq!(mem.kept_pages(), 3841);
+        assert_eq!(mem.host_calls(), 2);
+        assert_eq!(mem.page_state(0x040ff000 >> PAGE_BITS), UNMAPPED);
+        assert_eq!(mem.page_state(0x04100000 >> PAGE_BITS), KEPT);
+        mem.check_pages();
+    });
+    assert_eq!(other.hand_back_deferred(), 0);
+}
+
+#[test]
+fn views_see_mapping_changes_and_page_snapshots_keep_the_old_bytes() {
+    let mut m = Mem::new();
+    m.start_sharing();
+    let mut other = m.view();
+    assert!(m.mapped_pages().is_empty());
+    other.map(0x2000, 4096);
+    other.map(0x4000, 4096);
+    other.unmap(0x2000, 4096);
+    assert_eq!(m.mapped_pages(), [0x4000]);
+    assert_eq!(other.mapped_pages(), [0x4000]);
+    m.set_u8(0x4000, 7);
+    let old = other.page_bytes(0x4000);
+    other.set_u8(0x4000, 9);
+    assert_eq!(old[0], 7);
+    assert!(!m.page_is(0x4000, &old));
+    let mut now = [0; 4096];
+    now[0] = 9;
+    assert!(m.page_is(0x4000, &now));
+}
+
+#[test]
+fn ranges_past_the_end_change_the_last_page_before_panicking() {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+
+    let mut m = Mem::new();
+    let last = 0xfffff000;
+    assert_eq!(
+        panic_text(catch_unwind(AssertUnwindSafe(|| m.map(last, 0x2000)))),
+        "map of fffff000+2000: runs past the end of the 4 GB space"
+    );
+    assert_eq!(m.u32(last), 0);
+    assert!(!m.is_mapped(0));
+    assert_eq!(
+        panic_text(catch_unwind(AssertUnwindSafe(|| m.unmap(last, 0x2000)))),
+        "unmap of fffff000+2000: runs past the end of the 4 GB space"
+    );
+    assert_eq!(m.kept_pages(), 1);
+    assert_eq!(m.page_state(0xfffff), KEPT);
+    assert!(!m.is_mapped(0));
+    assert_eq!(
+        panic_text(catch_unwind(AssertUnwindSafe(|| m.unmap(0x1001, 0)))),
+        "unmap of 00001001+0: not whole pages"
+    );
+}
+
+#[test]
+fn a_small_unmap_skips_a_page_marked_for_read_audit() {
+    let mut m = Mem::new();
+    m.map(0x10000, 4096);
+    m.set_u8(0x10000, 7);
+    m.read_audit_begin();
+    m.unmap(0x10000, 4096);
+    assert_eq!(m.page_state(0x10), TOUCH);
+    assert_eq!(m.u8(0x10000), 7);
+    assert_eq!(m.read_audit_end(), [(0x10000, 1)]);
+    assert_eq!(m.page_state(0x10), MAPPED);
+}
