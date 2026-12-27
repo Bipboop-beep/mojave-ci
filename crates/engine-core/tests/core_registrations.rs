@@ -991,3 +991,133 @@ fn mapped_slots_keep_their_address_even_on_a_miss() {
     }
     assert_eq!(e.call(base, &[]).u32(), 1);
 }
+
+fn import(e: &mut Engine, dll: &str, name: &str, words: &[u32]) -> u32 {
+    let slot = 0x00ab_f100;
+    assert_eq!(
+        e.register_imports(&[engine_core::exe::Import {
+            slot,
+            dll: dll.into(),
+            name: name.into(),
+        }]),
+        1
+    );
+    e.call(slot, words).u32()
+}
+
+#[test]
+fn delete_uses_the_singleton_and_calls_the_registered_deallocator() {
+    let mut e = Engine::new();
+    assert_eq!(e.call(0x0040_1020, &[]).u32(), 0x011f_6238);
+    e.register(0x0040_1020, |_, _| {
+        panic!("unexpected getter call by address")
+    });
+    e.register(0x00aa_4060, |e, words| {
+        assert_eq!(words, [0x011f_6238, 0x1234]);
+        e.kernel.last_error += 1;
+        Ret::default()
+    });
+    e.call(0x0040_1030, &[0x1234]);
+    assert_eq!(e.kernel.last_error, 1);
+}
+
+#[test]
+fn new_calls_the_registered_allocator() {
+    let mut e = Engine::new();
+    e.register(0x00aa_3e40, |_, words| {
+        assert_eq!(words, [0x011f_6238, 13]);
+        0x1234u32.into_ret()
+    });
+    assert_eq!(e.call(0x0040_1000, &[13]).u32(), 0x1234);
+}
+
+#[test]
+fn manager_blocks_keep_their_size_until_the_free_hook_returns() {
+    for check in [false, true] {
+        let mut e = Engine::new();
+        if check {
+            e.mem.enable_block_check(false, true);
+        }
+        e.free_hook = Some(|e, block| {
+            assert_ne!(block, 0);
+            assert_eq!(e.kernel.last_error, 0);
+            e.kernel.last_error = e.mem.asked_size(block).unwrap();
+        });
+        for (size, asked) in [(0, 1), (13, 13)] {
+            e.kernel.last_error = 0;
+            let block = e.call(0x00aa_3e40, &[0x011f_6238, size]).u32();
+            assert_ne!(block, 0);
+            assert_eq!(block % 8, 0);
+            assert_eq!(e.mem.asked_size(block), Some(asked));
+            // The guard starts at the requested length, even when _msize rounds 0 up to 1.
+            if check && size == 0 {
+                assert_eq!(e.mem.u8(block), 0xfd);
+            } else {
+                assert_eq!(e.mem.bytes(block, asked), vec![0; asked as usize]);
+            }
+            assert_eq!(e.call(0x00ec_d31f, &[block]).u32(), asked);
+            if check {
+                let mut paths = Vec::new();
+                e.mem.for_each_census_block(|b| {
+                    if b.addr == block {
+                        paths.push(b.path.to_vec());
+                    }
+                });
+                assert_eq!(paths, [vec![0x00aa_3e40]]);
+            }
+            e.call(0x00aa_4060, &[0x011f_6238, 0]);
+            assert_eq!(e.kernel.last_error, 0);
+            e.call(0x00aa_4060, &[0x011f_6238, block]);
+            assert_eq!(e.kernel.last_error, asked);
+            assert_eq!(e.mem.asked_size(block), None);
+        }
+    }
+}
+
+#[test]
+fn only_the_windows_heap_keeps_the_asked_size() {
+    let mut e = Engine::new();
+    let heap = import(&mut e, "KERNEL32.dll", "HeapCreate", &[1, 4096, 0]);
+    assert!(matches!(
+        e.kernel.object(heap),
+        Some(platform::KernelObject::Heap)
+    ));
+    let block = import(&mut e, "KERNEL32.dll", "HeapAlloc", &[heap, 8, 0]);
+    assert_eq!(e.mem.asked_size(block), Some(1));
+    let task = import(&mut e, "ole32.dll", "CoTaskMemAlloc", &[0]);
+    assert_ne!(task, 0);
+    e.mem.set_u8(task, 42);
+    assert_eq!(e.mem.u8(task), 42);
+    assert_eq!(e.mem.asked_size(task), None);
+    assert!(e.mem.block_size(task).is_some());
+    import(&mut e, "ole32.dll", "CoTaskMemFree", &[task]);
+    assert_eq!(e.mem.block_size(task), None);
+}
+
+#[test]
+#[should_panic(expected = "HeapCreate(")]
+fn unsupported_heap_option_stops() {
+    import(&mut Engine::new(), "KERNEL32.dll", "HeapCreate", &[2, 0, 0]);
+}
+
+#[test]
+#[should_panic(expected = "HeapCreate(")]
+fn fixed_heap_stops() {
+    import(&mut Engine::new(), "KERNEL32.dll", "HeapCreate", &[0, 0, 1]);
+}
+
+#[test]
+#[should_panic(expected = "HeapAlloc(")]
+fn a_non_heap_handle_stops() {
+    let mut e = Engine::new();
+    let window = e.kernel.insert(platform::KernelObject::Window);
+    import(&mut e, "KERNEL32.dll", "HeapAlloc", &[window, 0, 1]);
+}
+
+#[test]
+#[should_panic(expected = "HeapAlloc(")]
+fn unsupported_heap_flags_stop() {
+    let mut e = Engine::new();
+    let heap = import(&mut e, "KERNEL32.dll", "HeapCreate", &[0, 0, 0]);
+    import(&mut e, "KERNEL32.dll", "HeapAlloc", &[heap, 1, 1]);
+}
