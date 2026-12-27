@@ -7,8 +7,10 @@
 //! PDB) from +4 for 0x18 bytes, and the faction list (`BSSimpleList<FACTION_RANK *>`) whose head
 //! node is at +0x2c; a `FACTION_RANK` starts with its faction. A faction's flag word is at +0x34.
 //!
-//! **Native.** The one-line bodies the exe calls are done in place, each the body it holds (checked
-//! in the exe): a save buffer's save kind (`00428110`, its word at +0x17) and its bits (`004280f0`),
+//! The save kind (`00428110`) and its bits (`004280f0`) go through typed calls in
+//! `component_change_flags_have`, which copies the kind from the buffer at +0x17 before testing it.
+//!
+//! **Native.** The one-line bodies the exe calls that are done in place (checked in the exe):
 //! the base flags' test (`00461580`), the faction list's head (`005d8a70`) and a reference's base
 //! object (`004181e0` through `007af430`, the word at +0x20). `GetFactionRank` and `SetFlagBit` are
 //! this family's typed calls, and so are the wrappers from the walk. What stays a call by address:
