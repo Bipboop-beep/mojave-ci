@@ -192,3 +192,13 @@ fn vis_controller_load_link_and_viewer_strings() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn vis_controller_get_viewer_strings_slot() {
+    super::viewer_slot(
+        entry!(0x00a4_4f40, vis_controller::get_viewer_strings(Ptr, Ptr)),
+        0x00a5_7800,
+        0x011f_3f08,
+        3,
+    );
+}
