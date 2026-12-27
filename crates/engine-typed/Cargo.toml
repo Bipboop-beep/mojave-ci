@@ -8,3 +8,6 @@ description = "Typed families of the 64-bit migration that live above the core (
 
 [dependencies]
 engine-core = { path = "../engine-core" }
+
+[dev-dependencies]
+engine-core = { path = "../engine-core", features = ["test-support"] }
