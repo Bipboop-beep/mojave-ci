@@ -5715,12 +5715,13 @@ pub fn tile_value_change_event(e: &mut Engine, value: Ptr<TileValue>) {
             .call(REACTION_MAP_FIND, &args![REACTION_MAP, value, list])
             .u8();
         if found != 0 {
-            let mut reaction = e.mem.u32(list.addr());
-            while reaction != 0 {
-                let dependent = e.mem.u32(reaction);
+            while e.mem.u32(list.addr()) != 0 {
+                let dependent = e.mem.u32(e.mem.u32(list.addr()));
                 // By address, as the exe calls it: `CalculateValue` is overridable.
                 e.call(VALUE_CALCULATE_VALUE, &args![dependent, 0u32]);
-                reaction = e.mem.u32(reaction + 4);
+                // 00a0a258..00a0a25e reloads the cursor after the callback and advances it.
+                let next = e.mem.u32(e.mem.u32(list.addr()) + 4);
+                e.mem.set_u32(list.addr(), next);
             }
         }
     });

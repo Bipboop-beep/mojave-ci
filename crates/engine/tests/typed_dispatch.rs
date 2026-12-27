@@ -5533,3 +5533,8 @@ mod unplaced_a_011;
 
 #[path = "gamebryo/configure.rs"]
 mod configure;
+
+#[path = "common/guest_writes.rs"]
+mod guest_writes;
+#[path = "typed_dispatch/stores.rs"]
+mod stores;
