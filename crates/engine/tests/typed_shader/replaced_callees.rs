@@ -26,16 +26,22 @@ impl ReplacedCase for Diff {
 }
 
 const VERTEX_ENTRY_12: u32 = 0x00b7_9050;
+const VERTEX_ENTRY_15: u32 = 0x00b7_90d0;
 const VERTEX_ENTRY_16: u32 = 0x00b7_9100;
 const VERTEX_ENTRY_17: u32 = 0x00b7_9180;
 const VERTEX_ENTRY_21: u32 = 0x00b7_91f0;
 const PIXEL_ENTRY_2: u32 = 0x00b7_9410;
+const TOGGLES: u32 = 0x00b7_95b0;
+const PIXEL_ENTRY_16: u32 = 0x00b7_96f0;
 const PIXEL_ENTRY_19: u32 = 0x00b7_9730;
+const PIXEL_ENTRY_20: u32 = 0x00b7_98c0;
+const OBJ_TO_CUBE: u32 = 0x00b7_b730;
+const SHADOW_PROJ: u32 = 0x00b7_b930;
 const AMBIENT_EMITTANCE: u32 = 0x00b7_ba70;
 const CLIP_PLANES: u32 = 0x00b7_be00;
 
-/// The dispatched set-ups of the usual path, vertex entry 17 before 16; none for the four pass types
-/// with a set-up of their own. The first entry's stand-in changes what the caller read at its start, so
+/// Every set-up of the usual path, vertex entry 17 before 16; none for the four pass types with a
+/// set-up of their own. The first entry's stand-in changes what the caller read at its start, so
 /// the words after it are the ones it kept.
 #[test]
 fn geometry_constants_reach_the_replaced_set_ups() {
@@ -49,7 +55,8 @@ fn geometry_constants_reach_the_replaced_set_ups() {
     .translation_calls_plainly(&[0x00b7_c750])
     .inputs(&[
         Input::Of(&[0x10, 6, 8, 0x93, 0xfe, 0x231, 4, 5, 0x250, 0x251]),
-        // Skinned; the block's word that the ambient set-up gets, with a pixel map or none.
+        // Skinned; the block's word that the ambient set-up and the toggles get, with a pixel map or
+        // none.
         Input::Of(TWO_WAYS),
         Input::Of(&[0, 4, 3]),
     ])
@@ -61,18 +68,39 @@ fn geometry_constants_reach_the_replaced_set_ups() {
         s.misc = c.word(2);
         let g = geometry_shape(e, &s);
         let (shader, geometry, property, kind) = (g.shader, g.geometry, g.property, g.pass_type);
+        let transform = g.transform();
         let calls: Vec<Call> = vec![
             (
                 AMBIENT_EMITTANCE,
                 vec![shader, property, g.rendering, geometry, g.fog],
             ),
+            (
+                OBJ_TO_CUBE,
+                vec![shader, g.rendering, kind, g.skin, transform],
+            ),
+            (SHADOW_PROJ, vec![shader, g.block, g.skin, transform]),
             (VERTEX_ENTRY_12, vec![shader, g.skin]),
+            (VERTEX_ENTRY_15, vec![shader, property]),
             (VERTEX_ENTRY_17, vec![shader, geometry]),
             (VERTEX_ENTRY_16, vec![shader, geometry]),
             (VERTEX_ENTRY_21, vec![shader, kind, property, geometry]),
             (PIXEL_ENTRY_2, vec![shader, kind, g.rendering]),
+            (
+                TOGGLES,
+                vec![
+                    shader,
+                    kind,
+                    geometry,
+                    property,
+                    g.fog,
+                    g.rendering,
+                    g.first_property,
+                ],
+            ),
+            (PIXEL_ENTRY_16, vec![shader, property]),
             (PIXEL_ENTRY_19, vec![]),
             (CLIP_PLANES, vec![shader, kind]),
+            (PIXEL_ENTRY_20, vec![shader, property]),
         ];
         let own_set_up = matches!(kind, 4 | 5 | 0x250 | 0x251);
         seen.expect(e, if own_set_up { vec![] } else { calls.clone() });

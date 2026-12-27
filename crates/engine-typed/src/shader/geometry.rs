@@ -7,9 +7,9 @@
 //!
 //! `SetupGeometryConstants` and each of the sixteen set-ups it calls are registered at their own exe
 //! addresses (the family's list in `shader/mod.rs`), so another caller by address reaches the typed one.
-//! `SetupGeometryConstants` dispatches eight of them there too, so a replacement is reached; the rest
-//! are plain Rust calls. Everything they write to the device goes through the same calls in the same
-//! order: the D3D9 stream is the translation's.
+//! `SetupGeometryConstants` dispatches all but the lights and the eye position there too, so a
+//! replacement is reached; those two are plain Rust calls. Everything they write to the device goes
+//! through the same calls in the same order: the D3D9 stream is the translation's.
 //!
 //! **Floats.** Only the main thread runs these (the thread census; each set-up's one caller is
 //! `SetupGeometryConstants`), so their maths is plain `f32` in the exe's order (the family's float
@@ -1536,11 +1536,19 @@ fn geometry_constants_with(e: &mut Engine, this: Ptr, block: Ptr, transform: u32
                 0x00b7_ba70,
                 ambient_emittance(e, this, p, r, Ptr::new(geometry), fog_word)
             );
-            obj_to_cube(e, this, r, pass_type, skin, transform);
-            shadow_proj(e, this, Ptr::new(block), skin, Ptr::new(transform));
+            typed_call!(
+                FAMILY,
+                0x00b7_b730,
+                obj_to_cube(e, this, r, pass_type, skin, transform)
+            );
+            typed_call!(
+                FAMILY,
+                0x00b7_b930,
+                shadow_proj(e, this, Ptr::new(block), skin, Ptr::new(transform))
+            );
             eye_pos(e, pass_type, Ptr::new(transform), words);
             typed_call!(FAMILY, 0x00b7_9050, vertex_entry_12(e, this, skin));
-            vertex_entry_15(e, this, p);
+            typed_call!(FAMILY, 0x00b7_90d0, vertex_entry_15(e, this, p));
             typed_call!(
                 FAMILY,
                 0x00b7_9180,
@@ -1553,24 +1561,28 @@ fn geometry_constants_with(e: &mut Engine, this: Ptr, block: Ptr, transform: u32
                 vertex_entry_21(e, this, pass_type, p, Ptr::new(geometry))
             );
             typed_call!(FAMILY, 0x00b7_9410, pixel_entry_2(e, this, pass_type, r));
-            toggles(
-                e,
-                this,
-                pass_type,
-                geometry,
-                p,
-                fog_word,
-                rendering,
-                Ptr::new(first_property),
+            typed_call!(
+                FAMILY,
+                0x00b7_95b0,
+                toggles(
+                    e,
+                    this,
+                    pass_type,
+                    geometry,
+                    p,
+                    fog_word,
+                    rendering,
+                    Ptr::new(first_property)
+                )
             );
-            pixel_entry_16(e, this, p);
+            typed_call!(FAMILY, 0x00b7_96f0, pixel_entry_16(e, this, p));
             typed_call!(FAMILY, 0x00b7_9730, pixel_entry_19(e));
             typed_call!(
                 FAMILY,
                 0x00b7_be00,
                 simple_shadow_clip_planes(e, this, pass_type)
             );
-            pixel_entry_20(e, this, p);
+            typed_call!(FAMILY, 0x00b7_98c0, pixel_entry_20(e, this, p));
         }
     });
     for (map_offset, program_offset) in [(0x30u32, 0x44u32), (0x34, 0x5c)] {

@@ -2361,16 +2361,8 @@ pub fn shadow_light_shader_setup_geometry_constants(e: &mut Engine, this: Ptr, b
                 skin,
             );
             e.call(0x00b7_ba70, &args![this, p, r, geometry, fog_word]);
-            shadow_light_shader_setup_geometry_constants_obj_to_cube(
-                e, this, r, pass_type, skin, transform,
-            );
-            shadow_light_shader_setup_geometry_constants_shadow_proj(
-                e,
-                this,
-                Ptr::new(block),
-                skin,
-                Ptr::new(transform),
-            );
+            e.call(0x00b7_b730, &args![this, r, pass_type, skin, transform]);
+            e.call(0x00b7_b930, &args![this, block, skin, transform]);
             shadow_light_shader_setup_geometry_constants_eye_pos(
                 e,
                 pass_type,
@@ -2378,25 +2370,27 @@ pub fn shadow_light_shader_setup_geometry_constants(e: &mut Engine, this: Ptr, b
                 words,
             );
             e.call(0x00b7_9050, &args![this, skin]);
-            fn_00b790d0(e, this, p);
+            e.call(0x00b7_90d0, &args![this, p]);
             e.call(0x00b7_9180, &args![this, geometry]);
             e.call(0x00b7_9100, &args![this, geometry]);
             e.call(0x00b7_91f0, &args![this, pass_type, p, geometry]);
             e.call(0x00b7_9410, &args![this, pass_type, r]);
-            shadow_light_shader_setup_geometry_constants_toggles(
-                e,
-                this,
-                pass_type,
-                geometry,
-                p,
-                fog_word,
-                rendering,
-                Ptr::new(first_property),
+            e.call(
+                0x00b7_95b0,
+                &args![
+                    this,
+                    pass_type,
+                    geometry,
+                    p,
+                    fog_word,
+                    rendering,
+                    first_property
+                ],
             );
-            fn_00b796f0(e, this, p);
+            e.call(0x00b7_96f0, &args![this, p]);
             e.call(0x00b7_9730, &args![]);
             e.call(0x00b7_be00, &args![this, pass_type]);
-            fn_00b798c0(e, this, p);
+            e.call(0x00b7_98c0, &args![this, p]);
         }
     });
     for (map_offset, program_offset) in [(0x30u32, 0x44u32), (0x34, 0x5c)] {
