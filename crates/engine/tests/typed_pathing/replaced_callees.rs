@@ -70,3 +70,298 @@ fn teleport_door_path_reaches_a_replaced_build_in_space() {
     reached.check();
     report.assert_same();
 }
+
+const VERTEX_POINT: u32 = 0x0068_f0a0;
+const EDGE: u32 = 0x0068_efd0;
+const EDGE_FLAG: u32 = 0x0068_f1d0;
+const HAS_LINK: u32 = 0x0068_f200;
+const LINK: u32 = 0x0068_f2c0;
+const EDGE_INFO: u32 = 0x0068_f230;
+const MESH_INFO: u32 = 0x0068_efb0;
+const MATCHING_EDGE: u32 = 0x0068_f460;
+const TRIANGLE_AT: u32 = 0x0055_8dd0;
+
+/// The triangle's address in `mesh`.
+fn triangle_of(e: &Engine, mesh: u32, index: u32) -> u32 {
+    e.mem.u32(mesh + 0x3c) + 0x10 * index
+}
+
+/// Each lookup of the triangle answers another one, so each of the three calls shows by its own
+/// receiver. The edge's real flag is clear.
+#[test]
+fn edge_info_reaches_its_replaced_reads() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f230,
+        navmesh::edge_info(Ptr<_>, u16, i32) -> u32
+    ))
+    .common()
+    .plain(0x0068_f230)
+    // The calls made: all three, up to a link of none, or the flag's alone.
+    .inputs(&[Input::Of(&[3, 2, 1])])
+    .setup(move |e, case| {
+        let w = world(e);
+        let calls = case.word(0);
+        let found = e.mem.alloc(0x100);
+        let all = [
+            (TRIANGLE_AT, vec![w.mesh + 0x38, 1]),
+            (EDGE_FLAG, vec![found, 2]),
+            (TRIANGLE_AT, vec![w.mesh + 0x38, 1]),
+            (LINK, vec![found + 0x10, 2]),
+            (TRIANGLE_AT, vec![w.mesh + 0x38, 1]),
+            (LINK, vec![found + 0x20, 2]),
+        ];
+        seen.expect(e, all.into_iter().take(2 * calls as usize).collect());
+        let mut lookups = 0;
+        seen.stand_in(e, TRIANGLE_AT, move |_, _| {
+            lookups += 1;
+            ret(found + 0x10 * (lookups - 1))
+        });
+        seen.stand_in(e, EDGE_FLAG, move |_, _| low(u32::from(calls > 1)));
+        let mut links = 0;
+        seen.stand_in(e, LINK, move |_, _| {
+            links += 1;
+            low(if calls == 2 { 0xffff } else { 5 * links })
+        });
+        vec![w.mesh, 1, 2]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// Both answers are the same buffer, filled anew by each call: the first point has to be copied
+/// before the second call.
+#[test]
+fn edge_points_reach_a_replaced_vertex_lookup() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f0c0,
+        navmesh::edge_points(Ptr<_>, u16, i32, Ptr<_>, Ptr<_>) -> bool
+    ))
+    .common()
+    .plain(0x0068_f0c0)
+    // Triangle 1 is (1, 3, 2).
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(move |e, case| {
+        let w = world(e);
+        let edge = case.word(0);
+        let vertices = [1, 3, 2, 1];
+        let expected = [0, 1].map(|i| (VERTEX_POINT, vec![w.mesh, vertices[(edge + i) as usize]]));
+        seen.expect(e, expected.to_vec());
+        let buffer = e.mem.alloc(0xc);
+        let mut call = 0;
+        seen.stand_in(e, VERTEX_POINT, move |e, a| {
+            call += 1;
+            point_at(e, buffer, [call, a[1], TEN]);
+            ret(buffer)
+        });
+        let (a, b) = (e.mem.alloc(0xc), e.mem.alloc(0xc));
+        vec![w.mesh, 1, edge, a, b]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The first vertex lookup changes the pair's second index, which the original reads after that
+/// call. The pair's replacement returns another address than the pair's, which nobody reads.
+#[test]
+fn edge_vertices_reach_the_replaced_pair_and_vertex_lookup() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f040,
+        navmesh::edge_vertices(Ptr<_>, Ptr, u16, i32) -> Ptr
+    ))
+    .common()
+    .plain(0x0068_f040)
+    .inputs(&[Input::Of(TRIANGLES), Input::Of(&[0, 1, 2])])
+    .setup(move |e, case| {
+        let w = world(e);
+        let expected = vec![
+            (EDGE, vec![w.mesh, LOCAL, case.word(0), case.word(1)]),
+            (VERTEX_POINT, vec![w.mesh, 0x8007]),
+            (VERTEX_POINT, vec![w.mesh, 11]),
+        ];
+        seen.expect(e, expected);
+        let pair = std::rc::Rc::new(Cell::new(0));
+        let place = pair.clone();
+        seen.stand_in(e, EDGE, move |e, a| {
+            place.set(a[1]);
+            e.mem.set_u32(a[1], 0x0009_8007);
+            ret(0xdead_0000)
+        });
+        seen.stand_in(e, VERTEX_POINT, move |e, a| {
+            if a[1] == 0x8007 {
+                e.mem.set_u16(pair.get() + 2, 11);
+            }
+            ret(0x0301_0000 + 0xc * a[1])
+        });
+        vec![w.mesh, e.mem.alloc(8), case.word(0), case.word(1)]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The matching edge of triangle 0's edge 1, real link 1 and real flag clear, with all five of its
+/// replaceable reads replaced.
+#[test]
+fn matching_edge_reaches_its_replaced_reads() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f460,
+        navmesh::matching_edge(Ptr<_>, u16, i32, Ptr, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .plain(MATCHING_EDGE)
+    // No link; within the mesh, found and not; across meshes, found and not.
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .setup(move |e, case| {
+        let w = world(e);
+        let (linked, across) = (case.word(0) != 0, case.word(0) > 2);
+        let found = case.word(0) % 2 == 1;
+        let source = triangle_of(e, w.mesh, 0);
+        // The replaced reads name triangle 2 of the mesh, or the other mesh's only one.
+        let other = if across {
+            triangle_of(e, w.other, 0)
+        } else {
+            triangle_of(e, w.mesh, 2)
+        };
+        let own_info = 0x0bad_f00d;
+        let infos = e.mem.alloc(0x18);
+        for (at, info) in [(infos, w.other_info), (infos + 0xc, own_info)] {
+            e.mem.set_u32(at + 4, info);
+            e.mem.set_u16(at + 8, 0);
+        }
+        let mut expected = vec![(HAS_LINK, vec![source, 1])];
+        if linked {
+            expected.push((EDGE_FLAG, vec![source, 1]));
+        }
+        if across {
+            expected.extend([
+                (EDGE_INFO, vec![w.mesh, 0, 1]),
+                (EDGE_FLAG, vec![other, 0]),
+                (EDGE_FLAG, vec![other, 1]),
+                (EDGE_INFO, vec![w.other, 0, 1]),
+                (EDGE_FLAG, vec![other, 2]),
+                (EDGE_INFO, vec![w.other, 0, 2]),
+                (MESH_INFO, vec![w.mesh]),
+            ]);
+        } else if linked {
+            expected.extend([
+                (LINK, vec![source, 1]),
+                (EDGE_FLAG, vec![other, 0]),
+                (EDGE_FLAG, vec![other, 1]),
+                (LINK, vec![other, 1]),
+                (EDGE_FLAG, vec![other, 2]),
+                (LINK, vec![other, 2]),
+            ]);
+        }
+        seen.expect(e, expected);
+        seen.stand_in(e, HAS_LINK, move |_, _| low(u32::from(linked)));
+        // The other triangle's edge 0 is of the wrong kind, 1 and 2 of the right one.
+        seen.stand_in(e, EDGE_FLAG, move |_, a| {
+            low(u32::from(if a[0] == source || a[1] != 0 {
+                across
+            } else {
+                !across
+            }))
+        });
+        seen.stand_in(e, LINK, move |_, a| {
+            low(match (a[0] == source, a[1]) {
+                (true, _) => 2,
+                (false, 2) if found => 0,
+                _ => 7,
+            })
+        });
+        seen.stand_in(e, EDGE_INFO, move |_, a| {
+            ret(match (a[0] == w.mesh, a[2]) {
+                (true, _) => infos,
+                (false, 2) => infos + 0xc,
+                _ => 0,
+            })
+        });
+        seen.stand_in(e, MESH_INFO, move |_, _| {
+            ret(if found { own_info } else { 0 })
+        });
+        let o = outs(e);
+        vec![w.mesh, 0, 1, o, o + 4, o + 8]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// A search that finds another mesh, triangle and edge than the real one.
+fn search(e: &mut Engine, a: &[u32], mesh: u32, found: u32) -> Ret {
+    e.mem.set_u32(a[3], mesh);
+    e.mem.set_u16(a[4], 0x8003);
+    e.mem.set_u32(a[5], 9);
+    low(found)
+}
+
+/// The form that holds the mesh found hands the search a slot of its own.
+#[test]
+fn matching_edge_held_reaches_the_replaced_search() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f3b0,
+        navmesh::matching_edge_held(Ptr<_>, u16, i32, Ptr, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .plain(0x0068_f3b0)
+    // The mesh the search leaves in the slot starts at null.
+    .local_at(MATCHING_EDGE, 3, 4)
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        let w = world(e);
+        let o = outs(e);
+        e.mem.set_u32(o, 0);
+        let expected = vec![w.mesh, 3, 0xffff_fffe, LOCAL, o + 4, o + 8];
+        seen.expect(e, vec![(MATCHING_EDGE, expected)]);
+        let found = case.word(0);
+        seen.stand_in(e, MATCHING_EDGE, move |e, a| {
+            assert_eq!(e.mem.u32(a[3]), 0, "the slot starts at null");
+            search(e, a, w.other, found)
+        });
+        vec![w.mesh, 3, 0xffff_fffe, o, o + 4, o + 8]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The edge record's form, which takes the triangle's low half of its word.
+#[test]
+fn matching_edge_of_reaches_the_replaced_search() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f670,
+        navmesh::matching_edge_of(Ptr<_>, Ptr<_>, Ptr) -> bool
+    ))
+    .common()
+    .plain(0x0068_f670)
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        let w = world(e);
+        let edge = e.mem.alloc(0xc);
+        e.mem.set_u32(edge + 4, 0x7777_8002);
+        e.mem.set_u32(edge + 8, 0xffff_fffe);
+        let o = outs(e);
+        let expected = vec![w.mesh, 0x8002, 0xffff_fffe, o, o + 4, o + 8];
+        seen.expect(e, vec![(MATCHING_EDGE, expected)]);
+        let found = case.word(0);
+        seen.stand_in(e, MATCHING_EDGE, move |e, a| search(e, a, w.other, found));
+        vec![w.mesh, edge, o]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

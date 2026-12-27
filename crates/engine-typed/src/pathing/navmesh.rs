@@ -238,7 +238,7 @@ pub fn edge_info(e: &mut Engine, this: Ptr<NavMesh>, index: u16, edge: i32) -> u
         0x0055_8dd0,
         triangle_at(e, triangles, u32::from(index))
     );
-    if !edge_flag(e, t, edge as u32) {
+    if !typed_call!(FAMILY, 0x0068_f1d0, edge_flag(e, t, edge as u32)) {
         return 0;
     }
     let t = typed_call!(
@@ -246,7 +246,7 @@ pub fn edge_info(e: &mut Engine, this: Ptr<NavMesh>, index: u16, edge: i32) -> u
         0x0055_8dd0,
         triangle_at(e, triangles, u32::from(index))
     );
-    if link(e, t, edge) == NO_TRIANGLE {
+    if typed_call!(FAMILY, 0x0068_f2c0, link(e, t, edge)) == NO_TRIANGLE {
         return 0;
     }
     let t = typed_call!(
@@ -254,7 +254,7 @@ pub fn edge_info(e: &mut Engine, this: Ptr<NavMesh>, index: u16, edge: i32) -> u
         0x0055_8dd0,
         triangle_at(e, triangles, u32::from(index))
     );
-    let l = link(e, t, edge);
+    let l = typed_call!(FAMILY, 0x0068_f2c0, link(e, t, edge));
     typed_call!(
         FAMILY,
         0x006a_1440,
@@ -298,21 +298,21 @@ pub fn matching_edge(
         return false;
     }
     let t = typed_call!(FAMILY, 0x0055_82f0, triangle(e, this, index));
-    // The triangle's edge helpers the translation plain-calls (`fn_0068f200` and friends), so
-    // plain Rust calls here too: a logged call would be one the translation never makes.
-    if !has_link(e, t, edge) {
+    if !typed_call!(FAMILY, 0x0068_f200, has_link(e, t, edge)) {
         return false;
     }
-    if !edge_flag(e, t, edge as u32) {
+    if !typed_call!(FAMILY, 0x0068_f1d0, edge_flag(e, t, edge as u32)) {
         // Within the mesh: the out triangle is written, then read back.
         e.mem.set_u32(out_mesh.addr(), this.addr());
-        let l = link(e, t, edge);
+        let l = typed_call!(FAMILY, 0x0068_f2c0, link(e, t, edge));
         e.mem.set_u16(out_triangle.addr(), l);
         let other = e.mem.u16(out_triangle.addr());
         let t2 = typed_call!(FAMILY, 0x0055_82f0, triangle(e, this, other));
         let mut i: i32 = 0;
         while i < 3 {
-            if !edge_flag(e, t2, i as u32) && link(e, t2, i) == index {
+            if !typed_call!(FAMILY, 0x0068_f1d0, edge_flag(e, t2, i as u32))
+                && typed_call!(FAMILY, 0x0068_f2c0, link(e, t2, i)) == index
+            {
                 break;
             }
             i += 1;
@@ -323,7 +323,8 @@ pub fn matching_edge(
         e.mem.set_u32(out_edge.addr(), i as u32);
         return true;
     }
-    let x = Ptr::<EdgeInfo>::new(edge_info(e, this, index, edge));
+    let x = typed_call!(FAMILY, 0x0068_f230, edge_info(e, this, index, edge));
+    let x = Ptr::<EdgeInfo>::new(x);
     if e.get(x, EdgeInfo::info) == 0 {
         return false;
     }
@@ -340,12 +341,12 @@ pub fn matching_edge(
         let t2 = typed_call!(FAMILY, 0x0055_82f0, triangle(e, mesh, other));
         let mut i: i32 = 0;
         while i < 3 {
-            if edge_flag(e, t2, i as u32) {
+            if typed_call!(FAMILY, 0x0068_f1d0, edge_flag(e, t2, i as u32)) {
                 let mesh = Ptr::<NavMesh>::new(e.mem.u32(mesh_slot.addr()));
-                let x2 = edge_info(e, mesh, other, i);
+                let x2 = typed_call!(FAMILY, 0x0068_f230, edge_info(e, mesh, other, i));
                 if x2 != 0 {
                     let x2 = Ptr::<EdgeInfo>::new(x2);
-                    let own = info(e, this);
+                    let own = typed_call!(FAMILY, 0x0068_efb0, info(e, this));
                     if e.get(x2, EdgeInfo::info) == own && e.get(x2, EdgeInfo::triangle) == index {
                         break;
                     }
@@ -370,9 +371,11 @@ pub fn matching_edge(
 pub fn matching_edge_of(e: &mut Engine, this: Ptr<NavMesh>, edge: Ptr<MeshEdge>, out: Ptr) -> bool {
     let index = e.get(edge, MeshEdge::triangle);
     let which = e.get(edge, MeshEdge::extra) as i32;
-    // The translation plain-calls the overload (`nav_mesh_get_matching_edge_ov3`), so this
-    // goes as a plain Rust call too: an `e.call` here would log a call the translation never makes.
-    matching_edge(e, this, index, which, out, out.byte_add(4), out.byte_add(8))
+    typed_call!(
+        FAMILY,
+        0x0068_f460,
+        matching_edge(e, this, index, which, out, out.byte_add(4), out.byte_add(8))
+    )
 }
 
 // Typed from 0068f3b0
@@ -390,8 +393,11 @@ pub fn matching_edge_held(
 ) -> bool {
     e.with_stack(4, |e, mesh_slot| {
         e.mem.set_u32(mesh_slot.addr(), 0);
-        // Plain call as in the translation's `nav_mesh_get_matching_edge_ov3` call.
-        if !matching_edge(e, this, index, edge, mesh_slot, out_triangle, out_edge) {
+        if !typed_call!(
+            FAMILY,
+            0x0068_f460,
+            matching_edge(e, this, index, edge, mesh_slot, out_triangle, out_edge)
+        ) {
             return false;
         }
         let mesh = e.mem.u32(mesh_slot.addr());
@@ -429,9 +435,9 @@ pub fn edge_points(
     let next = edge.wrapping_add(1) % 3;
     let t = typed_call!(FAMILY, 0x0055_82f0, triangle(e, this, index));
     let b = typed_call!(FAMILY, 0x0055_82d0, vertex(e, t, next as u32));
-    let p = vertex_point(e, this, a);
+    let p = typed_call!(FAMILY, 0x0068_f0a0, vertex_point(e, this, a));
     copy_point(e, p, first);
-    let p = vertex_point(e, this, b);
+    let p = typed_call!(FAMILY, 0x0068_f0a0, vertex_point(e, this, b));
     copy_point(e, p, second);
     true
 }
@@ -455,11 +461,11 @@ pub fn edge(e: &mut Engine, this: Ptr<NavMesh>, out: Ptr, index: u16, which: i32
 /// vertices ([`edge`]), as two pointers at `out`.
 pub fn edge_vertices(e: &mut Engine, this: Ptr<NavMesh>, out: Ptr, index: u16, which: i32) -> Ptr {
     e.with_stack(4, |e, pair| {
-        edge(e, this, pair, index, which);
+        typed_call!(FAMILY, 0x0068_efd0, edge(e, this, pair, index, which));
         let a = e.mem.u16(pair.addr());
-        let pa = vertex_point(e, this, a);
+        let pa = typed_call!(FAMILY, 0x0068_f0a0, vertex_point(e, this, a));
         let b = e.mem.u16(pair.addr() + 2);
-        let pb = vertex_point(e, this, b);
+        let pb = typed_call!(FAMILY, 0x0068_f0a0, vertex_point(e, this, b));
         e.mem.set_u32(out.addr(), pa.addr());
         e.mem.set_u32(out.addr() + 4, pb.addr());
     });

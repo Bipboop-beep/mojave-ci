@@ -583,10 +583,10 @@ impl Common for Diff {
                 0x0069_a660,
                 0x0069_a700,
             ])
-            // The pathing family's root and edge vertices call these by address; their
-            // translations plainly. The vertex key hash `0069b640` too: the hash index `0069b620`
-            // (now native) `typed_call!`s it where its translation calls it plainly.
-            .translation_calls_plainly(&[0x0040_19d0, 0x0068_efd0, 0x0069_b640])
+            // The pathing family's root calls this by address, its translation plainly. The vertex
+            // key hash `0069b640` too: the hash index `0069b620` (now native) `typed_call!`s it
+            // where its translation calls it plainly.
+            .translation_calls_plainly(&[0x0040_19d0, 0x0069_b640])
             // Pass 3's two locals: the planar difference and the chosen vertex.
             .local_at(0x0058_9850, 0, 12)
             .local_at(0x0069_1820, 1, 2)

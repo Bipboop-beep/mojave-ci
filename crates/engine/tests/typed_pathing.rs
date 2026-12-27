@@ -1100,45 +1100,6 @@ const PLAIN: &[(u32, &[u32])] = &[
     (0x0045_7990, &[0x0040_19d0]),
     (0x0045_79e0, &[0x0040_19d0]),
     (0x0058_9850, &[0x0040_19d0]),
-    (0x0068_f0c0, &[0x0068_f0a0]),
-    (0x0068_f230, &[0x0068_f1d0, 0x0068_f2c0]),
-    // The matching-edge translations reach `0068efb0`, `0068f1d0`, `0068f200` and `0068f2c0`
-    // plainly; the typed one `typed_call!`s them. Both sides reach `0068f320` (overridable) by
-    // address from `0068f2e0`, so it is not listed here.
-    (
-        0x0068_f460,
-        &[
-            0x0068_efb0,
-            0x0068_f1d0,
-            0x0068_f200,
-            0x0068_f230,
-            0x0068_f2c0,
-        ],
-    ),
-    // The edge-reference and held overloads reach `0068f460` (overload 3) plainly; the typed
-    // ones `typed_call!` it.
-    (
-        0x0068_f670,
-        &[
-            0x0068_f460,
-            0x0068_efb0,
-            0x0068_f1d0,
-            0x0068_f200,
-            0x0068_f230,
-            0x0068_f2c0,
-        ],
-    ),
-    (
-        0x0068_f3b0,
-        &[
-            0x0068_f460,
-            0x0068_efb0,
-            0x0068_f1d0,
-            0x0068_f200,
-            0x0068_f230,
-            0x0068_f2c0,
-        ],
-    ),
     // The POV search's translation reaches the POV array's set-up `006b3eb0` plainly.
     (0x006a_d4c0, &[0x006b_3eb0]),
     // The node scrap array's base constructor `006abf60`: the translation's base calls the
@@ -1223,17 +1184,6 @@ const PLAIN: &[(u32, &[u32])] = &[
     // `typed_call!` (or `e.call`, for the not-yet-native `006918c0`) them.
     // The constructor's translation reaches the holder set-up `006918c0` plainly; the typed one
     // `e.call`s it (not yet native).
-    (
-        0x0068_f340,
-        &[
-            0x0068_f460,
-            0x0068_efb0,
-            0x0068_f1d0,
-            0x0068_f200,
-            0x0068_f230,
-            0x0068_f2c0,
-        ],
-    ),
     (0x0068_f6d0, &[0x0068_f200, 0x0068_f230, 0x0069_0800]),
     (0x0069_10a0, &[0x0069_1140, 0x0069_1820]),
     (0x0069_1350, &[0x0068_f0a0]),
@@ -34933,8 +34883,7 @@ fn reconnect_portals() {
     ))
     .common()
     .plain(0x006c_3ba0)
-    // The portal walk reaches `0068f040`, whose translation calls its edge helpers plainly.
-    .translation_calls_plainly(&[0x0068_efd0, 0x0068_f0a0])
+    // The portal walk reaches `0068f040`, which hands `0068efd0` its local pair.
     .local_at(0x0068_efd0, 1, 4)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 8])])
     .setup(|e, case| {
@@ -40876,8 +40825,6 @@ fn no_open_edge_near() {
             .common()
             .by(base)
             .plain(0x006d_9480)
-            // GetEdgeVertices reaches its edge and vertex helpers with plain Rust calls.
-            .translation_calls_plainly(&[0x0068_efd0, 0x0068_f0a0])
             .inputs(&[Input::Of(&[0, 1]), Input::F32])
             .max_cases(32)
             .float_sweep(FLOAT_SWEEP)
@@ -43408,7 +43355,6 @@ fn slos_set_node_data() {
     ))
     .common()
     .plain(0x006a_ac10)
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
     .inputs(&[
@@ -43494,7 +43440,6 @@ fn slos_build_node_path() {
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .plain(0x006a_a780)
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
     .ignore_calls(&[0x0042_fd70]) // typed navmesh_ptr_null stores 0 itself; the translation calls this
@@ -43583,7 +43528,6 @@ fn slos_get_node_connections() {
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .plain(0x006a_acb0)
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1)
     .inputs(&[
@@ -43625,7 +43569,6 @@ fn slos_is_goal_node() {
     Diff::new(entry!(0x006a_b180, los::los_is_goal_node(Ptr, Ptr) -> bool))
         .common()
         .plain(0x006a_b180)
-        .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
         .allow_nan_payloads() // 004579e0 picks another NaN than the x87
         .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
         .inputs(&[
@@ -43769,7 +43712,6 @@ fn sflee_build_node_path() {
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .plain(0x006a_92e0)
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1)
     .inputs(&[
@@ -43820,7 +43762,6 @@ fn sflee_set_node_data() {
     ))
     .common()
     .plain(0x006a_9580)
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
     .inputs(&[
@@ -43856,7 +43797,6 @@ fn sflee_get_node_connections() {
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .plain(0x006a_9620)
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1)
     .inputs(&[
@@ -43908,7 +43848,6 @@ fn sflee_is_goal_node() {
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
     .plain(0x006a_9a70)
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
     .local_at(0x0046_4ff0, 0, 4)
@@ -44443,9 +44382,6 @@ fn util_query_closest_edge() {
         .common()
         .by(base)
         .plain(0x0069_7010)
-        // The `0068f040` translation reaches `0068efd0` and `0068f0a0` plainly; the typed one
-        // `typed_call!`s them.
-        .translation_calls_plainly(&[0x0068_efd0, 0x0068_f0a0])
         .inputs(&inputs(&[
             &P3,
             &[
@@ -44619,9 +44555,6 @@ fn util_query_edge_info() {
     ))
     .common()
     .plain(0x0069_76a0)
-    // The `0068f230` translation reaches `0068f1d0` and `0068f2c0` plainly; the typed one
-    // `typed_call!`s them.
-    .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f2c0])
     .inputs(&inputs(&[
         &[Input::Of(TRIANGLES)],
         &[Input::Of(&[0, 1, 2])],
@@ -44772,12 +44705,8 @@ fn util_query_random_point() {
         .plain(0x0069_7c10)
         .control_words(&[OTHER_THREADS])
         // The translation reaches `00697670` and `00697d40` by address (`e.call`), but through them
-        // `00696a50` and `006971e0` plainly, and `0068f040`'s translation reaches `0068efd0`
-        // plainly; the typed ones `typed_call!` them.
-        .translation_calls_plainly(&[0x0069_6a50, 0x0069_71e0, 0x0068_efd0])
-        // `0068f0a0` is reached both plainly (under `0068f040`, unlogged, so its callee `006a1440`
-        // stays logged) and by address (the corner pointer): both sides' calls to the two go.
-        .ignore_calls(&[0x0068_f0a0, 0x006a_1440])
+        // `00696a50` and `006971e0` plainly; the typed ones `typed_call!` them.
+        .translation_calls_plainly(&[0x0069_6a50, 0x0069_71e0])
         // The `00696a50` subtree's out locals, as the `00696a50` entry's LOCALS entry has them:
         // under this entry their frames land at other addresses, so their unwritten bytes differ.
         // `00697810`'s height slot by identity only: it holds the previous hit's height, whose NaN
@@ -44831,13 +44760,9 @@ fn util_query_push_from_border() {
         .common()
         .by(base)
         .plain(0x0069_7d40)
-        // The translation reaches `00696a50` and `006971e0` with plain Rust calls, and `0068f040`'s
-        // translation reaches `0068efd0` plainly; the typed ones `typed_call!` them (their own
-        // calls still compare).
-        .translation_calls_plainly(&[0x0069_6a50, 0x0069_71e0, 0x0068_efd0])
-        // `0068f0a0` is reached both plainly (under `0068f040`, unlogged, so its callee `006a1440`
-        // stays logged) and by address (the corner pointer): both sides' calls to the two go.
-        .ignore_calls(&[0x0068_f0a0, 0x006a_1440])
+        // The translation reaches `00696a50` and `006971e0` with plain Rust calls; the typed ones
+        // `typed_call!` them (their own calls still compare).
+        .translation_calls_plainly(&[0x0069_6a50, 0x0069_71e0])
         .inputs(&inputs(&[
             &P3,
             &[
@@ -45713,10 +45638,9 @@ fn repair_neighbour_portal_record() {
         .common()
         .by(base)
         .plain(0x0069_aa20)
-        // The translation reaches `0069ad00` with a plain Rust call, and `0068f0c0`'s
-        // translation (reached by address) calls `0068f0a0` plainly; `006976a0` is called by
+        // The translation reaches `0069ad00` with a plain Rust call; `006976a0` is called by
         // address, so its words compare.
-        .translation_calls_plainly(&[0x0069_ad00, 0x0068_f0a0])
+        .translation_calls_plainly(&[0x0069_ad00])
         .inputs(&inputs(&[
             &P3,
             &P3,

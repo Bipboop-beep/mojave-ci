@@ -755,13 +755,13 @@ pub fn nav_mesh_get_edge_vertices(
     edge: i32,
 ) -> Ptr {
     e.with_stack(4, |e, pair| {
-        fn_0068efd0(e, this, pair, triangle, edge);
+        e.call(0x0068_efd0, &args![this, pair, triangle, edge]);
         let first = e.mem.u16(pair.addr());
+        let first_vertex = e.call(0x0068_f0a0, &args![this, first]).u32();
         let second = e.mem.u16(pair.addr() + 2);
-        let first_vertex = fn_0068f0a0(e, this, first);
-        let second_vertex = fn_0068f0a0(e, this, second);
-        e.mem.set_u32(result.addr(), first_vertex.addr());
-        e.mem.set_u32(result.addr() + 4, second_vertex.addr());
+        let second_vertex = e.call(0x0068_f0a0, &args![this, second]).u32();
+        e.mem.set_u32(result.addr(), first_vertex);
+        e.mem.set_u32(result.addr() + 4, second_vertex);
     });
     result
 }
@@ -791,9 +791,9 @@ pub fn fn_0068f0c0(
     let tri = mesh_triangle(e, this, triangle);
     let second_index = triangle_vertex(e, tri, next);
     for (index, out) in [(first_index, first), (second_index, second)] {
-        let vertex = fn_0068f0a0(e, this, index);
+        let vertex = e.call(0x0068_f0a0, &args![this, index]).u32();
         for word in 0..3 {
-            let value = e.mem.u32(vertex.addr() + 4 * word);
+            let value = e.mem.u32(vertex + 4 * word);
             e.mem.set_u32(out.addr() + 4 * word, value);
         }
     }
@@ -848,15 +848,15 @@ pub fn nav_mesh_get_edge_extra_info(
 ) -> Ptr<EdgeExtraInfo> {
     let triangles = this.at(NavMesh::Triangles);
     let tri: Ptr<NavMeshTriangle> = e.call(TRIANGLE_ELEMENT, &args![triangles, triangle]).ptr();
-    if !fn_0068f1d0(e, tri, edge as u32) {
+    if !e.call(0x0068_f1d0, &args![tri, edge]).bool() {
         return Ptr::NULL;
     }
     let tri: Ptr<NavMeshTriangle> = e.call(TRIANGLE_ELEMENT, &args![triangles, triangle]).ptr();
-    if fn_0068f2c0(e, tri, edge) == NO_NEIGHBOUR {
+    if e.call(0x0068_f2c0, &args![tri, edge]).u16() == NO_NEIGHBOUR {
         return Ptr::NULL;
     }
     let tri: Ptr<NavMeshTriangle> = e.call(TRIANGLE_ELEMENT, &args![triangles, triangle]).ptr();
-    let slot = fn_0068f2c0(e, tri, edge);
+    let slot = e.call(0x0068_f2c0, &args![tri, edge]).u16();
     let infos = this.at(NavMesh::ExtraEdgeInfo);
     e.call(ELEMENT_12, &args![infos, slot]).ptr()
 }
@@ -906,19 +906,23 @@ pub fn nav_mesh_get_matching_edge(
         e.mem.set_u32(locals.addr() + 8, 0xffff_ffff);
         let triangle = e.mem.u16(edge_ref.addr() + 4);
         let edge = e.mem.i32(edge_ref.addr() + 8);
-        let found = nav_mesh_get_matching_edge_ov3(
-            e,
-            this,
-            triangle,
-            edge,
-            locals,
-            locals.byte_add(4),
-            locals.byte_add(8),
-        );
+        let found = e
+            .call(
+                0x0068_f460,
+                &args![
+                    this,
+                    triangle,
+                    edge,
+                    locals,
+                    locals.byte_add(4),
+                    locals.byte_add(8)
+                ],
+            )
+            .bool();
         if found {
             let mesh = e.mem.u32(locals.addr());
-            let info = fn_0068efb0(e, Ptr::new(mesh));
-            e.mem.set_u32(result.addr(), info.addr());
+            let info = e.call(0x0068_efb0, &args![mesh]).u32();
+            e.mem.set_u32(result.addr(), info);
             let other_triangle = e.mem.u16(locals.addr() + 4);
             e.mem.set_u16(result.addr() + 4, other_triangle);
             let other_edge = e.mem.u32(locals.addr() + 8);
@@ -943,15 +947,13 @@ pub fn nav_mesh_get_matching_edge_ov2(
     edge_out: Ptr,
 ) -> bool {
     e.with_stack(4, |e, found_mesh| {
-        let found = nav_mesh_get_matching_edge_ov3(
-            e,
-            this,
-            triangle,
-            edge,
-            found_mesh,
-            triangle_out,
-            edge_out,
-        );
+        e.mem.set_u32(found_mesh.addr(), 0);
+        let found = e
+            .call(
+                0x0068_f460,
+                &args![this, triangle, edge, found_mesh, triangle_out, edge_out],
+            )
+            .bool();
         if found {
             let mesh = e.mem.u32(found_mesh.addr());
             e.with_stack(8, |e, temp| {
@@ -988,19 +990,20 @@ pub fn nav_mesh_get_matching_edge_ov3(
         return false;
     }
     let tri = mesh_triangle(e, this, triangle);
-    if !fn_0068f200(e, tri, edge) {
+    if !e.call(0x0068_f200, &args![tri, edge]).bool() {
         return false;
     }
-    if !fn_0068f1d0(e, tri, edge as u32) {
+    if !e.call(0x0068_f1d0, &args![tri, edge]).bool() {
         e.mem.set_u32(mesh_out.addr(), this.addr());
-        let neighbour = fn_0068f2c0(e, tri, edge);
+        let neighbour = e.call(0x0068_f2c0, &args![tri, edge]).u16();
         e.mem.set_u16(triangle_out.addr(), neighbour);
         let neighbour_index = e.mem.u16(triangle_out.addr());
         let neighbour_tri = mesh_triangle(e, this, neighbour_index);
         let mut other_edge = 0i32;
         while other_edge < 3 {
-            if !fn_0068f1d0(e, neighbour_tri, other_edge as u32)
-                && fn_0068f2c0(e, neighbour_tri, other_edge) == triangle
+            let edge_args = args![neighbour_tri, other_edge];
+            if !e.call(0x0068_f1d0, &edge_args).bool()
+                && e.call(0x0068_f2c0, &edge_args).u16() == triangle
             {
                 break;
             }
@@ -1012,7 +1015,7 @@ pub fn nav_mesh_get_matching_edge_ov3(
         e.mem.set_i32(edge_out.addr(), other_edge);
         return true;
     }
-    let info = nav_mesh_get_edge_extra_info(e, this, triangle, edge);
+    let info: Ptr<EdgeExtraInfo> = e.call(0x0068_f230, &args![this, triangle, edge]).ptr();
     let portal_info = e.get(info, EdgeExtraInfo::pOtherMesh);
     if portal_info.is_null() {
         return false;
@@ -1030,10 +1033,12 @@ pub fn nav_mesh_get_matching_edge_ov3(
         let other_tri = mesh_triangle(e, other, other_triangle);
         let mut other_edge = 0i32;
         while other_edge < 3 {
-            if fn_0068f1d0(e, other_tri, other_edge as u32) {
-                let back = nav_mesh_get_edge_extra_info(e, other, other_triangle, other_edge);
+            if e.call(0x0068_f1d0, &args![other_tri, other_edge]).bool() {
+                let back: Ptr<EdgeExtraInfo> = e
+                    .call(0x0068_f230, &args![other, other_triangle, other_edge])
+                    .ptr();
                 if !back.is_null() {
-                    let own_info = fn_0068efb0(e, this);
+                    let own_info = e.call(0x0068_efb0, &args![this]).ptr();
                     if e.get(back, EdgeExtraInfo::pOtherMesh) == own_info
                         && e.get(back, EdgeExtraInfo::sTriangle) == triangle
                     {
@@ -1066,15 +1071,18 @@ pub fn nav_mesh_get_matching_edge_ov4(
 ) -> bool {
     let triangle = e.mem.u16(edge_ref.addr() + 4);
     let edge = e.mem.i32(edge_ref.addr() + 8);
-    nav_mesh_get_matching_edge_ov3(
-        e,
-        this,
-        triangle,
-        edge,
-        result,
-        result.byte_add(4),
-        result.byte_add(8),
+    e.call(
+        0x0068_f460,
+        &args![
+            this,
+            triangle,
+            edge,
+            result,
+            result.byte_add(4),
+            result.byte_add(8)
+        ],
     )
+    .bool()
 }
 
 // Translated from 0068f6b0 (decompiled, FalloutNV.exe 1.4.0.525)
