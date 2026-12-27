@@ -48,21 +48,29 @@ fn query_both_halves(
     let first = code.wrapping_add(near);
     let saved_upper = x87_quiet_bits(e.mem.u32(upper_slot));
     e.mem.set_u32(upper_slot, upper.to_bits());
-    hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
-        e,
-        this,
-        Ptr::new(state),
-        Ptr::new(first),
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e6_5140,
+        hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
+            e,
+            this,
+            Ptr::new(state),
+            Ptr::new(first),
+        )
     );
     e.mem.set_u32(upper_slot, x87_quiet_bits(saved_upper));
     let second = first.wrapping_add(far.wrapping_sub(near));
     let saved_lower = x87_quiet_bits(e.mem.u32(lower_slot));
     e.mem.set_u32(lower_slot, lower.to_bits());
-    hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
-        e,
-        this,
-        Ptr::new(state),
-        Ptr::new(second),
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e6_5140,
+        hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
+            e,
+            this,
+            Ptr::new(state),
+            Ptr::new(second),
+        )
     );
     e.mem.set_u32(lower_slot, x87_quiet_bits(saved_lower));
 }

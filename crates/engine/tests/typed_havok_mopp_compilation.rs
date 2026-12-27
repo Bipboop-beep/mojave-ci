@@ -3974,3 +3974,48 @@ mod hkpmotorbuildjacobian_vector {
         .assert_same();
     }
 }
+
+#[test]
+fn replaced_kdop_halves() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_compilation::hkpmoppkdopgeometriesvirtualmachine_geometry as kdop;
+    let mut translations = Vec::new();
+    engine_havok::units::funcs(&mut translations);
+    let target = 0x00e6_5140;
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    // Give the outer invocation its own address. Both children use the real address.
+    Diff::new(entry!(
+        0x0ff0_1230,
+        kdop::hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(
+            Ptr, Ptr, Ptr
+        )
+    ))
+    .translation(translations.iter().find(|row| row.0 == target).unwrap().1)
+    .family_with_doubles(&engine_typed::havok::HAVOK)
+    .setup(move |e, _| {
+        let machine = e.mem.alloc(0x100);
+        let state = e.mem.alloc(0x20);
+        let code = e.mem.alloc(8);
+        e.mem.set_f32(machine + 0x10, 1.0);
+        e.mem.set_u32(state + 12, 16);
+        e.mem.write(code, &[0x10, 8, 2, 1, 0x30, 0x31]);
+        e.register_double(0x00e6_5080, |_, _| Ret::default());
+        let count = seen.clone();
+        let mut i = 0;
+        e.register_double(target, move |e, a| {
+            assert_eq!(a, [machine, state, code + 4 + i]);
+            assert_eq!(e.mem.f32(machine + 0x48), if i == 0 { 8.0 } else { 0.0 });
+            assert_eq!(e.mem.f32(machine + 0x44), if i == 0 { 0.0 } else { 2.0 });
+            e.mem.set_u32(machine + 0x30, a[2]);
+            count.set(count.get() | (1 << i));
+            i += 1;
+            Ret::default()
+        });
+        vec![machine, state, code]
+    })
+    .run()
+    .assert_same();
+    assert_eq!(calls.get(), 3);
+}
