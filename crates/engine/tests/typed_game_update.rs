@@ -8297,3 +8297,8 @@ fn frame_calls_the_replacement_script_pass() {
     e.call(0x0086_f670, &args![0u32]);
     assert_eq!(e.mem.u32(HASH), t);
 }
+
+#[path = "common/guest_writes.rs"]
+mod guest_writes;
+#[path = "typed_game_update/stores.rs"]
+mod stores;

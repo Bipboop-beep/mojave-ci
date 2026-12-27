@@ -74,24 +74,28 @@ pub fn change_recorded(e: &mut Engine, save_load: u32, form: u32, force: bool) -
 /// `BGSSaveLoadChangesMap::AddChangeFlags` (`thiscall(map, key, flags)`): the key's entry (made and
 /// inserted when there is none) takes the flags, unless it is closed (its word +4 set).
 pub fn add_change_flags(e: &mut Engine, map: u32, key: u32, flags: u32) {
-    let mut record = e.call(MAP_LOOKUP, &args![map, key]).u32();
-    if record == 0 {
-        let memory = e.call(OPERATOR_NEW, &args![RECORD_SIZE]).u32();
-        record = if memory == 0 {
-            0
-        } else {
-            typed_call!(
-                crate::save::FAMILY,
-                0x0084_5880,
-                crate::save::changes_map::fn_00845880(e, crate::word_as(memory))
-            )
-            .addr()
-        };
-        e.call(MAP_INSERT, &args![map, key, record]);
-    } else if e.mem.u32(record.wrapping_add(RECORD_CLOSED)) != 0 {
-        return;
-    }
-    typed_call!(FAMILY, 0x0084_1100, or_bits(e, record, flags));
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), flags);
+        let mut record = e.call(MAP_LOOKUP, &args![map, key]).u32();
+        if record == 0 {
+            let memory = e.call(OPERATOR_NEW, &args![RECORD_SIZE]).u32();
+            record = if memory == 0 {
+                0
+            } else {
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_5880,
+                    crate::save::changes_map::fn_00845880(e, crate::word_as(memory))
+                )
+                .addr()
+            };
+            e.call(MAP_INSERT, &args![map, key, record]);
+        } else if e.mem.u32(record.wrapping_add(RECORD_CLOSED)) != 0 {
+            return;
+        }
+        let value = e.mem.u32(slot.addr());
+        typed_call!(FAMILY, 0x0084_1100, or_bits(e, record, value));
+    });
 }
 
 // Typed from 00841100

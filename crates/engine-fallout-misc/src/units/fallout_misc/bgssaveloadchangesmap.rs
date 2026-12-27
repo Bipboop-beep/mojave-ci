@@ -131,19 +131,19 @@ fn new_change_record(e: &mut Engine, this: Ptr<NiTPointerMap>, key: u32) -> u32 
 // Translated from 008457b0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BGSSaveLoadChangesMap::AddChangeFlags` (Xbox PDB).
 pub fn add_change_flags(e: &mut Engine, this: Ptr<NiTPointerMap>, key: u32, flags: u32) {
-    let mut record = e.call(0x009a4250, &args![this, key]).u32();
-    if record == 0 {
-        record = new_change_record(e, this, key);
-    } else if typed_call!(
-        leaf::FAMILY,
-        0x0055_9450,
-        leaf::word_at_0(e, record.wrapping_add(4))
-    ) != 0
-    {
-        return;
-    }
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), flags);
+        let mut record = e.call(0x009a4250, &args![this, key]).u32();
+        if record == 0 {
+            record = new_change_record(e, this, key);
+        } else if typed_call!(
+            leaf::FAMILY,
+            0x0055_9450,
+            leaf::word_at_0(e, record.wrapping_add(4))
+        ) != 0
+        {
+            return;
+        }
         let value = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, argument));
         e.call(0x00841100, &args![record, value]);
     });
