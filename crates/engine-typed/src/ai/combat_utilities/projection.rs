@@ -323,6 +323,7 @@ pub fn get_back_projected_attacker_firing_location(
                 super::super::movement::looking(e, attacker)
             );
             let looking_bits = x87_store32(looking);
+            e.mem.set_u32(local(0x30), looking_bits);
             let sin_look = local(0x40);
             let cos_look = local(0x18);
             e.mem.set_u32(sin_look, 0);
@@ -357,10 +358,12 @@ pub fn get_back_projected_attacker_firing_location(
                 pathing::point::length_2d(e, Ptr::new(moved))
             );
             let dist_bits = distance.to_bits();
+            e.mem.set_u32(local(0x5c), dist_bits);
             let rise_bits = x87_store32(x87_div(
                 x87_mul(x87_load32(dist_bits), x87_m32(e.mem.u32(sin_look))),
                 x87_m32(e.mem.u32(cos_look)),
             ));
+            e.mem.set_u32(local(0x3c), rise_bits);
             let back_x = x87_quiet_bits(e.mem.u32(back));
             e.mem.set_u32(location, back_x);
             let back_y = x87_quiet_bits(e.mem.u32(back + 4));
