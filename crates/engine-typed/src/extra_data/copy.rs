@@ -33,6 +33,8 @@ const NAME_COMPARE_LIST_FOR_CONTAINER: u32 = 0x0101_455c;
 const NAME_COMPARE_LIST: u32 = 0x0101_4588;
 /// The thread's word at +0x294 of the TLS block whose bit 2 `RemoveNonPersistentCellData` tests.
 const THREAD_FLAGS: u32 = 0x294;
+/// The game loader's global, the test's unread receiver.
+const GAME_LOADER: u32 = 0x011d_df38;
 
 /// The copies of the word at +0xc (`list.Setter(word)`): this family's setters as typed calls, the
 /// others by address. False for a type with no such setter.
@@ -1001,8 +1003,8 @@ pub fn remove_all_copyable_extra(e: &mut Engine, this: u32, destroy: bool) {
 
 // Typed from 004120b0
 /// `ExtraDataList::RemoveNonPersistentCellData` (Xbox PDB): under the lock, the caches forgotten and
-/// every extra data deleted but type 4 and, when the thread's flag says so ([`thread_flag_4`], in
-/// place), types 1 and 2; the bitmap is left as it was.
+/// every extra data deleted but type 4 and, when the thread's flag says so ([`thread_flag_4`]),
+/// types 1 and 2; the bitmap is left as it was.
 pub fn remove_non_persistent_cell_data(e: &mut Engine, this: u32) {
     take_lock(e, NAME_REMOVE_NON_PERSISTENT);
     forget_cached_all(e, this);
@@ -1012,7 +1014,10 @@ pub fn remove_non_persistent_cell_data(e: &mut Engine, this: u32) {
         let current = next;
         next = next_of(e, current);
         let keep = match kind_of(e, current) {
-            1 | 2 => thread_flag_4(e, 0),
+            1 | 2 => {
+                let loader = e.mem.u32(GAME_LOADER);
+                typed_call!(FAMILY, 0x0041_21b0, thread_flag_4(e, loader))
+            }
             4 => true,
             _ => false,
         };
@@ -1061,7 +1066,7 @@ pub fn copy_list_for_container(e: &mut Engine, this: u32, source: u32, copy_only
             0x16 | 0x17 | 0x1c | 0x21 | 0x22 | 0x23 | 0x25 | 0x26 | 0x27 | 0x28 | 0x2f | 0x30
             | 0x3f | 0x47 | 0x4a | 0x8d => {
                 // The type is read again after the call, as the exe does.
-                add_extra_copy(e, this, current);
+                typed_call!(FAMILY, 0x0041_03d0, add_extra_copy(e, this, current));
                 if kind_of(e, current) != 0x30 && !copy_only {
                     list_remove(e, source, current, true);
                     current = head_of(e, source);
@@ -1157,7 +1162,7 @@ pub fn copy_list_for_reference(e: &mut Engine, this: u32, source: u32, moved: bo
             }
             0x16 | 0x1c | 0x21 | 0x22 | 0x23 | 0x25 | 0x26 | 0x27 | 0x28 | 0x2f | 0x30 | 0x3f
             | 0x8d => {
-                add_extra_copy(e, this, current);
+                typed_call!(FAMILY, 0x0041_03d0, add_extra_copy(e, this, current));
                 if moved {
                     list_remove(e, source, current, true);
                     current = head_of(e, source);

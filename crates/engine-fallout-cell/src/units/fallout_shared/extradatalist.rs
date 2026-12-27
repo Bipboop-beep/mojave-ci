@@ -1832,7 +1832,7 @@ pub fn extra_data_list_copy_list_for_container(
             }
             0x16 | 0x17 | 0x1c | 0x21 | 0x22 | 0x23 | 0x25 | 0x26 | 0x27 | 0x28 | 0x2f | 0x30
             | 0x3f | 0x47 | 0x4a | 0x8d => {
-                extra_data_list_add_extra_copy(e, this, current);
+                e.call(0x0041_03d0, &args![this, current]);
                 if get_type(e, current) != 0x30 && !copy_only {
                     e.call(0x0041_0020, &args![source, current, true]);
                     current = e.get(source, ExtraDataList::pHead).cast();
@@ -1934,7 +1934,7 @@ pub fn extra_data_list_copy_list_for_reference(
             }
             0x16 | 0x1c | 0x21 | 0x22 | 0x23 | 0x25 | 0x26 | 0x27 | 0x28 | 0x2f | 0x30 | 0x3f
             | 0x8d => {
-                extra_data_list_add_extra_copy(e, this, current);
+                e.call(0x0041_03d0, &args![this, current]);
                 if remove_from_source {
                     e.call(0x0041_0020, &args![source, current, true]);
                     current = e.get(source, ExtraDataList::pHead).cast();

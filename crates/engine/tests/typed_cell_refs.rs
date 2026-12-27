@@ -43,6 +43,11 @@
 
 #[path = "typed_ai/locks.rs"]
 mod locks;
+#[allow(dead_code)]
+#[path = "support/stand_ins.rs"]
+mod reached;
+#[path = "typed_cell_refs/replaced_extra_data.rs"]
+mod replaced_extra_data;
 #[path = "typed_havok/serializable.rs"]
 mod serializable;
 #[allow(dead_code)]
@@ -4463,7 +4468,7 @@ use engine_typed::extra_data::{self, EXTRA_DATA};
 /// leaves (an extra data's type and next, the next's store, a node's item and next, a handle's word,
 /// a buffer's form), the type bitmap's test, `BSExtraData`'s constructor, a sound handle's empty
 /// destructor, the navmesh portal record's copy, the audio buoy marker's empty copy, the
-/// family's own sound handle, mask, flag, colour and `sincos` bodies, the part 2 range's: a
+/// family's own sound handle, mask, colour and `sincos` bodies, the part 2 range's: a
 /// form's id, a package's type and time stamp, a stamp's byte, the save/load singleton's test, an
 /// `NiPointer`'s compare and a temporary one made from null with its release; and the part 3
 /// range's: a simple list's emptiness and its test for an item, a form's type, a reference's extra
@@ -4492,7 +4497,6 @@ const XD_IN_PLACE: &[u32] = &[
     0x0041_a220,
     0x0041_8be0,
     0x0041_1e20,
-    0x0041_21b0,
     0x0041_69a0,
     0x0041_4430,
     0x0084_e3a0,
