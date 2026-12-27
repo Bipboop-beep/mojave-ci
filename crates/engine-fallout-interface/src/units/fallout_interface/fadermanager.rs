@@ -602,12 +602,12 @@ pub fn fader_manager_update_faders(e: &mut Engine, _this: Ptr<FaderManager>, _un
                     let frame_time = frame_time(e);
                     let duration = e.get(slot, FaderData::fDuration);
                     let alpha = e.get(slot, FaderData::fAlpha);
-                    let mut alpha =
+                    let alpha =
                         (x87_step(frame_time as f64) / duration as f64 + alpha as f64).single();
-                    if alpha as f64 > one {
-                        alpha = 1.0;
-                    }
                     e.set(slot, FaderData::fAlpha, alpha);
+                    if (e.get(slot, FaderData::fAlpha) as f64) > one {
+                        e.set(slot, FaderData::fAlpha, 1.0);
+                    }
                     set_shader_alpha(e, slot);
                 }
             } else if e.get(slot, FaderData::fAlpha) as f64 <= zero {

@@ -17288,3 +17288,8 @@ mod credits_image;
 mod credits_root;
 #[path = "typed_interface/unplaced_a_012.rs"]
 mod unplaced_a_012;
+
+#[path = "common/guest_writes.rs"]
+mod guest_writes;
+#[path = "typed_interface/stores.rs"]
+mod stores;

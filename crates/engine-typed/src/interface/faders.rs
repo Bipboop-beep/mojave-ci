@@ -106,14 +106,10 @@ fn advance(e: &mut Engine, fader: Ptr<Fader>, increasing: bool, limit: f64) {
     } else {
         (x87_step(opacity) - step).value()
     });
-    let value = if increasing && f64::from(next) > limit {
-        1.0
-    } else if !increasing && f64::from(next) < limit {
-        0.0
-    } else {
-        next
-    };
-    e.set(fader, Fader::opacity, value);
+    e.set(fader, Fader::opacity, next);
+    if increasing && f64::from(e.get(fader, Fader::opacity)) > limit {
+        e.set(fader, Fader::opacity, 1.0);
+    }
 }
 
 fn apply_alpha(e: &mut Engine, fader: Ptr<Fader>) {
@@ -174,6 +170,9 @@ pub fn update(e: &mut Engine, _manager: Ptr, _unused: u32) {
                     advance(e, fader, false, clear);
                 } else {
                     e.set_global(WAIT, wait - 1);
+                }
+                if f64::from(e.get(fader, Fader::opacity)) < clear {
+                    e.set(fader, Fader::opacity, 0.0);
                 }
                 apply_alpha(e, fader);
             }
