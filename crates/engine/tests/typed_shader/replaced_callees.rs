@@ -2,7 +2,7 @@
 //! stand-ins over the callees answer what the real functions would not, and each caller has to make
 //! the original's calls to them, with its words and in its order.
 
-use super::reached::Reached;
+use super::reached::{Call, Reached};
 use super::*;
 use engine_core::typed::leaf;
 
@@ -23,6 +23,76 @@ impl ReplacedCase for Diff {
             .main_thread(1)
             .float_sweep(0)
     }
+}
+
+const VERTEX_ENTRY_12: u32 = 0x00b7_9050;
+const VERTEX_ENTRY_16: u32 = 0x00b7_9100;
+const VERTEX_ENTRY_17: u32 = 0x00b7_9180;
+const VERTEX_ENTRY_21: u32 = 0x00b7_91f0;
+const PIXEL_ENTRY_2: u32 = 0x00b7_9410;
+const PIXEL_ENTRY_19: u32 = 0x00b7_9730;
+const AMBIENT_EMITTANCE: u32 = 0x00b7_ba70;
+const CLIP_PLANES: u32 = 0x00b7_be00;
+
+/// The dispatched set-ups of the usual path, vertex entry 17 before 16; none for the four pass types
+/// with a set-up of their own. The first entry's stand-in changes what the caller read at its start, so
+/// the words after it are the ones it kept.
+#[test]
+fn geometry_constants_reach_the_replaced_set_ups() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00b7_dab0,
+        geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
+    ))
+    .replaced_case()
+    .translation_calls_plainly(&[0x00b7_c750])
+    .inputs(&[
+        Input::Of(&[0x10, 6, 8, 0x93, 0xfe, 0x231, 4, 5, 0x250, 0x251]),
+        // Skinned; the block's word that the ambient set-up gets, with a pixel map or none.
+        Input::Of(TWO_WAYS),
+        Input::Of(&[0, 4, 3]),
+    ])
+    .setup(move |e, c| {
+        let mut s = Shape::plain();
+        s.pass_type = c.word(0);
+        s.kind = c.word(0) as u16;
+        s.skinned = c.word(1) != 0;
+        s.misc = c.word(2);
+        let g = geometry_shape(e, &s);
+        let (shader, geometry, property, kind) = (g.shader, g.geometry, g.property, g.pass_type);
+        let calls: Vec<Call> = vec![
+            (
+                AMBIENT_EMITTANCE,
+                vec![shader, property, g.rendering, geometry, g.fog],
+            ),
+            (VERTEX_ENTRY_12, vec![shader, g.skin]),
+            (VERTEX_ENTRY_17, vec![shader, geometry]),
+            (VERTEX_ENTRY_16, vec![shader, geometry]),
+            (VERTEX_ENTRY_21, vec![shader, kind, property, geometry]),
+            (PIXEL_ENTRY_2, vec![shader, kind, g.rendering]),
+            (PIXEL_ENTRY_19, vec![]),
+            (CLIP_PLANES, vec![shader, kind]),
+        ];
+        let own_set_up = matches!(kind, 4 | 5 | 0x250 | 0x251);
+        seen.expect(e, if own_set_up { vec![] } else { calls.clone() });
+        for (addr, _) in calls {
+            seen.stand_in(e, addr, |_, _| ret(0x5a5a_5a5a));
+        }
+        let other = e.mem.alloc(0x100);
+        let block = g.block;
+        seen.stand_in(e, VERTEX_ENTRY_12, move |e, _| {
+            for at in [0x011f_91e0, geometry + 0xbc, block, block + 8, block + 0xc] {
+                set(e, at, other);
+            }
+            set(e, 0x011f_91e4, 4);
+            ret(0x5a5a_5a5a)
+        });
+        vec![g.shader, g.block]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
 }
 
 /// A stage set-up the texture set-up calls: the stage and, for the property's textures, the index.

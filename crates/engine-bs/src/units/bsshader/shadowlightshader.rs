@@ -2360,14 +2360,7 @@ pub fn shadow_light_shader_setup_geometry_constants(e: &mut Engine, this: Ptr, b
                 pass_type,
                 skin,
             );
-            shadow_light_shader_setup_geometry_constants_ambient_emittance(
-                e,
-                this,
-                p,
-                r,
-                Ptr::new(geometry),
-                fog_word,
-            );
+            e.call(0x00b7_ba70, &args![this, p, r, geometry, fog_word]);
             shadow_light_shader_setup_geometry_constants_obj_to_cube(
                 e, this, r, pass_type, skin, transform,
             );
@@ -2384,12 +2377,12 @@ pub fn shadow_light_shader_setup_geometry_constants(e: &mut Engine, this: Ptr, b
                 Ptr::new(transform),
                 words,
             );
-            fn_00b79050(e, this, skin);
+            e.call(0x00b7_9050, &args![this, skin]);
             fn_00b790d0(e, this, p);
-            fn_00b79180(e, this, Ptr::new(geometry));
-            fn_00b79100(e, this, geometry);
-            fn_00b791f0(e, this, pass_type, p, Ptr::new(geometry));
-            fn_00b79410(e, this, pass_type, r);
+            e.call(0x00b7_9180, &args![this, geometry]);
+            e.call(0x00b7_9100, &args![this, geometry]);
+            e.call(0x00b7_91f0, &args![this, pass_type, p, geometry]);
+            e.call(0x00b7_9410, &args![this, pass_type, r]);
             shadow_light_shader_setup_geometry_constants_toggles(
                 e,
                 this,
@@ -2401,10 +2394,8 @@ pub fn shadow_light_shader_setup_geometry_constants(e: &mut Engine, this: Ptr, b
                 Ptr::new(first_property),
             );
             fn_00b796f0(e, this, p);
-            fn_00b79730(e);
-            shadow_light_shader_setup_geometry_constants_simple_shadow_clip_planes(
-                e, this, pass_type,
-            );
+            e.call(0x00b7_9730, &args![]);
+            e.call(0x00b7_be00, &args![this, pass_type]);
             fn_00b798c0(e, this, p);
         }
     });
