@@ -1321,3 +1321,16 @@ fn get_angle_to_projected_point_from_origin_scratch() {
         },
     );
 }
+
+#[test]
+fn get_angle_to_projected_point_ov2_scratch() {
+    super::compare_scratch(
+        entry!(0x009a_8af0, projection::get_angle_to_projected_point_ov2(Ptr, PointArg, PointArg) -> Ptr),
+        0x40,
+        &[0xc, 8, 0, 4, 0x24, 0x10],
+        |e| {
+            base_world(e);
+            vec![e.mem.alloc(12), 0, 0, 0, 3f32.to_bits(), 0, 4f32.to_bits()]
+        },
+    );
+}
