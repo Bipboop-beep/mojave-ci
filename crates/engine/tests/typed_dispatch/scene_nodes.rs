@@ -1497,3 +1497,27 @@ fn master_insert_emitter() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn object_selective_flags_store_order() {
+    let run = |rewrite: bool| {
+        let mut e = Engine::new_untyped_for_test();
+        world(&mut e);
+        let n = flags_object(&mut e, 0, 0x8000e, 0);
+        let out = e.mem.alloc(8);
+        e.mem.watch(n + 0x30, 4, false);
+        if rewrite {
+            node::object_selective_flags(
+                &mut e,
+                Ptr::new(n),
+                Ptr::new(out),
+                false,
+                Ptr::new(out + 4),
+            );
+        } else {
+            e.call(0x00a5_a450, &[n, out, 0, out + 4]);
+        }
+        e.mem.take_watch_hits()
+    };
+    assert_eq!(run(false), run(true));
+}

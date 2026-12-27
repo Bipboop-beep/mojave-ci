@@ -155,16 +155,20 @@ pub fn object_selective_flags(
     if property_controllers || transforms || e.mem.u32(t + CONTROLLERS) != 0 {
         e.mem.set_u8(selective.addr(), 1);
         let value = flags(e, t) | 2;
+        set_flags(e, t, value);
         set_flags(e, t, if transforms { value | 4 } else { value & !4 });
     } else {
         e.mem.set_u8(selective.addr(), 0);
-        set_flags(e, t, flags(e, t) & !6);
+        let value = flags(e, t) & !2;
+        set_flags(e, t, value);
+        set_flags(e, t, value & !4);
     }
     let value = flags(e, t);
     if property_controllers {
         set_flags(e, t, value | 0x18);
     } else {
-        set_flags(e, t, (value & !8) | 0x10);
+        set_flags(e, t, value & !8);
+        set_flags(e, t, flags(e, t) | 0x10);
     }
 }
 
