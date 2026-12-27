@@ -320,7 +320,7 @@ pub fn row_hit(framing: &gpu::Framing, rows: &screen::Rows, pos: (f64, f64)) -> 
     (k < rows.shown).then_some(rows.first + k)
 }
 
-/// The window's own button ([`screen::buttons`], in the picture's top-right corner, so the
+/// The window's own button (`screen::buttons`, in the picture's top-right corner, so the
 /// window's) under the window position `pos` (pixels), the picture standing in the window as
 /// `framing` puts it, as for [`row_hit`].
 pub fn button_hit(framing: &gpu::Framing, look: &Look, pos: (f64, f64)) -> Option<screen::Button> {
@@ -472,9 +472,12 @@ pub const CRASH_ROW_INDEX: usize = settings::ROWS.len() + 1;
 
 mod consent_screens;
 pub use consent_screens::{
-    about_entries, about_text, asks_consent, keeps_at_once, question_entries, question_screen,
-    question_text, start_kind, ConsentFlow, ASK_REPORTS, CHOOSE_REPORTS, NEVER_REPORTS, NOT_NOW,
-    SEND_REPORTS, SHOW_REPORT,
+    about_entries, about_text, question_screen, ConsentFlow, ASK_REPORTS, CHOOSE_REPORTS,
+    NEVER_REPORTS, SEND_REPORTS, SHOW_REPORT,
+};
+#[cfg(test)]
+pub use consent_screens::{
+    asks_consent, keeps_at_once, question_entries, question_text, start_kind, NOT_NOW,
 };
 
 /// The launcher's own folder (the package's: `BUILD.txt` and `crash-reports.txt` are beside it).
@@ -503,7 +506,7 @@ pub fn row_step_act(list: settings::List, index: usize) -> Option<Act> {
 /// `answer` for crash reports: this launcher's own from now on, so a crash in this run follows
 /// it too (never sending more than the saved answer: [`consent::in_force`]), and kept in MCI's
 /// own folder `own` (none where MCI may not write there, `refused`): at once (`now`), or, for
-/// the first start's answer on Windows, once Play's first-write checks pass ([`keeps_at_once`];
+/// the first start's answer on Windows, once Play's first-write checks pass (`keeps_at_once`;
 /// a first answer never kept so is asked again at the next start). What went wrong, if it could
 /// not be kept.
 pub fn keep_consent(own: &Path, refused: bool, answer: Consent, now: bool) -> Option<String> {

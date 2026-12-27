@@ -89,8 +89,6 @@ pub fn beats(lines: &[Line], frame: f64, from: f64, t: f64) -> Vec<(f64, Beat)> 
 
 mod schedule;
 pub use schedule::scheduled;
-#[allow(unused_imports)]
-pub use schedule::STALE_MS;
 
 /// The queue frame by frame up to `t` ([`typed`]'s answer), each frame's [`Beat`] handed to `beat`.
 fn walk(

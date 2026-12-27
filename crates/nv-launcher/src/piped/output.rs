@@ -34,12 +34,14 @@ mod tests {
     #[test]
     fn split_utf8_is_lossy_per_chunk_but_complete_lines_keep_cr() {
         if std::env::var_os("MCI_FORWARD_TEST").is_none() {
-            let status = std::process::Command::new(std::env::current_exe().unwrap())
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap()])
                 .env("MCI_FORWARD_TEST", "1")
-                .status()
+                .output()
                 .unwrap();
-            assert!(status.success());
+            assert!(output.status.success(), "{output:?}");
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(stdout.contains("test result: ok. 1 passed;"), "{stdout}");
             return;
         }
         use std::sync::Mutex;

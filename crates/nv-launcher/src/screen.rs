@@ -344,7 +344,9 @@ pub fn header_boxes(look: &Look, screen: &Screen) -> [Area; 3] {
 }
 
 mod window_buttons;
-pub use window_buttons::{button_at, buttons, draw_buttons, Button};
+#[cfg(test)]
+pub use window_buttons::buttons;
+pub use window_buttons::{button_at, draw_buttons, Button};
 
 /// The lines the screen types, in the order the game's text manager types them: the two header
 /// lines, the title (the header's third line), the welcome text's lines that show, each entry

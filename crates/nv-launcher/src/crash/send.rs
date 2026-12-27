@@ -85,8 +85,8 @@ pub fn package_dsn(program: &Path) -> Option<Dsn> {
 
 mod encoding;
 pub use encoding::envelope;
-#[allow(unused_imports)]
-pub use encoding::{event_json, json, release};
+#[cfg(test)]
+use encoding::{event_json, release};
 
 /// 32 lowercase hex digits for an event's id (a version 4 UUID's form), from the system's random
 /// keys (std's hasher seeds), the time and the process.

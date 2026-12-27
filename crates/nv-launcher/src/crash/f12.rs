@@ -7,7 +7,8 @@ use std::time::SystemTime;
 /// The note F12 puts in its report for the player's words (engine-platform `report_with`).
 const F12_NOTE_TEMPLATE: &str = "Write here what went wrong and what you did just before it:";
 
-/// Read enough bytes for multi-byte text and paths that shrink during scrubbing.
+/// Read [`super::NOTE_CHARS`] characters in any encoding (four bytes each at most) four times
+/// over, for what scrubbing shortens (a path is `<path>` and its last part).
 const READ_BYTES: u64 = 64 * 1024;
 
 /// The first `limit` bytes of the file at `path` (all of it when shorter), and whether it goes on

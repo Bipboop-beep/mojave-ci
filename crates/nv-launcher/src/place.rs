@@ -28,13 +28,15 @@ pub struct Place {
 }
 
 mod preferences;
+#[cfg(windows)]
+pub use preferences::note_intro_if_shown;
+#[cfg(any(windows, test))]
+pub use preferences::write_held_keys;
 pub use preferences::{
     intro_ended, intro_shown, launcher_ini, set_key_when_allowed, set_sounds, sounds_on,
 };
-#[allow(unused_imports)]
-pub use preferences::{
-    intro_seen, note_intro_if_shown, note_intro_shown, set_launcher_key, write_held_keys,
-};
+#[cfg(test)]
+pub use preferences::{note_intro_shown, set_launcher_key};
 
 /// Whether the mods folder `dir` holds anything but its READ ME.
 pub fn has_mods(dir: &Path) -> bool {

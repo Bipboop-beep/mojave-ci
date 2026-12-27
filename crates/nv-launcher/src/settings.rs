@@ -178,8 +178,6 @@ impl List {
 }
 
 mod labels;
-#[allow(unused_imports)]
-pub use labels::{ABOUT_MAX, EXPERIMENTAL_MARK, LABEL_MAX};
 
 /// `value` without its note in brackets (`Vulkan (recommended)`: "Vulkan").
 fn without_note(value: &str) -> &str {

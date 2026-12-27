@@ -73,13 +73,15 @@ mod tests {
     #[test]
     fn capture_options_only_apply_to_capture_and_the_last_file_wins() {
         if std::env::var_os("MCI_CAPTURE_ARGUMENT_TEST").is_none() {
-            let status = std::process::Command::new(std::env::current_exe().unwrap())
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap()])
                 .env("MCI_CAPTURE_ARGUMENT_TEST", "1")
                 .env("MOJAVE_CI_GAME", "from-env")
-                .status()
+                .output()
                 .unwrap();
-            assert!(status.success());
+            assert!(output.status.success(), "{output:?}");
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(stdout.contains("test result: ok. 1 passed;"), "{stdout}");
             return;
         }
         let parse = |args: &[&str]| {

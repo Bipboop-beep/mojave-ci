@@ -48,8 +48,6 @@ impl Cue {
 
 mod soun;
 pub use soun::{soun_records, LOOP};
-#[allow(unused_imports)]
-pub use soun::{Record, MOST_RECORD};
 
 /// A sound file's samples as DirectSound is given them: PCM, 8 or 16 bits, one or two channels.
 #[derive(Clone, Debug, PartialEq)]

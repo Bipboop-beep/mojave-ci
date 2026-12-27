@@ -193,12 +193,14 @@ bIntroShown=1
     #[test]
     fn deferred_preferences_flush_once_per_folder_even_after_an_intro_error() {
         if std::env::var_os("MCI_HELD_PREFERENCES_TEST").is_none() {
-            let result = std::process::Command::new(std::env::current_exe().unwrap())
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", std::thread::current().name().unwrap()])
                 .env("MCI_HELD_PREFERENCES_TEST", "1")
-                .status()
+                .output()
                 .unwrap();
-            assert!(result.success());
+            assert!(output.status.success(), "{output:?}");
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(stdout.contains("test result: ok. 1 passed;"), "{stdout}");
             return;
         }
         let root = std::env::temp_dir().join(format!("mci-held-{}", std::process::id()));

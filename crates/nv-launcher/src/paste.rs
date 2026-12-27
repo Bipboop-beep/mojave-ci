@@ -8,8 +8,6 @@
 
 mod line;
 pub use line::line_of;
-#[allow(unused_imports)]
-pub use line::MAX_CHARS;
 
 /// Where a paste's text comes from.
 pub trait Clipboard {
