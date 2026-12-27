@@ -185,3 +185,14 @@ fn menu_manager_is_menu_open_steps_cursor() {
         (vec![0, 0x3f1], e.next_stack_local(4), 4)
     });
 }
+
+#[test]
+fn update_knobs_stores_overshoot() {
+    compare(&INTERFACE, 0x007f_8320, |e| {
+        e.map(0x011d_b000, 4096);
+        let manager = e.mem.alloc(0x170);
+        e.mem.set_u32(manager + 0x118, 1f32.to_bits());
+        e.mem.set_u32(manager + 0x124, 2f32.to_bits());
+        (vec![manager, 0.75f32.to_bits()], manager + 0x10c, 4)
+    });
+}

@@ -68,31 +68,28 @@ pub fn move_knob(e: &mut Engine, manager: Ptr, index: u32, delta: f32, rate: f32
 }
 
 fn advance(e: &mut Engine, slot: u32, elapsed: u32) -> bool {
-    let position = e.mem.u32(slot + POSITIONS);
-    let target = e.mem.u32(slot + TARGETS);
-    let Some(order) = x87_load32(position).partial_cmp(&x87_load32(target)) else {
-        return false;
-    };
-    if order.is_eq() {
-        return false;
-    }
-    let step = x87_mul(x87_load32(e.mem.u32(slot + RATES)), x87_m32(elapsed));
-    let next = x87_store32(if order.is_lt() {
-        x87_add(step, x87_m32(position))
-    } else {
-        x87_sub(x87_m32(position), step)
-    });
-    // The limit check sees the rounded single-precision position.
-    let crossed = x87_load32(next).partial_cmp(&x87_load32(target)) == Some(order.reverse());
-    e.mem.set_u32(
-        slot + POSITIONS,
-        if crossed {
-            x87_quiet_bits(target)
+    let position = slot + POSITIONS;
+    let target = slot + TARGETS;
+    let mut moved = false;
+    for direction in [std::cmp::Ordering::Less, std::cmp::Ordering::Greater] {
+        let order = || x87_load32(e.mem.u32(position)).partial_cmp(&x87_load32(e.mem.u32(target)));
+        if order() != Some(direction) {
+            continue;
+        }
+        let step = x87_mul(x87_load32(e.mem.u32(slot + RATES)), x87_m32(elapsed));
+        let current = x87_m32(e.mem.u32(position));
+        let next = if direction.is_lt() {
+            x87_add(step, current)
         } else {
-            next
-        },
-    );
-    true
+            x87_sub(current, step)
+        };
+        e.mem.set_u32(position, x87_store32(next));
+        if order() == Some(direction.reverse()) {
+            e.mem.set_u32(position, x87_quiet_bits(e.mem.u32(target)));
+        }
+        moved = true;
+    }
+    moved
 }
 
 // Typed from 007f8320
