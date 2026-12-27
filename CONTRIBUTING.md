@@ -134,6 +134,38 @@ or a log, when it is off by default and changes nothing while it's off.
 If your change touches the game, say in the pull request what the
 original does and how you know.
 
+### Before repairing game code
+
+- **Check the original instructions first.** For each repair, give the
+  instruction address range in the PC version of `FalloutNV.exe` 1.4.0.525,
+  how you checked it and what you saw. Describe the difference in your own
+  words. Keep game files and disassembly private. A disagreement between
+  the hand-written code and the translation can't tell us which is wrong.
+  Both can share a mistake. Reviewers must check the cited instructions
+  themselves and record their finding before approving the repair.
+- **Leave deliberate differences in place.** Look for a comment explaining
+  why the code differs. Examples include a guard against a race that MCI's
+  timing exposes and a measured speed-up that computes the same result.
+  Report the address and reason on the issue or PR. If in doubt, ask there
+  before changing it.
+- **Keep calls that plugins can replace.** xNVSE plugins hook functions by
+  address. Preserve each function's original address, registration and
+  family. If the callee lives in a higher crate or its address appears in
+  [overridable.tsv](crates/engine-core/data/overridable.tsv), call it by
+  address with `e.call`. For other calls between typed functions, use
+  `typed_call!` with the callee's family and address. Never put the
+  callee's work in the caller or add an `ignore_calls` exception to
+  the differential test.
+
+Reviewers check the reason for any deliberate difference and trace the
+changed calls. The [repository tests](crates/nvinspect/tests/repo_hygiene.rs)
+check registration, differential test coverage and calls to listed addresses.
+For [batch reports](research/function-checks/README.md#work-through-the-list),
+`intake` checks the format of the evidence for each fix. It can't verify
+what the instructions do.
+
+### Comparing the results
+
 How much you have to show depends on the original itself:
 
 - **Exactly equal** where the original always gives the same result:

@@ -29,7 +29,19 @@ https://github.com/phase-1ne/mojave-ci/tree/main/research/function-checks
 If this changes the game: what does the original (PC version 1.4.0.525) do
 here, and how do you know? MCI 1.0 behaves like the original, bugs included,
 so a fix for a problem the original has too doesn't go into MCI 1.0.
-Otherwise write "Not a game change".
+For each game repair, give the original instruction range, how you checked
+it and what you found. A mismatch with the translation alone is inconclusive.
+Keep disassembly private. Point out deliberate differences and leave them in place.
+
+For changes to hand-written functions, explain how you kept the address,
+registration and family intact for xNVSE plugins. If the callee lives in a
+higher crate or its address appears in crates/engine-core/data/overridable.tsv,
+call it by address with e.call. For other calls between typed functions,
+use typed_call! with the callee's family and address. Don't inline the
+callee's work or add ignore_calls exceptions.
+Reviewers must check the cited instructions and record what they found.
+
+For other work write "Not a game change" if applicable.
 -->
 
 ## Tested

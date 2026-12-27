@@ -32,16 +32,37 @@ python3 -I scripts/contributions.py report menus-01 > ../menus-01.md
 [functions.tsv](functions.tsv) gives each address and file under
 `crates/engine-typed/src`. Compare each function from entry to return. Check
 the reads and their order, calls and arguments, writes and return value.
-The translation can share a mistake with the hand-written version, so use
-the original instructions as evidence. Keep game files and disassembly private.
+Before each repair, check the original instructions. A difference between
+the translation and the hand-written function doesn't tell you which is
+wrong, and both can share a mistake. Keep game files and disassembly private.
+
+Leave deliberate differences in place, including documented thread guards
+and measured speed-ups that keep the same results. Report them on the claim
+issue for review. Keep the address, registration and family of each function
+so xNVSE plugins can replace it. If the callee lives in a higher crate or
+its address appears in [overridable.tsv](../../crates/engine-core/data/overridable.tsv),
+call it by address with `e.call`. For other calls between typed functions,
+use `typed_call!` with the callee's family and address. Don't inline a
+callee's work or add `ignore_calls` exceptions.
 
 Change the first word of each report row as you go.
 
 - `match` means the behavior agrees, including quirks in the original.
 - `fixed` means you corrected an MCI difference. Make one commit per fix with
   a test that fails without it. Include rounding and NaN fixes in this PR.
+  After the file path on each `fixed` row, append the first and last
+  instruction addresses checked (eight hex digits each, joined by a hyphen),
+  how you checked them and what they showed. Use your own values in this format.
+
+  ```text
+  fixed ADDRESS PATH START-END METHOD AND FINDING
+  ```
 - `unchecked` means work remains. Explain what you couldn't verify or fix,
-  with the address and any difference you observed. Never count it as a match.
+  with the address and any difference you observed. Use this for deliberate
+  differences awaiting review too. Never count them as matches.
+
+Reviewers must check each cited range in the original and record what they
+found before approving. The submission check only reads the report.
 
 ## Send one result
 

@@ -94,6 +94,15 @@ def report(batch):
             + "```\n")
 
 
+def repair_evidence(details, path):
+    """Check the report format. Reviewers verify the instructions and the finding."""
+    parts = details.split(maxsplit=2)
+    if len(parts) != 3 or parts[0] != path:
+        return False
+    span = re.fullmatch(r"([0-9a-fA-F]{8})-([0-9a-fA-F]{8})", parts[1])
+    return bool(span and int(span[1], 16) <= int(span[2], 16))
+
+
 def batch_errors(body, title):
     body = visible(body)
     names = field(body, "Batch")
@@ -117,10 +126,13 @@ def batch_errors(body, title):
     if len(claims) != 1 or claims[0] == "40":
         errors.append("Add one 'Closes #123' line for your claim issue. Keep #40 open.")
     results = {}
-    for status, addr in re.findall(r"^(match|fixed|unchecked) ([0-9a-f]{8})\b", body, re.M):
+    for status, addr, details in re.findall(r"^(match|fixed|unchecked) ([0-9a-f]{8})\b(.*)$", body, re.M):
         if addr in results or addr not in batches[batch]:
             errors.append(f"Remove duplicate or out-of-batch result {addr}.")
             break
+        if status == "fixed" and not repair_evidence(details, batches[batch][addr]):
+            errors.append(f"For {addr}, keep the file path and add START-END (eight hex digits "
+                          "each), how you checked the original instructions and what you found.")
         results[addr] = status
     missing = batches[batch].keys() - results.keys()
     if missing:
