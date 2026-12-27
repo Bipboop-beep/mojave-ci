@@ -66,3 +66,15 @@ fn construct_reset_3d_iterator_sets_base_vtable() {
         (vec![it], it, 8)
     });
 }
+
+#[test]
+fn set_flag_bit_builds_change_mask() {
+    compare(&FORMS, 0x0047_dd50, |e| {
+        e.map(0x011d_d000, 4096);
+        let actor = e.mem.alloc(0x200);
+        answer(e, 0x00ec_43fb, actor);
+        answer(e, 0x0084_a6d0, 0);
+        answer(e, 0x0047_e2a0, 0);
+        (vec![actor + 0x30, 1, 1, 1], e.next_stack_local(4), 4)
+    });
+}

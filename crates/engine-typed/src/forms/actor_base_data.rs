@@ -1206,7 +1206,7 @@ pub fn set_flag_bit(e: &mut Engine, this: u32, mask: u32, value: u8, mark: u8) {
                 .u32();
             if form != 0 {
                 // The by-value change flags (the exe stores them with `008c71b0`).
-                let change_flags = 0x0100_0000u32;
+                let change_flags = with_item(e, 0x0100_0000, |e, slot| e.mem.u32(slot));
                 let save_load = e.mem.u32(BGS_SAVE_LOAD_GAME);
                 if !e
                     .call(GET_CHANGE, &args![save_load, form, change_flags])
