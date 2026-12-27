@@ -148,7 +148,7 @@ pub fn merge_enabled_segments(e: &mut Engine, this: Ptr<BSSegmentedTriShape>) {
 /// `BSSegmentedTriShape::OnlyRenderImmediate` (Xbox PDB), `thiscall(this, renderer)`: the enabled
 /// segments merged, then the triangle shape's immediate draw (a jump with the same words).
 pub fn segmented_render_immediate(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, renderer: Ptr) {
-    merge_enabled_segments(e, this);
+    typed_call!(FAMILY, 0x00a8_7040, merge_enabled_segments(e, this));
     typed_call!(
         FAMILY,
         0x00a7_4600,

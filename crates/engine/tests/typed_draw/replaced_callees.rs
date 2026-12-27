@@ -117,3 +117,39 @@ fn draw_points_reaches_the_replaced_declarations_and_quad_builders() {
     reached.check();
     report.assert_same();
 }
+
+/// The merge gets the shape alone, before the triangle shape's draw gets the shape and the renderer.
+#[test]
+fn segmented_draw_reaches_the_replaced_merge() {
+    const MERGE: u32 = 0x00a8_7040;
+    const TRI_SHAPE_DRAW: u32 = 0x00a7_4600;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a8_7130,
+        shapes::segmented_render_immediate(Ptr<_>, Ptr<_>)
+    ))
+    .replaced_case()
+    // The segments changed or not: the merge is asked either way.
+    .inputs(&[Input::Of(TWO_WAYS)])
+    .setup(move |e, c| {
+        const RENDERER: u32 = 0x1234_5678;
+        stand_ins(e);
+        let vt = vtable(e, &[]);
+        let shape = segmented(e, vt, 3, 0b101, 0b111, c.word(0));
+        seen.expect(
+            e,
+            vec![
+                (MERGE, vec![shape]),
+                (TRI_SHAPE_DRAW, vec![shape, RENDERER]),
+            ],
+        );
+        for addr in [MERGE, TRI_SHAPE_DRAW] {
+            seen.stand_in(e, addr, |_, _| ret(0x5a5a_5a5a));
+        }
+        vec![shape, RENDERER]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

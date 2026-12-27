@@ -181,7 +181,7 @@ pub fn bs_segmented_tri_shape_only_render_immediate(
     this: Ptr<BSSegmentedTriShape>,
     renderer: Ptr,
 ) {
-    bs_segmented_tri_shape_merge_enabled_segments(e, this);
+    e.call(0x00a8_7040, &args![this]);
     e.call(TRI_SHAPE_ONLY_RENDER_IMMEDIATE, &args![this, renderer]);
 }
 
