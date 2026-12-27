@@ -319,8 +319,9 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         return false;
     }
     if own != 0 {
-        let count = e.with_stack(0x10, |e, locals| {
+        let count = e.with_stack(0x14, |e, locals| {
             let base = locals.addr();
+            e.mem.set_u32(base + 0x10, other.addr());
             typed_call!(
                 FAMILY,
                 0x00a4_9d00,
@@ -330,7 +331,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
                     Ptr::new(base + 8),
                     Ptr::new(base),
                     Ptr::new(base + 4),
-                    Ptr::new(base + 0xc)
+                    Ptr::new(base + 0x10)
                 )
             );
             e.mem.u32(base)
@@ -520,7 +521,6 @@ pub fn constant_speed_segment(
             }
         }
     }
-    let tolerance = e.mem.f64(ARC_LENGTH_TOLERANCE);
     let mut steps = 0u32;
     loop {
         let guess = f32::from_bits(x87_quiet_bits(ratio));
@@ -529,6 +529,7 @@ pub fn constant_speed_segment(
         let error = x87_store32(x87_sub(length, x87_m32(into_segment)));
         let error = x87_load32(error);
         let magnitude = x87_store32(error.abs());
+        let tolerance = e.mem.f64(ARC_LENGTH_TOLERANCE);
         if x87_load32(magnitude) <= tolerance {
             break;
         }
@@ -782,7 +783,8 @@ pub fn update(e: &mut Engine, this: Ptr, update: u32) {
         let second_slot = base + 4;
         let point = base + 8;
         let matrix = base + 0x14;
-        let ratio_slot = base + 0x38;
+        let ratio_slot = base + 0x3c;
+        e.mem.set_u8(first_slot, path_size as u8);
         let scaled = x87_quiet_bits(e.mem.u32(t + SCALED_TIME));
         let value = e
             .call(

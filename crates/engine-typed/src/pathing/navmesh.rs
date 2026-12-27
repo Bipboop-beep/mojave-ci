@@ -338,6 +338,7 @@ pub fn matching_edge(
         if u32::from(other) >= typed_call!(FAMILY, 0x0055_8200, triangle_count(e, mesh)) {
             return false;
         }
+        let mesh = Ptr::<NavMesh>::new(e.mem.u32(mesh_slot.addr()));
         let t2 = typed_call!(FAMILY, 0x0055_82f0, triangle(e, mesh, other));
         let mut i: i32 = 0;
         while i < 3 {
@@ -1695,8 +1696,9 @@ pub fn info_formless(e: &mut Engine, this: Ptr) -> bool {
 /// at `result + 8`. Returns whether a match exists.
 pub fn matching_edge_ref(e: &mut Engine, this: Ptr<NavMesh>, edge_ref: Ptr, result: Ptr) -> bool {
     e.with_stack(12, |e, locals| {
-        // The matched mesh (+0), the matched triangle (+4), the matched edge (+8, starts at -1).
-        e.mem.set_u32(locals.addr() + 8, 0xffff_ffff);
+        // The matched mesh (+0), the matched triangle (+8), the matched edge (+4, starts at -1).
+        e.mem.set_u32(locals.addr(), 0);
+        e.mem.set_u32(locals.addr() + 4, 0xffff_ffff);
         let triangle = e.mem.u16(edge_ref.addr() + 4);
         let edge = e.mem.i32(edge_ref.addr() + 8);
         let found = typed_call!(
@@ -1708,17 +1710,17 @@ pub fn matching_edge_ref(e: &mut Engine, this: Ptr<NavMesh>, edge_ref: Ptr, resu
                 triangle,
                 edge,
                 locals,
-                locals.byte_add(4),
-                locals.byte_add(8)
+                locals.byte_add(8),
+                locals.byte_add(4)
             )
         );
         if found {
             let mesh = e.mem.u32(locals.addr());
             let info = typed_call!(FAMILY, 0x0068_efb0, info(e, Ptr::<NavMesh>::new(mesh)));
             e.mem.set_u32(result.addr(), info);
-            let other_triangle = e.mem.u16(locals.addr() + 4);
+            let other_triangle = e.mem.u16(locals.addr() + 8);
             e.mem.set_u16(result.addr() + 4, other_triangle);
-            let other_edge = e.mem.u32(locals.addr() + 8);
+            let other_edge = e.mem.u32(locals.addr() + 4);
             e.mem.set_u32(result.addr() + 8, other_edge);
         }
         found

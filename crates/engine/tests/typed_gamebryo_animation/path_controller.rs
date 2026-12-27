@@ -1181,12 +1181,12 @@ fn constant_speed_segment_reaches_the_replaced_length_and_speed() {
         path_controller::constant_speed_segment(Ptr, f32, Ptr, Ptr, Ptr)
     ))
     .family_with_doubles(&ANIMATION)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(move |e, c| {
         let two = |n: i32| 2f64.powi(n);
         // The length while out of tolerance, the speed, how often it is out, the second guess.
         let (length, speed, misses, next) = match c.word(0) {
-            0 => (0.5, 2.0, 0, 0.0),
+            0 | 6 => (0.5, 2.0, 0, 0.0),
             1 => (1.0, 2.0, 1, 0.0),
             2 => (0.25, 2.0, 1, 0.375),
             3 => (1.0, 2.0, 32, 0.0),
@@ -1222,7 +1222,12 @@ fn constant_speed_segment_reaches_the_replaced_length_and_speed() {
         }
         seen.expect(e, calls);
         let mut left = misses;
-        seen.stand_in(e, LENGTH, move |_, _| {
+        let relax = c.word(0) == 6;
+        seen.stand_in(e, LENGTH, move |e, _| {
+            if relax {
+                e.mem.set_u64(ARC_LENGTH_TOLERANCE, 1.0f64.to_bits());
+                return ret_f(1.0);
+            }
             left -= 1;
             ret_f(if left >= 0 { length } else { 0.5 })
         });
@@ -1310,6 +1315,8 @@ fn is_equal_reaches_the_replaced_key_info() {
         seen.expect(e, calls);
         let count = c.word(0);
         seen.stand_in(e, KEY_INFO, move |e, a| {
+            assert_eq!(a[4], a[2] + 16);
+            assert_eq!(e.mem.u32(a[4]), other);
             e.mem.set_u32(a[1], 0x7000);
             e.mem.set_u32(a[2], count);
             e.mem.set_u32(a[3], 1);
@@ -1461,6 +1468,8 @@ fn update_reaches_the_replaced_segment_frame_and_point() {
             let slots = Rc::new(Cell::new([0; 3]));
             let kept = slots.clone();
             seen.stand_in(e, SEGMENT, move |e, a| {
+                assert_eq!(e.mem.u8(a[2]), 0x10);
+                assert_eq!(a[4], a[2] + 0x3c);
                 kept.set([a[2], a[3], a[4]]);
                 for (at, word) in kept.get().into_iter().zip([3, 5, ONE]) {
                     e.mem.set_u32(at, word);

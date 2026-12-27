@@ -432,11 +432,12 @@ pub fn ni_path_controller_is_equal(
     if own != 0 {
         // Locals: the count, the key type, the keys; the other-object argument's slot holds
         // the key size.
-        let count = e.with_stack(0x10, |e, locals| {
+        let count = e.with_stack(0x14, |e, locals| {
             let base = locals.addr();
+            e.mem.set_u32(base + 0x10, other.addr());
             e.call(
                 0x00a4_9d00,
-                &args![this, base + 8, base, base + 4, base + 0xc],
+                &args![this, base + 8, base, base + 4, base + 0x10],
             );
             e.mem.u32(base)
         });
@@ -605,7 +606,6 @@ pub fn fn_00a4a980(
             }
         }
     }
-    let tolerance = e.global::<f64>(ARC_LENGTH_TOLERANCE);
     let mut steps = 0u32;
     loop {
         let guess = f32::from_bits(x87_quiet_bits(ratio));
@@ -615,6 +615,7 @@ pub fn fn_00a4a980(
         let error = x87_store32(x87_sub(length, x87_m32(into_segment)));
         let error = x87_load32(error);
         let magnitude = x87_store32(error.abs());
+        let tolerance = e.global::<f64>(ARC_LENGTH_TOLERANCE);
         if x87_load32(magnitude) <= tolerance {
             break;
         }
@@ -854,7 +855,8 @@ pub fn ni_path_controller_update(e: &mut Engine, this: Ptr<NiPathController>, up
         let second_slot = base + 4;
         let point = base + 8;
         let matrix = base + 0x14;
-        let ratio_slot = base + 0x38;
+        let ratio_slot = base + 0x3c;
+        e.mem.set_u8(first_slot, path_size as u8);
         let scaled = x87_quiet_bits(e.get(this, NiPathController::m_fScaledTime));
         let value = e
             .call(
