@@ -309,8 +309,7 @@ cargo test --locked --manifest-path script-extender/Cargo.toml
 ```
 
 They need x86-64 Linux and MinGW's 32-bit C compiler
-(`i686-w64-mingw32-gcc`), and they build the whole engine. That is too
-much for the checks on GitHub, so those don't run them, and none of the
-commands above does. We run them on the joined changes before we land
-them on `main`. They don't notice two functions that were exchanged: if
-you move one, also test what it does.
+(`i686-w64-mingw32-gcc`), and they build the whole engine. None of the
+commands above runs them, and neither do the checks on GitHub. They
+don't notice two functions that were exchanged: if you move one, also
+test what it does.

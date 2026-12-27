@@ -78,6 +78,7 @@ fn no_code(b: &[u8], in_word: bool) -> Option<usize> {
             let end = [&b"\""[..], &vec![b'#'; marks]].concat();
             (b[1 + marks] == b'"').then(|| find(2 + marks, &end))
         }
+        [b'b' | b'c', b'r', b'"' | b'#', ..] if !in_word => no_code(&b[1..], false).map(|n| n + 1),
         [b'\'', b'\\', ..] => Some(find(3, b"'")),
         // Not a lifetime: one character, then the mark that ends it.
         [b'\'', first, ..] => {
@@ -185,6 +186,28 @@ impl Source {
         found.into_iter().map(|i| i + name.len()).collect()
     }
 
+    /// Whether `at` stands in a trait, or in what a type has of one.
+    fn of_a_trait(&self, at: usize) -> bool {
+        ["trait", "impl"].into_iter().any(|word| {
+            self.words(word, 0..at).into_iter().any(|i| {
+                let Some(open) = self.code[i..].find('{').map(|n| i + n) else {
+                    return false;
+                };
+                let of_one = word == "trait" || !self.words("for", i..open).is_empty();
+                of_one && (open..self.close(open)).contains(&at)
+            })
+        })
+    }
+
+    /// Whether the block around `from` is still open at `to`.
+    fn same_block(&self, from: usize, to: usize) -> bool {
+        let mut depth = 0;
+        self.code[from..to].bytes().all(|b| {
+            depth += i32::from(b == b'{') - i32::from(b == b'}');
+            depth >= 0
+        })
+    }
+
     fn functions(&self) -> Vec<Function<'_>> {
         let b = self.code.as_bytes();
         let mut found = vec![];
@@ -247,7 +270,11 @@ impl Source {
             }
             let other = rest + 4 + blank(&self.code[rest + 4..at.end]);
             return if self.code[other..].starts_with('{') {
-                self.names(f, other + 1..self.close(other), names)
+                let end = self.close(other);
+                if !self.code[end + 1..at.end].trim().is_empty() {
+                    self.stop(end, "a name that is changed after its `else`");
+                }
+                self.names(f, other + 1..end, names)
             } else {
                 self.names(f, other..at.end, names)
             };
@@ -260,12 +287,7 @@ impl Source {
                 Some(&i) if self.code[..i + e.len() + 3].ends_with(&declared) => {
                     let from = i + e.len() + 3;
                     let end = from + self.code[from..].find(';').expect("a statement's end");
-                    let mut depth = 0;
-                    let around = self.code[end..start].bytes().all(|b| {
-                        depth += i32::from(b == b'{') - i32::from(b == b'}');
-                        depth >= 0
-                    });
-                    if around {
+                    if self.same_block(end, start) {
                         return self.names(f, from..end, names);
                     }
                 }
@@ -319,6 +341,12 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
                                 if !s.words("self", declared..f.body.start).is_empty() {
                                     s.stop(open, "a method asks: its calls are not read");
                                 }
+                                if s.of_a_trait(declared) {
+                                    s.stop(
+                                        open,
+                                        "a trait's function asks: other files can call it",
+                                    );
+                                }
                                 if askers.insert(f.name, i).is_some_and(|other| other != i) {
                                     s.stop(
                                         open,
@@ -345,15 +373,18 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
         }
 
         // An asker under another name, or handed on. A variable may have the name of one, where the
-        // function's first mention of the word declares it.
+        // function's first mention of the word declares it: a parameter, the `let` of a block around
+        // this place, or a pattern's field in the same statement.
         for asker in askers.keys() {
             let bare = |&at: &usize| !s.code[at + asker.len()..].starts_with('(');
             for at in s.words(asker, 0..s.code.len()).into_iter().filter(bare) {
-                let head = around(at).map(|f| s.code[..f.body.start].rfind("fn ").unwrap());
+                let body = around(at).map(|f| f.body.start);
+                let head = body.map(|body| s.code[..body].rfind("fn ").unwrap());
                 let first = s.words(asker, head.unwrap_or(at)..at + asker.len());
                 let first = first.into_iter().find(bare).unwrap();
-                let declared = s.code[first + asker.len()..].starts_with(": ")
-                    || s.code[..first].ends_with("let ");
+                let near = body.is_none_or(|body| first < body) || !s.code[first..at].contains(';');
+                let declared = near && s.code[first + asker.len()..].starts_with(": ")
+                    || s.code[..first].ends_with("let ") && s.same_block(first, at);
                 if *asker == "eng" || !declared {
                     s.stop(
                         at,
@@ -405,7 +436,9 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
             let statement = s.code[..at].rfind([';', '{', '}', '\n']);
             let before = s.code[statement.map_or(0, |i| i + 1)..at].trim_start();
             let Some(f) = around(at).filter(|f| f.name != "engine_table") else {
-                if around(at).is_none() && !before.starts_with("use ") && !before.ends_with("fn ") {
+                let used = before.starts_with("use ")
+                    && s.code[at + "engine_functions".len()..].starts_with(';');
+                if around(at).is_none() && !used && !before.ends_with("fn ") {
                     s.stop(
                         at,
                         "reads the engine's functions: teach lookups.rs its names",
@@ -427,6 +460,15 @@ fn asked(sources: &[Source]) -> BTreeMap<String, BTreeSet<String>> {
             }
         }
         // The game's import of a name: the engine puts its function there.
+        for at in s.words("import", 0..s.code.len()) {
+            // Variables are called so too: only another name for it, or it alone handed on.
+            let (before, after) = (&s.code[..at], &s.code[at + "import".len()..]);
+            let alone = before.ends_with('(') && after.starts_with(')');
+            let renamed = before.ends_with(" = ") && after.starts_with(';');
+            if alone || renamed || after.starts_with(" as ") {
+                s.stop(at, "`import` without a call: its calls are not read");
+            }
+        }
         for open in s.calls("import", 0..s.code.len()) {
             let within = s.arguments(open)[0].clone();
             if s.code[within.clone()].starts_with('"') {
@@ -623,6 +665,10 @@ fn the_names_are_read_from_every_way_to_ask() {
         "let ask = outer; ask(e, &[], \"A\")",
         "let a = \"A\"; for a in [\"B\"] { eng(e, a) }",
         "if x { let a = \"A\"; } eng(e, a)",
+        "if x { let outer = 1; } let ask = outer; ask(e, &[], \"A\")",
+        "let y = Y { outer: 1 }; let ask = outer; ask(e, &[], \"A\")",
+        "eng(e, if x { \"A\" } else { \"B\" }.trim())",
+        "[\"A\"].map(import)",
     ] {
         assert!(
             std::panic::catch_unwind(|| asks(unread)).is_err(),
@@ -633,6 +679,9 @@ fn the_names_are_read_from_every_way_to_ask() {
         "impl X { fn ask(&self, e: &mut Engine, name: &str) { eng(e, name) } }",
         "fn ask(e: &mut Engine, name: &str) { for name in [\"A\"] { eng(e, name) } }",
         "fn ask(e: &mut Engine, a: &str, b: &str) { eng(e, a); eng(e, b) }",
+        "pub trait Asks { fn ask(e: &mut Engine, name: &str) { eng(e, name) } }",
+        "impl Asks for X { fn ask(e: &mut Engine, name: &str) { eng(e, name) } }",
+        "use super::win::engine_functions as all;",
         "#[cfg(test)]\nmod tests {\n}\nfn ask(e: &mut Engine) { eng(e, \"A\") }\n",
     ] {
         let text = format!("{through}{unread}");
@@ -643,6 +692,7 @@ fn the_names_are_read_from_every_way_to_ask() {
     }
     assert_eq!(asks("let outer = 1; other(outer); eng(e, \"A\")"), ["A"]);
     assert_eq!(asks("/* /* \" */ \" */ eng(e, \"A\")"), ["A"]);
+    assert_eq!(asks(r#"let a = br"\"; eng(e, "A")"#), ["A"]);
 }
 
 // ---- methods by address ----
