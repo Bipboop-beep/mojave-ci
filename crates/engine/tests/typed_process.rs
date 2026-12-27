@@ -1723,3 +1723,8 @@ fn process_update_barks() {
         .run()
         .assert_same();
 }
+
+#[path = "common/guest_writes.rs"]
+mod guest_writes;
+#[path = "typed_process/stores.rs"]
+mod stores;

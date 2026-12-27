@@ -273,12 +273,10 @@ pub fn system_time_clock(e: &mut Engine, _this: Ptr) -> f32 {
 /// a NaN is not), a NaN (`_isnan`) or an infinity (`_finite`).
 pub fn set_system_time_clock(e: &mut Engine, _this: Ptr, clock: f32) {
     let clock = f32::from_bits(x87_quiet_bits(clock.to_bits()));
-    let kept = if f64::from(clock) > 100_000.0 || !clock.is_finite() {
-        0.0
-    } else {
-        clock
-    };
-    e.mem.set_u32(SYSTEM_TIME_CLOCK, kept.to_bits());
+    e.mem.set_u32(SYSTEM_TIME_CLOCK, clock.to_bits());
+    if f64::from(clock) > 100_000.0 || !clock.is_finite() {
+        e.mem.set_u32(SYSTEM_TIME_CLOCK, 0);
+    }
 }
 
 /// The list `008d1560` empties (`011dfe14`) and its head's removal (`0063f7b0`).
