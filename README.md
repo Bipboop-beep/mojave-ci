@@ -149,11 +149,11 @@ record of the run is committed.
 from their inputs. Together they get 241,792 inputs. Each function gets
 the same ones in the original program and in MCI, and we compare the
 results bit for bit. With the code translated from the original by
-machine alone, 108 inputs of 4 functions differ. With the hand-written
-parts that are on by default, 565 inputs of 49 functions differ, 459
+machine alone, 93 inputs of 2 functions differ. With the hand-written
+parts that are on by default, 151 inputs of 17 functions differ, 58
 of them only with those parts on. At the lower floating-point precision
-the game itself runs at, 112 inputs of 5 functions and 488 inputs of 41
-functions differ. Of the 488, 378 differ only with those parts on. About
+the game itself runs at, 93 inputs of 2 functions and 121 inputs of 12
+functions differ. Of the 121, 28 differ only with those parts on. About
 900 inputs give no comparison because the original calls Windows or
 doesn't finish in time, both fail, or MCI stops at memory outside the
 game's program that the original may have read. For 1,508 of the
