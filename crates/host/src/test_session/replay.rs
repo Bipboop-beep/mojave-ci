@@ -225,7 +225,7 @@ mod tests {
         assert_eq!(p.frame_end(1), 50);
     }
 
-    /// After the recorded frames nothing is held, the save is typed and the run ends.
+    /// After the recorded frames the game gets the keys for the save, then the run ends.
     #[test]
     fn a_replay_ends_with_its_save() {
         let events = [
@@ -342,8 +342,10 @@ mod tests {
             }
         );
         p.frame_end(1);
-        // Past the end nothing is held but the console key, from the 30th frame for three.
+        // After the last frame input returns an empty mouse, but the game reads the buttons
+        // from the player, where they stay held. The console key comes 30 frames later.
         assert_eq!(p.input(2), ([false; 256], Mouse::default()));
+        assert_eq!(p.mouse.buttons, buttons);
         let console: Vec<u64> = (2..60).filter(|&f| p.input(f).0[0x29]).collect();
         assert_eq!(console, [32, 33, 34]);
     }
