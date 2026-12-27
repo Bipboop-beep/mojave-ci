@@ -1297,3 +1297,251 @@ fn a_window_cannot_supply_a_thread_control_word() {
     let window = e.kernel.insert(platform::KernelObject::Window);
     platform::run_as_thread(&mut e, window, |_| ());
 }
+
+#[test]
+fn replacements_win_at_the_three_wait_slots() {
+    let mut e = Engine::new();
+    let rows = [
+        (0x00fd_f1c8, "WaitForSingleObject", &[0, 0][..]),
+        (0x00fd_f108, "WaitForMultipleObjects", &[0, 0, 0, 0][..]),
+        (0x00fd_f05c, "EnterCriticalSection", &[0x1234][..]),
+    ];
+    for (slot, name, words) in rows {
+        assert_eq!(
+            e.register_imports(&[engine_core::exe::Import {
+                slot,
+                dll: "KERNEL32.dll".into(),
+                name: name.into()
+            }]),
+            1
+        );
+        e.call(slot, words);
+        e.register(slot, |_, args| (0x1234_0000 + args.len() as u32).into_ret());
+        assert_eq!(e.call(slot, words).u32(), 0x1234_0000 + words.len() as u32);
+    }
+}
+
+fn interlocked_stores(census: bool) {
+    let mut e = Engine::new();
+    let p = e.mem.alloc(4);
+    if census {
+        e.mem.enable_race_census(String::new());
+    }
+    e.mem.set_i32(p, i32::MAX);
+    if let Some(r) = e.mem.race_census() {
+        r.set_thread(2);
+    }
+    for (name, args, answer, stored) in [
+        ("InterlockedIncrement", &[p][..], i32::MIN, i32::MIN),
+        ("InterlockedDecrement", &[p][..], i32::MAX, i32::MAX),
+        ("InterlockedExchange", &[p, 7][..], i32::MAX, 7),
+        ("InterlockedExchangeAdd", &[p, (-2i32) as u32][..], 7, 5),
+        ("InterlockedCompareExchange", &[p, 9, 4][..], 5, 5),
+        ("InterlockedCompareExchange", &[p, 9, 5][..], 5, 9),
+    ] {
+        assert_eq!(kernel(&mut e, name, args) as i32, answer);
+        assert_eq!(e.mem.i32(p), stored);
+    }
+    if let Some(r) = e.mem.race_census() {
+        assert!(r.report().starts_with("race census: 0 words"));
+        e.mem.set_i32(p, 10);
+        assert!(r.report().starts_with("race census: 1 words"));
+    }
+}
+
+#[test]
+fn interlocked_slots_wrap_and_return_the_expected_word() {
+    interlocked_stores(false);
+}
+
+#[test]
+fn the_race_census_excludes_interlocked_stores() {
+    interlocked_stores(true);
+}
+
+#[test]
+fn resetting_a_recursive_section_forgets_its_mutex() {
+    let mut e = Engine::new();
+    let p = e.mem.alloc(24);
+    for _ in 0..2 {
+        kernel(&mut e, "EnterCriticalSection", &[p]);
+    }
+    let h = e.kernel.critical_sections[&p];
+    assert!(matches!(
+        e.kernel.object(h),
+        Some(platform::KernelObject::Mutex { count: 2, .. })
+    ));
+    assert_eq!(
+        kernel(&mut e, "InitializeCriticalSectionAndSpinCount", &[p, 17]),
+        1
+    );
+    assert!(e.kernel.object(h).is_none());
+    assert_eq!(kernel(&mut e, "TryEnterCriticalSection", &[p]), 1);
+    let h = e.kernel.critical_sections[&p];
+    kernel(&mut e, "LeaveCriticalSection", &[p]);
+    assert!(matches!(
+        e.kernel.object(h),
+        Some(platform::KernelObject::Mutex { count: 0, .. })
+    ));
+    kernel(&mut e, "InitializeCriticalSection", &[p]);
+    assert!(e.kernel.object(h).is_none());
+    kernel(&mut e, "EnterCriticalSection", &[p]);
+    kernel(&mut e, "DeleteCriticalSection", &[p]);
+    kernel(&mut e, "LeaveCriticalSection", &[p]);
+    assert!(!e.kernel.critical_sections.contains_key(&p));
+}
+
+#[test]
+fn trying_an_owned_section_does_not_yield() {
+    let mut e = Engine::new();
+    let p = e.mem.alloc(24);
+    kernel(&mut e, "EnterCriticalSection", &[p]);
+    e.register(0x00ab_0200, |e, a| {
+        let turns = e.kernel.threads.list[1].turns;
+        let result = kernel(e, "TryEnterCriticalSection", a);
+        assert_eq!(e.kernel.threads.list[1].turns, turns);
+        result.into_ret()
+    });
+    let t = kernel(&mut e, "CreateThread", &[0, 0, 0x00ab_0200, p, 0, 0]);
+    assert_eq!(kernel(&mut e, "WaitForSingleObject", &[t, u32::MAX]), 0);
+    let out = e.mem.alloc(4);
+    assert_eq!(kernel(&mut e, "GetExitCodeThread", &[t, out]), 1);
+    assert_eq!(e.mem.u32(out), 0);
+    kernel(&mut e, "LeaveCriticalSection", &[p]);
+}
+
+#[test]
+#[should_panic(expected = "CreateSemaphoreA: named object")]
+fn a_named_semaphore_stops_before_checking_counts() {
+    kernel(&mut Engine::new(), "CreateSemaphoreA", &[0, 2, 1, 1]);
+}
+
+#[test]
+fn probing_ready_objects_preserves_one_poll() {
+    let mut e = Engine::new();
+    let sem = kernel(&mut e, "CreateSemaphoreA", &[0, 1, 1, 0]);
+    let event = kernel(&mut e, "CreateEventA", &[0, 0, 1, 0]);
+    let out = e.mem.alloc(4);
+    e.mem.set_u32(out, 0xfeed);
+    assert_eq!(kernel(&mut e, "ReleaseSemaphore", &[sem, 1, out]), 0);
+    assert_eq!(e.mem.u32(out), 0xfeed);
+    for h in [sem, event] {
+        platform::wait_without_taking(&mut e, h);
+        assert_eq!(kernel(&mut e, "WaitForSingleObject", &[h, 0]), 0);
+        assert_eq!(kernel(&mut e, "WaitForSingleObject", &[h, 0]), 0x102);
+    }
+    assert_eq!(
+        kernel(&mut e, "WaitForSingleObject", &[0xffff_fffe, 0]),
+        0x102
+    );
+}
+
+#[test]
+fn multiple_wait_validates_counts_and_takes_only_ready_sets() {
+    let mut e = Engine::new();
+    let wait = "WaitForMultipleObjects";
+    for count in [0, 65] {
+        assert_eq!(kernel(&mut e, wait, &[count, 0, 0, 0]), u32::MAX);
+    }
+    let p = e.mem.alloc(256);
+    for i in 0..64 {
+        let h = kernel(&mut e, "CreateEventA", &[0, 0, 1, 0]);
+        e.mem.set_u32(p + 4 * i, h);
+    }
+    assert_eq!(kernel(&mut e, wait, &[64, p, 1, 0]), 0);
+    let first = e.mem.u32(p);
+    let second = e.mem.u32(p + 4);
+    assert_eq!(kernel(&mut e, "SetEvent", &[first]), 1);
+    assert_eq!(kernel(&mut e, wait, &[2, p, 1, 0]), 0x102);
+    assert_eq!(kernel(&mut e, "SetEvent", &[second]), 1);
+    assert_eq!(kernel(&mut e, wait, &[2, p, 0, 0]), 0);
+    assert_eq!(kernel(&mut e, wait, &[2, p, 0, 0]), 1);
+    assert_eq!(kernel(&mut e, "CloseHandle", &[second]), 1);
+    assert_eq!(kernel(&mut e, wait, &[2, p, 0, 0]), u32::MAX);
+}
+
+#[test]
+#[should_panic(expected = "WaitForMultipleObjects(2, all true, INFINITE) would block forever")]
+fn impossible_infinite_wait_all_stops() {
+    let mut e = Engine::new();
+    let p = e.mem.alloc(8);
+    for i in 0..2 {
+        let h = kernel(&mut e, "CreateEventA", &[0, 0, i, 0]);
+        e.mem.set_u32(p + 4 * i, h);
+    }
+    kernel(&mut e, "WaitForMultipleObjects", &[2, p, 1, u32::MAX]);
+}
+
+#[test]
+#[should_panic(expected = "waiting on heap")]
+fn heap_wait_stops() {
+    let mut e = Engine::new();
+    let h = e.kernel.insert(platform::KernelObject::Heap);
+    kernel(&mut e, "WaitForSingleObject", &[h, 0]);
+}
+
+#[test]
+#[should_panic(expected = "waiting on file search")]
+fn search_wait_stops() {
+    let mut e = Engine::new();
+    let h = e
+        .kernel
+        .insert(platform::KernelObject::FindFile(platform::Opaque::new(
+            1u32,
+        )));
+    kernel(&mut e, "WaitForSingleObject", &[h, 0]);
+}
+
+// The layer is process-wide. Only the child running this one test installs it.
+#[test]
+fn closing_a_file_notifies_the_layer_once_after_removal() {
+    if std::env::var_os("MCI_FILE_CLOSE_CHILD").is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "closing_a_file_notifies_the_layer_once_after_removal",
+            ])
+            .env("MCI_FILE_CLOSE_CHILD", "1")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+        return;
+    }
+    use engine_core::d3dx_direct::{D3dxFns, Fn2, Fn3};
+    const TWO: (AbiFn, Fn2) = (|_, _| unreachable!(), |_, _, _| unreachable!());
+    const THREE: (AbiFn, Fn3) = (|_, _| unreachable!(), |_, _, _, _| unreachable!());
+    platform::install_layer(&platform::Layer {
+        imports: Vec::new,
+        new_state: || Box::new(()),
+        new_device_state: || Box::new(()),
+        file_closed: |e, file| {
+            assert_eq!(file.get::<u32>(), Some(&42));
+            assert!(e.kernel.object(4).is_none());
+            e.kernel.last_error += 1;
+        },
+        proc_address: |_, _, _| None,
+        device_calls: &[],
+        d3dx: &D3dxFns {
+            matrix_multiply_transpose: THREE,
+            vec3_transform_coord: THREE,
+            plane_transform: THREE,
+            vec3_normalize: TWO,
+            vec3_transform_normal: THREE,
+            matrix_multiply: THREE,
+            matrix_inverse: THREE,
+            matrix_transpose: TWO,
+            plane_normalize: TWO,
+        },
+    });
+    let mut e = Engine::new();
+    let h = e
+        .kernel
+        .insert(platform::KernelObject::File(platform::Opaque::new(42u32)));
+    assert_eq!(h, 4);
+    assert!(!platform::signalled(&e, h));
+    assert_eq!(kernel(&mut e, "WaitForSingleObject", &[h, 0]), 0);
+    assert_eq!(kernel(&mut e, "CloseHandle", &[h]), 1);
+    assert_eq!(kernel(&mut e, "CloseHandle", &[h]), 0);
+    assert_eq!(e.kernel.last_error, 1);
+}
