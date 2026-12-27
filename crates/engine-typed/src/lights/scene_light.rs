@@ -418,14 +418,19 @@ fn luminance_at_in<R: Real>(
     point: [u32; 3],
 ) -> f32 {
     let [r, g, b] = scaled_colour::<R>(e, light);
-    let mut luminance = R::ONE.store();
+    e.set(this, ShadowSceneLight::fLuminance, 1.0);
     if e.get(this, ShadowSceneLight::bPointLight) != 0 {
         let at = light.wrapping_add(WORLD_TRANSLATE);
         let d = [0u32, 1, 2].map(|i| (R::load(point[i as usize]) - ld::<R>(e, at + 4 * i)).store());
         let distance = R::load(root(squared::<R>(d)));
         let ratio = (distance / ld::<R>(e, light.wrapping_add(RADIUS))).store();
-        luminance = falloff::<R>(ratio);
+        e.set(
+            this,
+            ShadowSceneLight::fLuminance,
+            f32::from_bits(falloff::<R>(ratio)),
+        );
     }
+    let luminance = e.get(this, ShadowSceneLight::fLuminance).to_bits();
     let peak = larger(r, larger(g, b));
     let result = f32::from_bits((R::load(peak) * R::load(luminance)).store());
     e.set(this, ShadowSceneLight::fLuminance, result);
@@ -494,13 +499,17 @@ fn facing_luminance_in<R: Real>(
     let [r, g, bl] = scaled_colour::<R>(e, light);
     let at = light.wrapping_add(WORLD_TRANSLATE);
     let to_point = [0u32, 1, 2].map(|i| (R::load(a[i as usize]) - ld::<R>(e, at + 4 * i)).store());
-    let mut luminance = R::ONE.store();
+    e.set(this, ShadowSceneLight::fLuminance, 1.0);
     if e.get(this, ShadowSceneLight::bPointLight) != 0 {
         let [x, y, z] = to_point.map(R::load);
         let length = R::load(root((x * x + y * y + z * z).store()));
         let ratio = (length / ld::<R>(e, light.wrapping_add(RADIUS))).store();
         // `00404010` (with 0.0) and `0040ebd0` (with 1.0), each answer stored: the falloff's clamps.
-        luminance = falloff::<R>(ratio);
+        e.set(
+            this,
+            ShadowSceneLight::fLuminance,
+            f32::from_bits(falloff::<R>(ratio)),
+        );
     }
     let along = [0, 1, 2].map(|i| (R::load(b[i]) - R::load(a[i])).store());
     let along = unit::<R>(e, along);
@@ -512,6 +521,7 @@ fn facing_luminance_in<R: Real>(
     let facing = if dot > R::ONE { R::ONE } else { dot };
     let facing = R::load(facing.store());
     let facing = if facing < R::ZERO { R::ZERO } else { facing };
+    let luminance = e.get(this, ShadowSceneLight::fLuminance).to_bits();
     let peak = larger(r, larger(g, bl));
     let result = (R::load(luminance) * R::load(facing.store()) * R::load(peak)).store();
     let result = f32::from_bits(result);

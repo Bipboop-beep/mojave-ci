@@ -2052,6 +2052,49 @@ mod scene_light {
     }
 
     #[test]
+    fn luminance_at_stores() {
+        check_point_stores(false);
+    }
+
+    #[test]
+    fn facing_luminance_stores() {
+        check_point_stores(true);
+    }
+
+    fn check_point_stores(facing: bool) {
+        let run = |rewrite: bool| {
+            let mut e = Engine::new_untyped_for_test();
+            world(&mut e);
+            e.register(0x00ec_6054, |_, a| {
+                super::ret_f(super::f64_arg(a, 0).sqrt())
+            });
+            let ni = e.mem.alloc(0x100);
+            words(&mut e, ni + 0xd4, &[HALF; 3]);
+            e.mem.set_u32(ni + 0xc4, ONE);
+            e.mem.set_u32(ni + 0xe0, TWO);
+            let l = plain_light(&mut e, ni, 0);
+            e.mem.set_u8(l + 0xf4, 1);
+            e.mem.watch(l + 0xc, 4, false);
+            match (rewrite, facing) {
+                (false, false) => {
+                    e.call(0x00b9_bc50, &[l, ONE, 0, 0, 0]);
+                }
+                (false, true) => {
+                    e.call(0x00b9_bdf0, &[l, ONE, 0, 0, 0, 0, 0, 0]);
+                }
+                (true, false) => {
+                    scene_light::luminance_at(&mut e, Ptr::new(l), ONE, 0, 0, 0);
+                }
+                (true, true) => {
+                    scene_light::facing_luminance(&mut e, Ptr::new(l), ONE, 0, 0, 0, 0, 0, 0);
+                }
+            }
+            e.mem.take_watch_hits()
+        };
+        assert_eq!(run(false), run(true));
+    }
+
+    #[test]
     fn lights_facing_luminance() {
         // The `NiLight` left out; culled or not; the luminance words; the direction point `b` (the
         // point itself: a zero direction; a far point; from the case's floats; the light's own
