@@ -10,10 +10,13 @@
 //! no float arithmetic of its own runs here (the times are only quieted and passed on), so each
 //! comparison runs bit for bit under both control words.
 
+use super::reached::Reached;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::animation::pos_data;
+use engine_typed::animation::{pos_data, ANIMATION};
+use std::cell::Cell;
+use std::rc::Rc;
 
 const VTABLE: u32 = 0x0109_717c;
 const KEY_SIZES: u32 = 0x011f_375e;
@@ -487,4 +490,103 @@ fn pos_data_get_viewer_strings() {
     })
     .run()
     .assert_same();
+}
+
+const REPLACE_ANIM: u32 = 0x00a4_90e0;
+
+/// The copy, null or not, is given the keys the sequence copy left, with the type as it stands
+/// after that copy.
+#[test]
+fn pos_data_get_sequence_data_reaches_the_replaced_replace_anim() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_9140,
+        pos_data::get_sequence_data(Ptr<_>, f32, f32, Ptr<_>)
+    ))
+    .family_with_doubles(&ANIMATION)
+    // Whether the deep copy is made; the key count.
+    .inputs(&[Input::Flag, Input::Of(&[5, 0])])
+    .setup(move |e, case| {
+        world(e);
+        e.register(INTERLOCKED_INCREMENT, |_, _| ret(2));
+        e.register(INTERLOCKED_DECREMENT, |_, _| ret(1));
+        let copy = if case.word(0) == 1 {
+            data(e, 0, 0, 0, 0)
+        } else {
+            0
+        };
+        e.register_double(NI_OBJECT_CREATE_DEEP_COPY, move |e, a| {
+            e.mem.set_u32(a[1], copy);
+            ret(0)
+        });
+        let count = case.word(1);
+        let this = data(e, count, 0x6000, 2, 0x12);
+        e.register_double(COPY_SEQUENCE, move |e, a| {
+            e.mem.set_u32(a[6], 0x7500);
+            e.mem.set_u32(a[7], 3);
+            e.mem.set_u32(this + 0x10, 1);
+            ret(0)
+        });
+        let calls = if count == 0 {
+            vec![]
+        } else {
+            vec![(REPLACE_ANIM, vec![copy, 0x7500, 3, 1])]
+        };
+        seen.expect(e, calls);
+        seen.stand_in(e, REPLACE_ANIM, |_, _| ret(0));
+        let result = e.mem.alloc(4);
+        vec![this, 0x3f80_0000, 0x4000_0000, result]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+/// The count is the stack word's after the loader ran, here changed by it.
+#[test]
+fn pos_data_load_binary_reaches_the_replaced_replace_anim() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x00a4_9240, pos_data::load_binary(Ptr<_>, Ptr<_>)))
+        .family_with_doubles(&ANIMATION)
+        // The key count read; the count the loader leaves.
+        .inputs(&[Input::Of(&[3, 0]), Input::Of(&[7, 3, 0])])
+        .setup(move |e, case| {
+            world(e);
+            e.register(NI_OBJECT_LOAD_BINARY, |_, _| Ret::default());
+            e.register(CREATOR, |_, _| 0x7500u32.into_ret());
+            let (count, left) = (case.word(0), case.word(1));
+            // The words the input hands out, the count first; where the count went.
+            let mut words = vec![2, count];
+            let count_word = Rc::new(Cell::new(0));
+            let kept = count_word.clone();
+            e.register_double(READ, move |e, a| {
+                if words.len() == 2 {
+                    kept.set(a[1]);
+                }
+                e.mem.set_u32(a[1], words.pop().unwrap());
+                ret(4)
+            });
+            e.register_double(LOADER, move |e, _| {
+                e.mem.set_u32(count_word.get(), left);
+                Ret::default()
+            });
+            let input = e.mem.alloc(0x10);
+            e.mem.set_u32(input + 8, READ);
+            let stream = e.mem.alloc(0x250);
+            e.mem.set_u32(stream + 0x24c, input);
+            let this = data(e, 0, 0, 0, 0);
+            let calls = if count == 0 {
+                vec![]
+            } else {
+                vec![(REPLACE_ANIM, vec![this, 0x7500, left, 2])]
+            };
+            seen.expect(e, calls);
+            seen.stand_in(e, REPLACE_ANIM, |_, _| ret(0));
+            vec![this, stream]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
 }

@@ -137,7 +137,9 @@ pub fn ni_pos_data_load_binary(e: &mut Engine, this: Ptr<NiPosData>, stream: Ptr
         let size = e.get(this, NiPosData::m_ucKeySize) as u32;
         let loader = e.global::<u32>(KEY_LOADERS.wrapping_add(key_type.wrapping_mul(4)));
         e.call(loader, &args![keys, count, size]);
-        ni_pos_data_replace_anim(e, this, keys, count, key_type);
+        // 00a492d8 reads the count again after the loader.
+        let count = e.mem.u32(count_word);
+        e.call(0x00a4_90e0, &args![this, keys, count, key_type]);
     });
 }
 
@@ -347,7 +349,7 @@ pub fn ni_pos_data_get_sequence_data(
             let key_type = e.get(this, NiPosData::m_eType);
             let new_count = e.mem.u32(count_slot);
             let new_keys = e.mem.u32(keys_slot);
-            ni_pos_data_replace_anim(e, Ptr::new(copy), new_keys, new_count, key_type);
+            e.call(0x00a4_90e0, &args![copy, new_keys, new_count, key_type]);
         }
         let old = e.mem.u32(result.addr());
         if old != copy {

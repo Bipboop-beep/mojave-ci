@@ -170,7 +170,13 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let size = u32::from(e.mem.u8(at.wrapping_add(KEY_SIZE)));
         let loader = table_function(e, KEY_LOADERS, key_type);
         e.call(loader, &args![keys, count, size]);
-        replace_anim(e, this, keys, count, key_type);
+        // 00a492d8 reads the count again after the loader.
+        let count = e.mem.u32(count_word);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a4_90e0,
+            replace_anim(e, this, keys, count, key_type)
+        );
     });
 }
 
@@ -299,7 +305,7 @@ pub fn get_sequence_data(e: &mut Engine, this: Ptr, start: f32, end: f32, result
             let key_type = e.mem.u32(at.wrapping_add(KEY_TYPE));
             let new_count = e.mem.u32(count_slot);
             let new_keys = e.mem.u32(keys_slot);
-            replace_anim(e, Ptr::new(copy), new_keys, new_count, key_type);
+            engine_core::typed_call!(super::FAMILY, 0x00a4_90e0, replace_anim(e, Ptr::new(copy), new_keys, new_count, key_type));
         }
         let old = e.mem.u32(result);
         if old != copy {
