@@ -239,7 +239,7 @@ pub fn clear_simple_list(e: &mut Engine, list: u32) {
             detach::set_word(e, node.wrapping_add(4), 0);
             let node = detach::word(e, next_at);
             if node != 0 {
-                clear_simple_list(e, node);
+                typed_call!(super::FAMILY, 0x00b6_4ec0, clear_simple_list(e, node));
                 e.call(MEMORY_FREE, &args![MEMORY_MANAGER, node]);
             }
             detach::set_word(e, next_at, after);

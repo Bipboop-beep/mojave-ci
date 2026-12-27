@@ -4,6 +4,7 @@
 
 use super::reached::Reached;
 use super::*;
+use std::cell::RefCell;
 
 trait ReplacedCase {
     fn replaced_case(self) -> Diff;
@@ -152,4 +153,120 @@ fn segmented_draw_reaches_the_replaced_merge() {
     .run();
     reached.check();
     report.assert_same();
+}
+
+const CLEAR_LIST: u32 = 0x00b6_4ec0;
+const MEMORY_FREE: u32 = 0x00aa_4060;
+
+/// What the clear does, seen from its hook and the free: the list or node, its next word then, the
+/// first list's next word then; for a free also the node's item.
+#[derive(Debug, PartialEq, Clone, Copy)]
+enum Step {
+    Clear(u32, u32, u32),
+    Free(u32, u32, u32, u16),
+}
+
+#[derive(Default)]
+struct Hooked {
+    original: Option<AbiFn>,
+    /// The first list, and the node that the hook gives the list at the second word.
+    list: u32,
+    given: Option<(u32, u32)>,
+    steps: Vec<Step>,
+}
+
+thread_local! {
+    static HOOKED: RefCell<Hooked> = RefCell::new(Hooked::default());
+}
+
+/// A mod's hook over the clear: notes the call, gives one node a list of its own and hands on.
+fn hook(e: &mut Engine, a: &[u32]) -> Ret {
+    let original = HOOKED.with(|h| {
+        let mut h = h.borrow_mut();
+        let step = Step::Clear(a[0], e.mem.u32(a[0] + 4), e.mem.u32(h.list + 4));
+        h.steps.push(step);
+        if let Some((_, nodes)) = h.given.filter(|g| g.0 == a[0]) {
+            e.mem.set_u32(a[0] + 4, nodes);
+        }
+        h.original.expect("the function under the hook")
+    });
+    original(e, a)
+}
+
+/// The nodes after a list's head.
+fn nodes_of(e: &Engine, list: u32) -> Vec<u32> {
+    let next = |at: u32| Some(e.mem.u32(at + 4)).filter(|n| *n != 0);
+    std::iter::successors(next(list), |n| next(*n)).collect()
+}
+
+/// Clears a list of `count` nodes under [`hook`], which gives the third a list of three: the steps,
+/// the ones the original takes, and what is left of the head.
+fn hooked_clear(e: &mut Engine, original: AbiFn, count: u32) -> (Vec<Step>, Vec<Step>, [u32; 2]) {
+    let list = simple_list(e, count);
+    let nodes = nodes_of(e, list);
+    let given = simple_list(e, 3);
+    let nested = nodes_of(e, given);
+    let mut expected = vec![Step::Clear(list, nodes[0], nodes[0])];
+    for (i, &node) in nodes.iter().enumerate() {
+        // The successor is off the node, and the list still names the node.
+        expected.push(Step::Clear(node, 0, node));
+        if i == 2 {
+            for &inner in &nested {
+                expected.push(Step::Clear(inner, 0, node));
+                expected.push(Step::Free(inner, 0, node, 0));
+            }
+        }
+        expected.push(Step::Free(node, 0, node, 0));
+    }
+    HOOKED.set(Hooked {
+        original: Some(original),
+        list,
+        given: Some((nodes[2], nested[0])),
+        steps: Vec::new(),
+    });
+    e.register(CLEAR_LIST, hook);
+    e.register(MEMORY_FREE, |e, a| {
+        HOOKED.with(|h| {
+            let mut h = h.borrow_mut();
+            let (next, first) = (e.mem.u32(a[1] + 4), e.mem.u32(h.list + 4));
+            h.steps.push(Step::Free(a[1], next, first, e.mem.u16(a[1])));
+        });
+        ret(0)
+    });
+    e.call(CLEAR_LIST, &[list]);
+    let left = [e.mem.u32(list), e.mem.u32(list + 4)];
+    (HOOKED.take().steps, expected, left)
+}
+
+/// Every node of a long list goes back through the clear's own address, and so do the nodes of a
+/// node's list. The comparison can't put a stand-in over the function it compares, so both sides
+/// run under a hook that hands on to the function itself.
+#[test]
+fn list_clear_reaches_its_own_replacement_for_each_node() {
+    let mut translations = Vec::new();
+    engine::units::funcs(&mut translations);
+    let typed = (draw::DRAW.funcs)();
+    let find = |all: &[(u32, AbiFn)]| all.iter().find(|f| f.0 == CLEAR_LIST).expect("known").1;
+    let (translation, typed) = (find(&translations), find(&typed));
+    let mut wrong = Vec::new();
+    for count in [3, 40] {
+        for (side, original) in [("translation", translation), ("typed", typed)] {
+            let mut e = Engine::new_untyped_for_test();
+            if side == "typed" {
+                e.typed_apply_for_test(&[&draw::DRAW], "");
+            }
+            let (steps, expected, left) = hooked_clear(&mut e, original, count);
+            if steps != expected || left != [0xaaaa_0000, 0] {
+                wrong.push(format!(
+                    "{side}, {count} nodes: {steps:x?}\n  instead of {expected:x?}\n  left {left:x?}"
+                ));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of 4 runs reached the hook by other calls:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }

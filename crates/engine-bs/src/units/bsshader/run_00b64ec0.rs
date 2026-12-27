@@ -23,7 +23,7 @@ pub fn fn_00b64ec0(e: &mut Engine, this: Ptr<BSSimpleList>) {
             e.mem.set_u32(node + 4, 0);
             let node = e.get(this, BSSimpleList::m_pkNext);
             if node != 0 {
-                fn_00b64ec0(e, Ptr::new(node));
+                e.call(0x00b6_4ec0, &[node]);
                 e.call(MEMORY_FREE, &[MEMORY_MANAGER, node]);
             }
             e.set(this, BSSimpleList::m_pkNext, after);
