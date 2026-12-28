@@ -84,6 +84,23 @@ def aliases(path, text):
     return {alias: next(iter(paths)) for alias, paths in found.items() if len(paths) == 1 and alias != "*"}
 
 
+def without_trailing_commas(found):
+    """rustfmt adds or drops the last comma of a list when a line's width changes. A one-tuple's stays."""
+    kept, groups = [], []
+    for token in found:
+        if token in ("(", "[", "{"):
+            before = kept[-1] if kept else ""
+            groups.append([token == "(" and not re.fullmatch(r"\w+|[!>)\]]", before), 0])
+        elif token in (")", "]", "}") and groups:
+            tuple_like, commas = groups.pop()
+            if kept[-1] == "," and not (tuple_like and commas == 1):
+                kept.pop()
+        elif token == "," and groups:
+            groups[-1][1] += 1
+        kept.append(token)
+    return tuple(kept)
+
+
 def tokens(text, moved, path, names={}):
     literals = []
     code = clean(text, literals)
@@ -98,7 +115,8 @@ def tokens(text, moved, path, names={}):
             return name
         return "::".join(parts)
     code = re.sub(r"\b\w+(?:::\w+)+", retarget, code)
-    return tuple(re.findall(r"\w+|::|->|=>|\.\.=|\.\.|&&|\|\||[=!<>+*/&|%-]=|<<|>>|\S", code)), tuple(literals)
+    found = re.findall(r"\w+|::|->|=>|\.\.=|\.\.|&&|\|\||[=!<>+*/&|%-]=|<<|>>|\S", code)
+    return without_trailing_commas(found), tuple(literals)
 
 
 def items(path, text, moved, targets=None):

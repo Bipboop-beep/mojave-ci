@@ -262,6 +262,9 @@ class Moves(unittest.TestCase):
         self.assertNotEqual(items('fn f() { a("a"); }'), items('fn f() { a("b"); }'))
         self.assertEqual(items("pub fn f() { super::child::free(e); }"), items("fn f() { super::new::free(e); }"))
         self.assertNotEqual(items("fn f() { a(1); }"), items("fn f() { a(2); }"))
+        # rustfmt drops the last comma when a call fits on one line again.
+        self.assertEqual(items("fn f() {\n a(\n 1,\n 2,\n );\n}"), items("fn f() { a(1, 2); }"))
+        self.assertNotEqual(items("fn f() { let t = (1,); }"), items("fn f() { let t = (1); }"))
 
     def test_engine_tests(self):
         moved = {"free": {("crate", "example", "child"), ("crate", "example", "new")}}
