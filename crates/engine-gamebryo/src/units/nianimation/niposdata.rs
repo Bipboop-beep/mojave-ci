@@ -117,12 +117,12 @@ pub fn ni_pos_data_replace_anim(
 /// type's loader, handed to `ReplaceAnim`.
 pub fn ni_pos_data_load_binary(e: &mut Engine, this: Ptr<NiPosData>, stream: Ptr) {
     e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
-    // Locals: the byte-count word (+0), the key type (+4), the stream
-    // argument's stack word that receives the key count (+8).
-    e.with_stack(0xc, |e, locals| {
+    // The return address separates the two locals from the stream argument.
+    e.with_stack(0x10, |e, locals| {
         let size_word = locals.addr();
         let type_word = size_word + 4;
-        let count_word = size_word + 8;
+        let count_word = size_word + 12;
+        e.mem.set_u32(count_word, stream.addr());
         read_word(e, stream, count_word, size_word);
         let count = e.mem.u32(count_word);
         if count == 0 {
@@ -133,9 +133,11 @@ pub fn ni_pos_data_load_binary(e: &mut Engine, this: Ptr<NiPosData>, stream: Ptr
         let size = e.global::<u8>(KEY_SIZES.wrapping_add(key_type));
         e.set(this, NiPosData::m_ucKeySize, size);
         let creator = e.global::<u32>(KEY_CREATORS.wrapping_add(key_type.wrapping_mul(4)));
+        let count = e.mem.u32(count_word);
         let keys = e.call(creator, &args![stream, count]).u32();
         let size = e.get(this, NiPosData::m_ucKeySize) as u32;
         let loader = e.global::<u32>(KEY_LOADERS.wrapping_add(key_type.wrapping_mul(4)));
+        let count = e.mem.u32(count_word);
         e.call(loader, &args![keys, count, size]);
         // 00a492d8 reads the count again after the loader.
         let count = e.mem.u32(count_word);

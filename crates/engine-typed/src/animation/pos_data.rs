@@ -151,11 +151,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let at = this.addr();
     let stream = stream.addr();
-    // The locals: the byte-count word (+0), the key type (+4), the key count (+8).
-    e.with_stack(0xc, |e, locals| {
+    // The return address separates the two locals from the stream argument.
+    e.with_stack(0x10, |e, locals| {
         let size_word = locals.addr();
         let type_word = size_word.wrapping_add(4);
-        let count_word = size_word.wrapping_add(8);
+        let count_word = size_word.wrapping_add(12);
+        e.mem.set_u32(count_word, stream);
         read_word(e, stream, count_word, size_word);
         let count = e.mem.u32(count_word);
         if count == 0 {
@@ -166,9 +167,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let size = key_size(e, key_type);
         e.mem.set_u8(at.wrapping_add(KEY_SIZE), size);
         let creator = table_function(e, KEY_CREATORS, key_type);
+        let count = e.mem.u32(count_word);
         let keys = e.call(creator, &args![stream, count]).u32();
         let size = u32::from(e.mem.u8(at.wrapping_add(KEY_SIZE)));
         let loader = table_function(e, KEY_LOADERS, key_type);
+        let count = e.mem.u32(count_word);
         e.call(loader, &args![keys, count, size]);
         // 00a492d8 reads the count again after the loader.
         let count = e.mem.u32(count_word);

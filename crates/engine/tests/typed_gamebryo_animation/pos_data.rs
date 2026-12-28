@@ -590,3 +590,66 @@ fn pos_data_load_binary_reaches_the_replaced_replace_anim() {
     reached.check();
     report.assert_same();
 }
+
+#[test]
+fn position_readers_share_the_stream_count_slot() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x00a4_9240, pos_data::load_binary(Ptr<_>, Ptr<_>)))
+        .family_with_doubles(&ANIMATION)
+        .inputs(&[Input::Flag])
+        .setup(move |e, case| {
+            world(e);
+            e.register(NI_OBJECT_LOAD_BINARY, |_, _| Ret::default());
+            let input = e.mem.alloc(0x10);
+            e.mem.set_u32(input + 8, READ);
+            let stream = e.mem.alloc(0x250);
+            e.mem.set_u32(stream + 0x24c, input);
+            let this = data(e, 0, 0, 0, 0);
+            let count = Rc::new(Cell::new(0));
+            let slot = count.clone();
+            let short = case.word(0) != 0;
+            e.register_double(READ, move |e, a| {
+                assert_eq!([a[0], a[2], a[4]], [input, 4, 1]);
+                assert_eq!(e.mem.u32(a[3]), 4);
+                if slot.get() == 0 {
+                    // The stream argument is three words above the byte count.
+                    assert_eq!(a[1], a[3] + 12);
+                    assert_eq!(e.mem.u32(a[1]), stream);
+                    slot.set(a[1]);
+                    if short {
+                        e.mem.set_u8(a[1], 3);
+                        return ret(1);
+                    }
+                    e.mem.set_u32(a[1], 3);
+                } else {
+                    assert_eq!(a[1], a[3] + 4);
+                    assert_eq!(slot.get(), a[3] + 12);
+                    e.mem.set_u32(a[1], 2);
+                    if !short {
+                        e.mem.set_u32(slot.get(), 7);
+                    }
+                }
+                ret(4)
+            });
+            let expected = if short { (stream & !0xff) | 3 } else { 7 };
+            seen.expect(
+                e,
+                vec![
+                    (CREATOR, vec![stream, expected]),
+                    (LOADER, vec![0x7500, 11, 0x12]),
+                    (REPLACE_ANIM, vec![this, 0x7500, 11, 2]),
+                ],
+            );
+            seen.stand_in(e, CREATOR, move |e, _| {
+                e.mem.set_u32(count.get(), 11);
+                ret(0x7500)
+            });
+            seen.stand_in(e, LOADER, |_, _| ret(0));
+            seen.stand_in(e, REPLACE_ANIM, |_, _| ret(0));
+            vec![this, stream]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
