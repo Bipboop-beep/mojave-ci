@@ -1729,6 +1729,30 @@ mod guest_writes;
 #[path = "typed_process/stores.rs"]
 mod stores;
 
+/// Actor list edits run thousands of times during a load. An extra step per helper can hand the
+/// loading thread's turn away early. The element store and count still take their own steps.
+#[test]
+fn process_array_helpers_keep_the_loading_threads_slice() {
+    for (spec, remove_steps) in [("off", 3), ("process", 2)] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&process::PROCESS], spec);
+        let a = add_array_world(&mut e, [&[]; 4], [0; 4], 100);
+        e.slice_hook = Some(|_, addr| panic!("extra slice step at {addr:08x}"));
+
+        // AddActor, SetElement and the element count. No move into a lower level.
+        e.slice_left = 3;
+        e.call(0x0096_a970, &[a, 0x31, 3]);
+        assert_eq!(e.slice_left, 0, "{spec}: add");
+        assert_eq!(e.mem.u32(a + 0x2c), 1);
+
+        // RemoveActor and SetElement. Only the translation looks up the element by address.
+        e.slice_left = remove_steps;
+        e.call(0x0096_aaf0, &[a, 0x31, 3]);
+        assert_eq!(e.slice_left, 0, "{spec}: remove");
+        assert_eq!(e.mem.u32(a + 0x2c), 0);
+    }
+}
+
 #[test]
 fn replaced_array_members() {
     let mut results = Vec::new();

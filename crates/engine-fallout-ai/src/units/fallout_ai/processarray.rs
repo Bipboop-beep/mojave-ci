@@ -10,6 +10,9 @@
 //! Callees outside the file: the array's element address (`00877a30`), its
 //! element count (`00658930`), its element setter (`0096ae90`) and its resize
 //! (`0096ad30`).
+//!
+//! Actor list edits during loading used plain helpers. Keep those calls replaceable with
+//! `inline_helper` so they do not move the loading thread's next hand-off.
 
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -93,7 +96,7 @@ pub fn process_array_add_actor(e: &mut Engine, this: Ptr<ProcessArray>, actor: u
                 .call(0x0096_aca0, &engine_core::args![this, 100u32]);
         }
     }
-    e.call(0x0096_ac30, &args![this]);
+    e.inline_helper().call(0x0096_ac30, &args![this]);
 }
 
 // Translated from 0096aa40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -102,7 +105,10 @@ pub fn process_array_add_actor(e: &mut Engine, this: Ptr<ProcessArray>, actor: u
 /// when it is not empty, moves the level's last element into `index` unless
 /// `index` is that last slot, clears the last slot and corrects the cursors.
 pub fn fn_0096aa40(e: &mut Engine, this: Ptr<ProcessArray>, index: u32) {
-    let level = e.call(0x0096_ab20, &args![this, index]).i32();
+    let level = e
+        .inline_helper()
+        .call(0x0096_ab20, &args![this, index])
+        .i32();
     if level == -1 {
         return;
     }
@@ -123,15 +129,18 @@ pub fn fn_0096aa40(e: &mut Engine, this: Ptr<ProcessArray>, index: u32) {
     e.with_stack(4, |e, zero| {
         e.call(SET_ELEMENT, &args![this, last, zero]);
     });
-    e.call(0x0096_ac30, &args![this]);
+    e.inline_helper().call(0x0096_ac30, &args![this]);
 }
 
 // Translated from 0096aaf0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `ProcessArray::RemoveActor` (Xbox PDB): finds `actor` from the start of
 /// process level `level` and removes the element found.
 pub fn process_array_remove_actor(e: &mut Engine, this: Ptr<ProcessArray>, actor: u32, level: i32) {
-    let index = e.call(0x0096_abc0, &args![this, actor, level]).u32();
-    e.call(0x0096_aa40, &args![this, index]);
+    let index = e
+        .inline_helper()
+        .call(0x0096_abc0, &args![this, actor, level])
+        .u32();
+    e.inline_helper().call(0x0096_aa40, &args![this, index]);
 }
 
 // Translated from 0096ab20 (decompiled, FalloutNV.exe 1.4.0.525)

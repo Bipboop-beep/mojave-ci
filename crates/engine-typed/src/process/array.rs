@@ -4,6 +4,9 @@
 //! levels. Level `n` owns the indexes from `ProcessLevelHeads[n]` (+0x10) up to, not including,
 //! `ProcessLevelTails[n]` (+0x20); `ProcessLevelNextUpdate[n]` (+0x30) is a cursor inside that range.
 //! The process lists hold the array at +4.
+//!
+//! Actor list edits during loading used plain helpers. Keep those calls replaceable with
+//! `typed_call!(...; inline)` so they do not move the loading thread's next hand-off.
 
 use super::FAMILY;
 use engine_core::ptr::Ptr;
@@ -148,7 +151,7 @@ pub fn find(e: &mut Engine, this: Ptr, actor: u32, level: i32) -> u32 {
 /// `index` unless `index` is that last slot, clears the last slot and corrects the cursors.
 pub fn remove_at(e: &mut Engine, this: Ptr, index: u32) {
     let a = this.addr();
-    let level = typed_call!(FAMILY, 0x0096_ab20, level_of(e, this, index));
+    let level = typed_call!(FAMILY, 0x0096_ab20, level_of(e, this, index); inline);
     if level == -1 {
         return;
     }
@@ -169,7 +172,7 @@ pub fn remove_at(e: &mut Engine, this: Ptr, index: u32) {
     e.with_stack(4, |e, zero| {
         typed_call!(FAMILY, 0x0096_ae90, set_element(e, this, last, zero));
     });
-    typed_call!(FAMILY, 0x0096_ac30, correct_cursors(e, this));
+    typed_call!(FAMILY, 0x0096_ac30, correct_cursors(e, this); inline);
 }
 
 // Typed from 0096ac30
@@ -190,8 +193,8 @@ pub fn correct_cursors(e: &mut Engine, this: Ptr) {
 /// `ProcessArray::RemoveActor` (Xbox PDB; `thiscall(array, actor, level)`): finds `actor` from the
 /// start of process level `level` ([`find`]) and removes the element found ([`remove_at`]).
 pub fn remove_actor(e: &mut Engine, this: Ptr, actor: u32, level: i32) {
-    let index = typed_call!(FAMILY, 0x0096_abc0, find(e, this, actor, level));
-    typed_call!(FAMILY, 0x0096_aa40, remove_at(e, this, index));
+    let index = typed_call!(FAMILY, 0x0096_abc0, find(e, this, actor, level); inline);
+    typed_call!(FAMILY, 0x0096_aa40, remove_at(e, this, index); inline);
 }
 
 // Typed from 0096a970
@@ -239,5 +242,5 @@ pub fn process_array_add_actor(e: &mut Engine, this: Ptr, actor: u32, level: i32
             );
         }
     }
-    typed_call!(FAMILY, 0x0096_ac30, correct_cursors(e, this));
+    typed_call!(FAMILY, 0x0096_ac30, correct_cursors(e, this); inline);
 }
