@@ -912,7 +912,7 @@ pub fn script_locals_get_variable(
     e.mem.set_u32(tls + TLS_LAST_VARIABLE_ID, id);
     e.mem.set_u32(tls + TLS_LAST_VARIABLE, variable);
     if variable != 0 {
-        return e.mem.f64(variable + 8);
+        return x87_local_value(e.mem.f64(variable + 8));
     }
     let name = if script.is_null() {
         UNKNOWN_SCRIPT_NAME
