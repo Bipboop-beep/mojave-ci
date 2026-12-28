@@ -696,3 +696,75 @@ fn matching_edge_reloads_mesh_after_count() {
     reached.check();
     report.assert_same();
 }
+
+#[test]
+fn check_mesh_reaches_link_and_portal_reads() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f6d0,
+        navmesh::check_mesh(Ptr<_>, u32) -> bool
+    ))
+    .family_with_doubles(&engine_typed::forms::FORMS)
+    .common()
+    .cell_refs()
+    .plain(0x0068_f6d0)
+    .setup(move |e, _| {
+        let w = world(e);
+        let vt = e.mem.alloc(0xa0);
+        e.mem.set_u32(vt + 0x90, VT_FN + 0x90);
+        e.register(VT_FN + 0x90, |_, _| Ret::default());
+        let cell = e.mem.alloc(CELL_SIZE);
+        e.mem.set_u32(cell, vt);
+        e.mem.set_u32(cell + CELL_WORLD_SPACE, 0x0400_0000);
+        e.mem.set_u32(w.mesh + 0x24, cell);
+        check_mesh_stubs(e, cell);
+        let mut expected = Vec::new();
+        for t in 0..4 {
+            for edge in 0..3 {
+                if (t, edge) != (3, 0) {
+                    expected.push((HAS_LINK, vec![triangle_of(e, w.mesh, t), edge]));
+                }
+            }
+        }
+        expected.push((EDGE_INFO, vec![w.mesh, 3, 0]));
+        seen.expect(e, expected);
+        seen.stand_in(e, HAS_LINK, |_, _| low(0));
+        let portal = e.mem.alloc(0xc);
+        e.mem.set_u32(portal + 4, w.other_info);
+        e.mem.set_u16(portal + 8, 1);
+        seen.stand_in(e, EDGE_INFO, move |_, _| ret(portal));
+        vec![w.mesh, 0]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+#[test]
+fn cells_touching_triangle_reaches_replaced_vertices() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0069_1350,
+        navmesh::cells_touching_triangle(Ptr<_>, u16, Ptr<_>) -> u32
+    ))
+    .common()
+    .plain(0x0069_1350)
+    .setup(move |e, _| {
+        let w = world(e);
+        navmesh_grid_stubs(e);
+        e.register(0x0084_54f0, |_, _| ret(0));
+        e.register_double(0x0069_14e0, |_, _| low(0));
+        let data = e.mem.alloc(0x40);
+        let out = array(e, data, 0, 4);
+        let point = e.mem.alloc(12);
+        point_at(e, point, [ONE, TWO, HALF]);
+        seen.expect(e, (0..3).map(|i| (VERTEX_POINT, vec![w.mesh, i])).collect());
+        seen.stand_in(e, VERTEX_POINT, move |_, _| ret(point));
+        vec![w.mesh, 0, out]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

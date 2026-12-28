@@ -1177,7 +1177,9 @@ pub fn nav_mesh_check_nav_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u3
     while t < array_size(e, triangles) {
         let tri = triangle_element(e, this, t);
         for edge in 0..3i32 {
-            if !e.call(0x0068_f1d0, &args![tri, edge as u32]).bool() && fn_0068f200(e, tri, edge) {
+            if !e.call(0x0068_f1d0, &args![tri, edge as u32]).bool()
+                && e.call(0x0068_f200, &args![tri, edge]).bool()
+            {
                 let neighbour = e.call(0x0068_f2c0, &args![tri, edge]).u16();
                 if neighbour as u32 >= array_size(e, triangles) {
                     report(e, this, text, FORMAT_BAD_TRIANGLE_INDEX, &[t, edge as u32]);
@@ -1224,7 +1226,7 @@ pub fn nav_mesh_check_nav_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u3
                 problems = true;
                 continue;
             }
-            let info = nav_mesh_get_edge_extra_info(e, this, t as u16, edge);
+            let info: Ptr<EdgeExtraInfo> = e.call(0x0068_f230, &args![this, t as u16, edge]).ptr();
             if e.get(info, EdgeExtraInfo::pOtherMesh).is_null() {
                 let slot = e.call(0x0068_f2c0, &args![tri, edge]).u16();
                 e.call(0x0069_0e90, &args![this, slot]);
@@ -1950,7 +1952,7 @@ pub fn fn_00691350(
     let (mut max_column, mut min_column) = (0u32, u32::MAX);
     for corner in 0..3i32 {
         let vertex_index = triangle_vertex(e, tri, corner);
-        let vertex = fn_0068f0a0(e, this, vertex_index);
+        let vertex: Ptr = e.call(0x0068_f0a0, &args![this, vertex_index]).ptr();
         let (row, column) = e.with_stack(8, |e, cell| {
             e.call(0x0069_12a0, &args![grid, vertex, cell, cell.byte_add(4)]);
             (e.mem.u32(cell.addr()), e.mem.u32(cell.addr() + 4))

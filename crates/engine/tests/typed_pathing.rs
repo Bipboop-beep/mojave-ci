@@ -1184,9 +1184,8 @@ const PLAIN: &[(u32, &[u32])] = &[
     // `typed_call!` (or `e.call`, for the not-yet-native `006918c0`) them.
     // The constructor's translation reaches the holder set-up `006918c0` plainly; the typed one
     // `e.call`s it (not yet native).
-    (0x0068_f6d0, &[0x0068_f200, 0x0068_f230, 0x0069_0800]),
+    (0x0068_f6d0, &[0x0069_0800]),
     (0x0069_10a0, &[0x0069_1140, 0x0069_1820]),
-    (0x0069_1350, &[0x0068_f0a0]),
 ];
 
 trait Common {
