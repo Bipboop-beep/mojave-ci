@@ -2253,9 +2253,8 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr) -> f32 {
             )
         );
     }
-    let zero = e.mem.f64(ZERO_DOUBLE);
     let weight = e.mem.f32(this.byte_add(F_WEIGHT).addr());
-    if f64::from(weight) == zero
+    if f64::from(weight) == e.mem.f64(ZERO_DOUBLE)
         && engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_c110,
@@ -2274,7 +2273,7 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr) -> f32 {
         );
         return engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0060_42d0, crate::forms::actor_inventory::race_weight(e, crate::word_as(Ptr::<()>::new(race)), crate::word_as(sex)); inline)).f32();
     }
-    weight
+    engine_core::x87::x87_quiet(e.mem.f32(this.byte_add(F_WEIGHT).addr()))
 }
 
 // Typed from 006044e0
