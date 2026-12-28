@@ -763,18 +763,6 @@ pub fn update(e: &mut Engine, this: Ptr, update: u32) {
     if path == 0 {
         return;
     }
-    let path_size = u32::from(e.mem.u8(path.wrapping_add(DATA_KEY_SIZE)));
-    if e.mem.u32(path.wrapping_add(DATA_KEYS)) == 0 {
-        return;
-    }
-    let time = x87_quiet_bits(e.mem.u32(update));
-    if typed_call!(
-        FAMILY,
-        0x00a3_6250,
-        controllers::dont_do_update(e, this, f32::from_bits(time))
-    ) {
-        return;
-    }
     // Locals: the first key, the second key, the point, the matrix; then the update
     // argument's slot, which receives the ratio.
     e.with_stack(0x40, |e, locals| {
@@ -784,7 +772,21 @@ pub fn update(e: &mut Engine, this: Ptr, update: u32) {
         let point = base + 8;
         let matrix = base + 0x14;
         let ratio_slot = base + 0x3c;
-        e.mem.set_u8(first_slot, path_size as u8);
+        e.mem.set_u32(ratio_slot, update);
+        let path_size = e.mem.u8(path.wrapping_add(DATA_KEY_SIZE));
+        e.mem.set_u8(first_slot, path_size);
+        if e.mem.u32(path.wrapping_add(DATA_KEYS)) == 0 {
+            return;
+        }
+        let time = x87_quiet_bits(e.mem.u32(update));
+        if typed_call!(
+            FAMILY,
+            0x00a3_6250,
+            controllers::dont_do_update(e, this, f32::from_bits(time))
+        ) {
+            return;
+        }
+        let path_size = e.mem.u32(first_slot);
         let scaled = x87_quiet_bits(e.mem.u32(t + SCALED_TIME));
         let value = e
             .call(

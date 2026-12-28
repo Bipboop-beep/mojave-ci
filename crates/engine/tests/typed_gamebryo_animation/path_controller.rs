@@ -1315,7 +1315,7 @@ fn is_equal_reaches_the_replaced_key_info() {
         seen.expect(e, calls);
         let count = c.word(0);
         seen.stand_in(e, KEY_INFO, move |e, a| {
-            assert_eq!(a[4], a[2] + 16);
+            assert_eq!([a[1] - a[2], a[3] - a[2], a[4] - a[2]], [8, 4, 16]);
             assert_eq!(e.mem.u32(a[4]), other);
             e.mem.set_u32(a[1], 0x7000);
             e.mem.set_u32(a[2], count);
@@ -1445,7 +1445,6 @@ fn update_reaches_the_replaced_segment_frame_and_point() {
         // The frame is stored or not.
         .inputs(&[Input::Of(&[0x20, 0])])
         .setup(move |e, c| {
-            e.register(FLOAT_KEY_GEN_INTERP, |_, _| ret_f(0.5));
             let this = controller(e, &[]);
             e.mem.set_u16(this + TIME_FLAGS, 8);
             let path = key_data(e, 2, 1, 0x7000, 0x10);
@@ -1457,7 +1456,15 @@ fn update_reaches_the_replaced_segment_frame_and_point() {
             e.mem.set_u16(this + FLAGS, c.word(0) as u16);
             let target = e.mem.alloc(0x70);
             e.mem.set_u32(this + TARGET, target);
-            let mut calls = vec![(SEGMENT, vec![this, HALF, LOCAL, LOCAL, LOCAL])];
+            let first = e.with_stack(0x40, |_, frame| frame.addr());
+            let mut calls = vec![
+                (0x00a3_6250, vec![this, HALF]),
+                (
+                    FLOAT_KEY_GEN_INTERP,
+                    vec![2.0f32.to_bits(), 0x6000, 3, 4, this + 0x3c, 0xaabb_cc10],
+                ),
+                (SEGMENT, vec![this, HALF, LOCAL, LOCAL, LOCAL]),
+            ];
             if frame {
                 calls.push((CALC_REF_FRAME, vec![this, 3, 5, ONE, LOCAL]));
                 calls.push((GEN_PATH_INTERP, vec![this, LOCAL, 7, 5, QUARTER]));
@@ -1465,11 +1472,19 @@ fn update_reaches_the_replaced_segment_frame_and_point() {
                 calls.push((GEN_PATH_INTERP, vec![this, LOCAL, 3, 5, ONE]));
             }
             seen.expect(e, calls);
+            // The gate sees the size byte in the first index slot. Leave a nonzero
+            // upper part there for the full-width argument to the interpolator.
+            seen.stand_in(e, 0x00a3_6250, move |e, _| {
+                let size = e.mem.u8(first);
+                e.mem.set_u32(first, 0xaabb_cc00 | u32::from(size));
+                ret(0)
+            });
+            seen.stand_in(e, FLOAT_KEY_GEN_INTERP, |_, _| ret_f(0.5));
             let slots = Rc::new(Cell::new([0; 3]));
             let kept = slots.clone();
             seen.stand_in(e, SEGMENT, move |e, a| {
-                assert_eq!(e.mem.u8(a[2]), 0x10);
                 assert_eq!(a[4], a[2] + 0x3c);
+                assert_eq!(e.mem.u32(a[2]), 0xaabb_cc10);
                 kept.set([a[2], a[3], a[4]]);
                 for (at, word) in kept.get().into_iter().zip([3, 5, ONE]) {
                     e.mem.set_u32(at, word);

@@ -839,14 +839,6 @@ pub fn ni_path_controller_update(e: &mut Engine, this: Ptr<NiPathController>, up
     if path == 0 {
         return;
     }
-    let path_size = u32::from(e.mem.u8(path.wrapping_add(KEY_DATA_KEY_SIZE)));
-    if e.mem.u32(path.wrapping_add(KEY_DATA_KEYS)) == 0 {
-        return;
-    }
-    let time = x87_quiet_bits(e.mem.u32(update));
-    if e.call(DONT_DO_UPDATE, &args![this, time]).bool() {
-        return;
-    }
     // Locals: the first key, the second key, the point, the matrix; then the update
     // argument's slot, which receives the ratio.
     e.with_stack(0x40, |e, locals| {
@@ -856,7 +848,17 @@ pub fn ni_path_controller_update(e: &mut Engine, this: Ptr<NiPathController>, up
         let point = base + 8;
         let matrix = base + 0x14;
         let ratio_slot = base + 0x3c;
-        e.mem.set_u8(first_slot, path_size as u8);
+        e.mem.set_u32(ratio_slot, update);
+        let path_size = e.mem.u8(path.wrapping_add(KEY_DATA_KEY_SIZE));
+        e.mem.set_u8(first_slot, path_size);
+        if e.mem.u32(path.wrapping_add(KEY_DATA_KEYS)) == 0 {
+            return;
+        }
+        let time = x87_quiet_bits(e.mem.u32(update));
+        if e.call(DONT_DO_UPDATE, &args![this, time]).bool() {
+            return;
+        }
+        let path_size = e.mem.u32(first_slot);
         let scaled = x87_quiet_bits(e.get(this, NiPathController::m_fScaledTime));
         let value = e
             .call(
