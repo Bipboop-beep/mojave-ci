@@ -111,6 +111,11 @@ const DI8DEVCLASS_POINTER: u32 = 2;
 const DI8DEVCLASS_KEYBOARD: u32 = 3;
 const DI8DEVCLASS_GAMECTRL: u32 = 4;
 const DIEDFL_ATTACHEDONLY: u32 = 1;
+const DIEDFL_FORCEFEEDBACK: u32 = 0x100;
+// No aliases, phantom devices or hidden devices to add to the list.
+const DIEDFL_INCLUDEALIASES: u32 = 0x10000;
+const DIEDFL_INCLUDEPHANTOMS: u32 = 0x20000;
+const DIEDFL_INCLUDEHIDDEN: u32 = 0x40000;
 /// `DIENUM_CONTINUE`.
 const DIENUM_CONTINUE: u32 = 1;
 /// The device types (`DI8DEVTYPE_*` with their subtypes in bits 8-15): the system mouse
@@ -374,8 +379,13 @@ fn enum_devices(
     reference: u32,
     flags: u32,
 ) -> u32 {
-    if flags & !DIEDFL_ATTACHEDONLY != 0 {
-        panic!("IDirectInput8A::EnumDevices with flags {flags:#x} is not provided");
+    let allowed = DIEDFL_ATTACHEDONLY
+        | DIEDFL_FORCEFEEDBACK
+        | DIEDFL_INCLUDEALIASES
+        | DIEDFL_INCLUDEPHANTOMS
+        | DIEDFL_INCLUDEHIDDEN;
+    if flags & !allowed != 0 {
+        return DIERR_INVALIDPARAM;
     }
     let mut listed: Vec<(&[u8; 16], u32, &[u8])> = Vec::new();
     match class {
@@ -389,6 +399,9 @@ fn enum_devices(
         }
         DI8DEVCLASS_GAMECTRL => {}
         _ => return DIERR_INVALIDPARAM,
+    }
+    if flags & DIEDFL_FORCEFEEDBACK != 0 {
+        return DI_OK; // Neither system device supports force feedback.
     }
     for (guid, kind, name) in listed {
         let go_on = e.with_stack(DEVICE_INSTANCE_SIZE, |e, record| {
@@ -975,6 +988,13 @@ mod tests {
         e.mem.set_u32(0x1104, 1);
         assert_eq!(e.vcall(di, 0xc, &[0x1010, 0x1104, 1]).u32(), 0x8004_0110);
         assert_eq!(e.mem.u32(0x1104), 0);
+    }
+
+    #[test]
+    fn filters_devices_by_flags() {
+        let (mut e, di) = engine();
+        assert_eq!(e.vcall(di, 0x10, &[0, 0, 0, 0x100]).u32(), DI_OK);
+        assert_eq!(e.vcall(di, 0x10, &[0, 0, 0, 2]).u32(), DIERR_INVALIDPARAM);
     }
 
     #[test]
