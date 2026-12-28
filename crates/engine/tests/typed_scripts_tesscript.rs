@@ -2816,3 +2816,25 @@ fn old_load_quiets_the_value_before_set_variable() {
         assert_eq!(e.mem.f64(CONFIG + 8).to_bits(), 0x7ff8_0000_0000_1234);
     }
 }
+
+#[test]
+fn init_item_quiets_the_final_delay_setting() {
+    let mut e = Engine::new();
+    init_item_world(&mut e);
+    let this = script_with_vtable(&mut e, &[]);
+    e.mem.set_u8(this + 0x28, 1);
+    e.mem.set_u32(0x011c_ad40, 0x100);
+    e.mem.set_f32(CONFIG + 0x600, 5.0);
+    e.mem.set_u32(CONFIG + 0x604, 0xff80_1234);
+    e.register(0x0040_13e0, |_, _| ret(0));
+    e.register(0x0040_77c0, |_, _| ret(0));
+    e.register(0x005d_43c0, |_, _| ret(0));
+    e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
+    let mut calls = 0;
+    e.register_double(0x0040_3e20, move |_, _| {
+        calls += 1;
+        ret(CONFIG + if calls == 3 { 0x604 } else { 0x600 })
+    });
+    tesscript::script_init_item(&mut e, Ptr::new(this), Ptr::new(this));
+    assert_eq!(e.mem.u32(this + 0x38), 0xffc0_1234);
+}

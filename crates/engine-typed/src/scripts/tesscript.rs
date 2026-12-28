@@ -2459,7 +2459,11 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
                         .call(QUEST_DELAY_ACCESSOR, &args![QUEST_DELAY_SETTING])
                         .u32();
                     let value = e.mem.f32(setting);
-                    e.set(this, Script::fQuestScriptDelay, value);
+                    e.set(
+                        this,
+                        Script::fQuestScriptDelay,
+                        engine_core::x87::x87_quiet(value),
+                    );
                 } else {
                     while bits != 0 {
                         if bits & 1 != 0 {
