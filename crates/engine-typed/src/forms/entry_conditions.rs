@@ -2290,15 +2290,15 @@ pub fn ni_pointer_invoke_get_bool_setting_value(e: &mut Engine, this: Ptr, index
         0x0040_8d60,
         crate::game_update::readers::setting_byte(e, crate::word_as(RECORD))
     );
-    let player = e.mem.u32(PLAYER_SINGLETON);
-    if (e.mem.u8(setting) != 0)
-        || (this.addr()
-            == (engine_core::typed_call!(
+    if e.mem.u8(setting) != 0 || {
+        let player = e.mem.u32(PLAYER_SINGLETON);
+        this.addr()
+            == engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x007a_f430,
                 engine_core::typed::leaf::word_at_20(e, player)
-            )))
-    {
+            )
+    } {
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
