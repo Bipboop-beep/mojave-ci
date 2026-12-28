@@ -290,10 +290,12 @@ fn free_item_list(e: &mut Engine, this: Ptr<ScriptLocals>, field: Field<ScriptLo
     }
     loop {
         let list = e.get(this, field);
-        let item = list_item(e, list);
-        if item == 0 {
+        if list_item(e, list) == 0 {
             break;
         }
+        let list = e.get(this, field);
+        let item = list_item(e, list);
+        let list = e.get(this, field);
         typed_call!(
             crate::sky::FAMILY,
             0x0063_f7b0,
