@@ -2677,3 +2677,57 @@ fn save_size_log_reloads_header_after_name_lookup() {
     assert_eq!(tesscript::fn_005a94f0(&mut e, Ptr::new(this)), 3);
     assert_eq!(e.mem.u32(CONFIG + 0x60), 42);
 }
+
+#[test]
+fn old_save_rechecks_effect_flag_and_pointer() {
+    for keep in [false, true] {
+        let mut e = Engine::new();
+        locals_world(&mut e);
+        let this = locals_raw(&mut e, 0, 0, CONFIG + 0x80);
+        e.register(0x0086_2110, |_, _| ret(0));
+        e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
+        e.register(0x0082_5c00, |_, _| ret(CONFIG + 0x40));
+        e.register_double(0x0085_79b0, move |e, a| {
+            if a[2] == 1 {
+                e.mem.set_u8(a[1], u8::from(keep));
+                e.mem.set_u32(this + 0x10, CONFIG + 0x90);
+            } else if a[2] == 8 {
+                e.mem.set_u32(CONFIG + 0x60, a[1]);
+            }
+            ret(0)
+        });
+        tesscript::fn_005a9670(&mut e, Ptr::new(this));
+        assert_eq!(
+            e.mem.u32(CONFIG + 0x60),
+            if keep { CONFIG + 0x90 } else { 0 }
+        );
+    }
+}
+
+#[test]
+fn old_save_reloads_id_after_conversion() {
+    let mut e = Engine::new();
+    locals_world(&mut e);
+    let var = variable(&mut e, 17, 1.0, 0);
+    let vars = list(&mut e, &[var]);
+    let this = locals_raw(&mut e, 0, vars, 0);
+    e.register(0x0086_2110, |_, _| ret(0));
+    e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
+    e.register(0x0082_5c00, |_, _| ret(CONFIG + 0x40));
+    e.register(0x0068_15c0, |_, a| ret(a[0]));
+    e.register(0x0072_6070, |_, _| ret(0));
+    e.register(0x005a_9480, |_, _| ret(1));
+    e.register(0x005a_cc90, |e, a| {
+        e.mem.set_u32(a[1] - 8, 42);
+        ret(0)
+    });
+    e.register(0x0085_79b0, |e, a| {
+        if a[2] == 4 {
+            e.mem.set_u32(CONFIG + 0x60, e.mem.u32(a[1]));
+        }
+        ret(0)
+    });
+    e.register(0x0085_7a10, |_, _| ret(0));
+    tesscript::fn_005a9670(&mut e, Ptr::new(this));
+    assert_eq!(e.mem.u32(CONFIG + 0x60), 0x8000_002a);
+}

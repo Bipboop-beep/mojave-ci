@@ -541,7 +541,7 @@ fn old_save_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
                         crate::word_as(variable + 8)
                     )
                 );
-                e.mem.set_u32(id_word, id | 0x8000_0000);
+                e.mem.set_u32(id_word, e.mem.u32(variable) | 0x8000_0000);
                 stream_write(e, id_word, 4);
                 let save_load = save_load_game(e);
                 engine_core::typed_call!(
@@ -568,7 +568,8 @@ fn old_save_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
     let effect_data = e.get(this, ScriptLocals::m_pScriptEffectData);
     e.mem.set_u8(flag, u8::from(effect_data != 0));
     stream_write(e, flag, 1);
-    if effect_data != 0 {
+    if e.mem.u8(flag) != 0 {
+        let effect_data = e.get(this, ScriptLocals::m_pScriptEffectData);
         stream_write(e, effect_data, 8);
     }
     if save_size_logging(e) {
