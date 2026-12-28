@@ -318,7 +318,8 @@ fn direct_input_release(e: &mut Engine, this: Ptr) -> u32 {
 /// buffered) through `out` and `DI_OK`; any other GUID is `DIERR_DEVICENOTREG` (no joystick).
 fn create_device(e: &mut Engine, _this: Ptr, guid: Ptr, out: Ptr, outer: u32) -> u32 {
     if outer != 0 {
-        panic!("IDirectInput8A::CreateDevice with an outer object is not provided");
+        e.mem.set_u32(out.addr(), 0);
+        return DIERR_NOAGGREGATION;
     }
     let id = e.mem.bytes(guid.addr(), 16);
     let keyboard = if id == GUID_SYS_KEYBOARD {
@@ -966,6 +967,14 @@ mod tests {
             0x8004_0110
         );
         assert_eq!(e.mem.u32(0x1100), 0);
+    }
+
+    #[test]
+    fn rejects_device_aggregation() {
+        let (mut e, di) = engine();
+        e.mem.set_u32(0x1104, 1);
+        assert_eq!(e.vcall(di, 0xc, &[0x1010, 0x1104, 1]).u32(), 0x8004_0110);
+        assert_eq!(e.mem.u32(0x1104), 0);
     }
 
     #[test]
