@@ -1314,6 +1314,11 @@ fn old_load_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
 /// rebuilds the variable list from the master script (when there is one) and
 /// frees the effect data.
 pub fn fn_005a9d00(e: &mut Engine, this: Ptr<ScriptLocals>) {
+    reset_locals(e, this);
+}
+
+// Both reset entries call the cleanup routines directly. Neither dispatches the other.
+fn reset_locals(e: &mut Engine, this: Ptr<ScriptLocals>) {
     e.call(0x005a_8c90, &engine_core::args![this]);
     e.call(0x005a_8ea0, &args![this]);
     let master = e.get(this, ScriptLocals::m_pMasterScript);
@@ -1460,7 +1465,7 @@ pub fn script_locals_load_game(e: &mut Engine, this: Ptr<ScriptLocals>, buffer: 
 /// The same body as `fn_005a9d00` (reset the locals), for a method that
 /// takes one stack word it never reads.
 pub fn fn_005aa090(e: &mut Engine, this: Ptr<ScriptLocals>, _unused_0: u32) {
-    e.call(0x005a_9d00, &engine_core::args![this]);
+    reset_locals(e, this);
 }
 
 // Translated from 005aa0f0 (decompiled, FalloutNV.exe 1.4.0.525)
