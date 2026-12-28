@@ -3651,3 +3651,38 @@ fn interpolation_reads_high_before_both_low_values() {
         [(LIMIT, 4), (LIMIT, 4), (HIGH, 4), (LOW, 4), (LOW, 4)]
     );
 }
+
+#[test]
+fn dialogue_save_rechecks_the_flag_and_location_after_saving_the_flag() {
+    const PACKAGE: u32 = DATA;
+    const LOCATION: u32 = PACKAGE + 0xc;
+    const BUFFER: u32 = DATA + 0x100;
+    const REPLACEMENT: u32 = DATA + 0x200;
+    for keep_flag in [true, false] {
+        let mut e = Engine::new();
+        e.map(DATA, REGION_SIZE);
+        e.mem.set_u32(LOCATION, DATA + 0x300);
+        e.register(0x0086_5df0, |_, _| Ret::default());
+        e.register_double(0x0086_5e50, move |e, args| {
+            // The presence byte is the only byte saved from outside the package.
+            if !(PACKAGE..PACKAGE + 0x20).contains(&args[1]) {
+                assert_eq!(e.mem.u8(args[1]), 1);
+                e.mem.set_u8(args[1], u8::from(keep_flag));
+                e.mem.set_u32(LOCATION, REPLACEMENT);
+            }
+            Ret::default()
+        });
+        e.register(0x0067_fb60, |e, args| {
+            e.mem.set_u32(args[1], args[0]);
+            Ret::default()
+        });
+
+        entry_conditions::tes_dialogue_package_data_save_game(
+            &mut e,
+            Ptr::new(PACKAGE),
+            Ptr::new(BUFFER),
+        );
+        assert_eq!(e.mem.u32(LOCATION), REPLACEMENT);
+        assert_eq!(e.mem.u32(BUFFER), if keep_flag { REPLACEMENT } else { 0 });
+    }
+}

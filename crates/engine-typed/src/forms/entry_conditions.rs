@@ -3584,7 +3584,7 @@ pub fn tes_dialogue_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Pt
     );
     let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr()));
     let has_location = !location.is_null();
-    e.with_stack(1, |e, flag| {
+    let save_location = e.with_stack(1, |e, flag| {
         e.mem.set_u8(flag.addr(), u8::from(has_location));
         engine_core::typed_call!(
             crate::save::FAMILY,
@@ -3597,8 +3597,10 @@ pub fn tes_dialogue_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Pt
                 0u32
             )
         );
+        e.mem.u8(flag.addr()) != 0
     });
-    if has_location {
+    if save_location {
+        let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr()));
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0067_fb60,
