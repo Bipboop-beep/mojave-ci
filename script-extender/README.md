@@ -177,6 +177,9 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
   the high process level), and that one then runs as in the original: a load on another thread can meet it. It is
   the case the fix was made for, so with this list the fix's most important case is not guarded.
 - `DepthResolve.dll` ends the game: it needs a function of the graphics driver that MCI does not have.
+- A function that a plugin puts into the game's import table runs for the engine's own code only at
+  `DirectInput8Create`, where xNVSE puts the one that reads and holds back keys. The engine's code calls its own
+  version of every other import, whatever stands in the table.
 - Files that plugins write (logs, settings) are gone when the game ends. Saves and `FalloutPrefs.ini` are kept.
 - The game's own clean-up at the end is left out: a plugin that saves something only there, or when its DLL is
   unloaded, does not get to it.

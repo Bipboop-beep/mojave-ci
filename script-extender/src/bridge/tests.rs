@@ -90,6 +90,9 @@ fn made_code() -> Vec<u8> {
         let i = (at - x86::TEXT.start) as usize;
         code[i..i + b.len()].copy_from_slice(&b);
     }
+    // The original's own bytes: `jmp [00fdf02c]`.
+    let i = (x86::DIRECT_INPUT_THUNK - x86::TEXT.start) as usize;
+    code[i..i + 6].copy_from_slice(&[0xff, 0x25, 0x2c, 0xf0, 0xfd, 0]);
     code
 }
 
@@ -97,7 +100,12 @@ fn made_code() -> Vec<u8> {
 /// `code`.
 fn engine(mut code: Vec<u8>) -> (Engine, Vec<Import>, &'static x86::Module) {
     let mut e = Engine::new();
-    let imports: Vec<Import> = engine_core::units::platform::imports()
+    let mut table = engine_core::units::platform::imports();
+    // This one lies where it does in the game.
+    let input = table.iter().position(|i| i.1 == "DirectInput8Create");
+    let place = (x86::DIRECT_INPUT_PLACE - IMPORTS) / 4;
+    table.swap(input.expect("the engine's DirectInput"), place as usize);
+    let imports: Vec<Import> = table
         .into_iter()
         .enumerate()
         .map(|(i, (dll, name, _))| Import {
@@ -118,6 +126,10 @@ fn engine(mut code: Vec<u8>) -> (Engine, Vec<Import>, &'static x86::Module) {
         let i = (s - x86::TEXT.start) as usize;
         code[i..i + 6].copy_from_slice(&[0xb8, 0, 0, 0, 0, 0xc3]);
     }
+    // The engine's own version of the thunk, which does not look into the place.
+    e.register(x86::DIRECT_INPUT_THUNK, |e, words| {
+        e.call(x86::DIRECT_INPUT_PLACE, words)
+    });
     x86::start(&mut e, code, &program(&imports), lister);
     let helper = win::attach(&mut e, "nt.dll", None, HELPER).expect("the helper DLL");
     NT.set(helper.exports.clone()).expect("one start");
@@ -283,6 +295,8 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     let (mut e, imports, helper) = engine(made_code());
     let e = &mut e;
     assert_eq!(methods_get_their_words(e), METHODS.len());
+    an_untouched_import_place_leads_to_the_engine(e);
+    a_plugin_s_function_in_the_import_place_is_called(e);
     // Both are tried before one of them ends the test.
     let numbers = catch_unwind(AssertUnwindSafe(|| numbers_reach_the_x86_code(e)));
     let files = catch_unwind(AssertUnwindSafe(|| a_dll_sees_the_files_of_this_run(e)));
@@ -573,6 +587,134 @@ fn the_original_s_methods_get_their_words() {
     let code = super::code(&std::fs::read(exe).unwrap()).unwrap();
     let (mut e, _, _) = engine(code);
     assert!(methods_get_their_words(&mut e) >= 8, "all that take `this`");
+}
+
+/// Guest memory for the two tests of `DirectInput8Create`'s import place: code, then words.
+const INPUT_CODE: u32 = 0x3500_0000;
+const INPUT_WORDS: u32 = 0x3500_8000;
+const INTERFACE: u32 = INPUT_WORDS;
+const KEYBOARD: u32 = INPUT_WORDS + 0x10;
+const MADE: u32 = INPUT_WORDS + 0x20;
+/// `IID_IDirectInput8A`, as it lies in the game at 01100ed4.
+const DIRECT_INPUT_8A: [u8; 16] = [
+    0x30, 0x80, 0x79, 0xbf, 0x3a, 0x48, 0xa2, 0x4d, 0xaa, 0x99, 0x5d, 0x64, 0xed, 0x36, 0x97, 0x00,
+];
+/// The words of the game's own call at 00a226c5.
+const CREATE: [u32; 5] = [0x0040_0000, 0x800, INTERFACE, MADE, 0];
+
+/// The object `DirectInput8Create` gives for a call from Rust.
+fn direct_input(e: &mut Engine) -> u32 {
+    e.mem.set_u32(MADE, 0);
+    assert_eq!(e.call(x86::DIRECT_INPUT_THUNK, &CREATE).eax, 0);
+    e.mem.u32(MADE)
+}
+
+/// Calls `at` from x86 code with these words; the callee has to take them off the stack.
+fn from_x86(e: &mut Engine, at: u32, words: &[u32]) -> u32 {
+    let (caller, before, after) = (INPUT_CODE, INPUT_WORDS + 0x30, INPUT_WORDS + 0x34);
+    // `push ebp; mov ebp, esp; mov [before], esp`, the words, `mov eax, at; call eax;
+    // mov [after], esp; mov esp, ebp; pop ebp; ret`.
+    let mut b = vec![0x55, 0x8b, 0xec, 0x89, 0x25];
+    b.extend(before.to_le_bytes());
+    for i in (0..words.len()).rev() {
+        b.extend([0xff, 0x75, 8 + 4 * i as u8]);
+    }
+    b.push(0xb8);
+    b.extend(at.to_le_bytes());
+    b.extend([0xff, 0xd0, 0x89, 0x25]);
+    b.extend(after.to_le_bytes());
+    b.extend([0x8b, 0xe5, 0x5d, 0xc3]);
+    // Code that ran is not written over: each call has its own.
+    let n = e.mem.u32(INPUT_WORDS + 0x38);
+    e.mem.set_u32(INPUT_WORDS + 0x38, n + 1);
+    let caller = caller + 0x80 * n;
+    e.mem.write(caller, &b);
+    let answer = run(e, caller, words);
+    assert_eq!(e.mem.u32(before), e.mem.u32(after), "the stack is cleaned");
+    answer
+}
+
+/// Without a plugin's function there, the import's place holds its own address and the thunk
+/// reaches the engine's DirectInput, from Rust and from x86 code.
+fn an_untouched_import_place_leads_to_the_engine(e: &mut Engine) {
+    use engine_platform::dinput;
+    e.mem.map(INPUT_CODE, 0x1_0000);
+    e.mem.write(INTERFACE, &DIRECT_INPUT_8A);
+    e.mem.write(KEYBOARD, &dinput::GUID_SYS_KEYBOARD);
+    let place = x86::DIRECT_INPUT_PLACE;
+    assert_eq!(e.mem.u32(place), place);
+    let object = direct_input(e);
+    let methods = e.mem.u32(object);
+    assert_eq!(e.mem.u32(methods), dinput::DIRECT_INPUT_CODE);
+    e.mem.set_u32(MADE, 0);
+    assert_eq!(from_x86(e, x86::DIRECT_INPUT_THUNK, &CREATE), 0);
+    let object = e.mem.u32(MADE);
+    assert_eq!(e.mem.u32(object), methods, "the engine's object again");
+}
+
+/// What xNVSE does (its 1007cc30 and 1007cab0 on): its function in the import's place calls the one
+/// that was there and gives the game an object of its own, whose methods hand the call on.
+fn a_plugin_s_function_in_the_import_place_is_called(e: &mut Engine) {
+    use engine_platform::dinput;
+    let [hook, method] = [0x4000, 0x4100].map(|o| INPUT_CODE + o);
+    let [saved, object, methods, hooked, called, made] =
+        [0x40, 0x50, 0x60, 0x80, 0x84, 0x88].map(|o| INPUT_WORDS + o);
+    // `push ebp; mov ebp, esp; inc [hooked]; push [ebp+18]; lea ecx, [ebp+18]; push ecx;
+    // push [ebp+10]; push [ebp+c]; push [ebp+8]; call [saved]; test eax, eax; jne over`
+    let mut b = vec![0x55, 0x8b, 0xec, 0xff, 0x05];
+    b.extend(hooked.to_le_bytes());
+    b.extend([0xff, 0x75, 0x18, 0x8d, 0x4d, 0x18, 0x51]);
+    b.extend([0xff, 0x75, 0x10, 0xff, 0x75, 0x0c, 0xff, 0x75, 0x08]);
+    b.extend([0xff, 0x15]);
+    b.extend(saved.to_le_bytes());
+    b.extend([0x85, 0xc0, 0x75, 18]);
+    // `mov ecx, [ebp+18]; mov [object+4], ecx; mov ecx, [ebp+14]; mov [ecx], object;`
+    // `over: pop ebp; ret 14`
+    b.extend([0x8b, 0x4d, 0x18, 0x89, 0x0d]);
+    b.extend((object + 4).to_le_bytes());
+    b.extend([0x8b, 0x4d, 0x14, 0xc7, 0x01]);
+    b.extend(object.to_le_bytes());
+    b.extend([0x5d, 0xc2, 0x14, 0]);
+    e.mem.write(hook, &b);
+    // `push ebp; mov ebp, esp; inc [called]; mov eax, [ebp+8]; mov ecx, [eax+4]; mov eax, [ecx];
+    // mov [ebp+8], ecx; pop ebp; jmp [eax+c]`
+    let mut b = vec![0x55, 0x8b, 0xec, 0xff, 0x05];
+    b.extend(called.to_le_bytes());
+    b.extend([0x8b, 0x45, 0x08, 0x8b, 0x48, 0x04, 0x8b, 0x01]);
+    b.extend([0x89, 0x4d, 0x08, 0x5d, 0xff, 0x60, 0x0c]);
+    e.mem.write(method, &b);
+    e.mem.set_u32(object, methods);
+    e.mem.set_u32(methods + 0xc, method);
+
+    let place = x86::DIRECT_INPUT_PLACE;
+    let was = e.mem.u32(place);
+    e.mem.set_u32(saved, was);
+    e.mem.set_u32(place, hook);
+    // First as code that no DLL's file names, then as the loader registers a DLL's own.
+    assert_eq!(direct_input(e), object, "the plugin's object");
+    x86::register(e, hook, x86::entry_any);
+    x86::register(e, method, x86::entry_any);
+    assert_eq!(direct_input(e), object, "the plugin's object");
+    e.mem.set_u32(MADE, 0);
+    assert_eq!(from_x86(e, x86::DIRECT_INPUT_THUNK, &CREATE), 0);
+    assert_eq!(e.mem.u32(MADE), object, "for x86 code too");
+    assert_eq!(e.mem.u32(hooked), 3, "once for each call");
+
+    // `CreateDevice` as the game calls it at 00a2272b: the plugin's method, then the engine's.
+    let device = |e: &mut Engine| {
+        let device = e.mem.u32(made);
+        e.mem.set_u32(made, 0);
+        let methods = e.mem.u32(device);
+        assert_eq!(e.mem.u32(methods), dinput::DEVICE_CODE);
+    };
+    assert_eq!(e.vcall(object, 0xc, &[KEYBOARD, made, 0]).eax, 0);
+    device(e);
+    assert_eq!(from_x86(e, method, &[object, KEYBOARD, made, 0]), 0);
+    device(e);
+    assert_eq!(e.mem.u32(called), 2);
+
+    e.mem.set_u32(place, was);
+    assert_ne!(direct_input(e), object, "the engine's own again");
 }
 
 /// Functions that leave a number in ST0 by the original's own code, or by what every caller there

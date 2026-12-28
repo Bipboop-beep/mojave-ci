@@ -362,6 +362,25 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
     b.extend((RAW + 8).to_le_bytes());
     e.mem.write(DATA, &b);
     stub("<return>", 0, Do::Zero);
+    register(e, DIRECT_INPUT_THUNK, through_its_place);
+}
+/// The game's `jmp [00fdf02c]`, its only way to `DirectInput8Create`, and that import's place.
+pub const DIRECT_INPUT_THUNK: u32 = 0x00ee_7f10;
+pub const DIRECT_INPUT_PLACE: u32 = 0x00fd_f02c;
+/// The thunk as the original has it: on to whatever address stands in the import's place. xNVSE
+/// puts its own function there, which wraps the keyboard and the mouse. The engine's versions of
+/// the thunk call the place itself and never read it. An untouched place holds its own address,
+/// where the engine's function is, and that address is what xNVSE keeps and calls: no loop.
+///
+/// Registered before the first DLL is loaded, so a DLL that changes the thunk's code still has its
+/// way ([`State::take`]). The engine's typed code calls by address what was registered over.
+fn through_its_place(e: &mut Engine, words: &[u32]) -> Ret {
+    let to = e.mem.u32(DIRECT_INPUT_PLACE);
+    if e.is_registered(to) {
+        return e.call(to, words);
+    }
+    // Code that no DLL's file names, made while the game runs.
+    run(e, to, words, 0, 0).unwrap_or_else(|why| panic!("x86 code {} stopped: {why}", place(to)))
 }
 /// Imports by number, and the C ones (nothing popped): bytes popped, words read.
 fn slot_pops(dll: &str, name: &str) -> Option<(u32, u32)> {
