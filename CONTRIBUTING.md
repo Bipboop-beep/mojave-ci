@@ -156,7 +156,8 @@ a function a mod can replace, and how to check a move against its plan.
 
 A split moves code between files and changes nothing else. The team approves
 the plan in the issue before work starts. The issue is marked
-`needs team review` until then and `help wanted` after. Split one file per
+`needs team review` until then and `help wanted` after. Plans we have prepared
+are in [`research/splits`](research/splits/README.md). Split one file per
 pull request and put these lines in the description, with your own values:
 
 ```text
