@@ -706,6 +706,8 @@ fn a_texel_aligned_quad_copies_its_texture_exactly() {
     });
     let (_, _, px) = b.device().unwrap().read_surface_pixels(RT2).unwrap();
     assert_eq!(px, texels);
+    assert_eq!(&px[..4], &[0, 255, 0, 255]);
+    assert_eq!(&px[60..], &[240, 15, 105, 255]);
     // The texture destroyed: at the next Present the bind group that sampled it is dropped from
     // the cache (it held the texture's memory until the cache filled up).
     let cached = b.device().unwrap().cached_bind_groups();
@@ -897,7 +899,9 @@ fn a_draw_that_samples_its_own_target_reads_it_as_it_was_before_the_draw() {
             start: 0,
             count: 2,
         });
-        let (_, _, px) = b.device().unwrap().read_surface_pixels(LEVEL).unwrap();
+        let (width, height, px) = b.device().unwrap().read_surface_pixels(LEVEL).unwrap();
+        assert_eq!((width, height), (4, 4));
+        assert_eq!(px.len(), 64);
         after.push(px);
     }
     // B, G, R, A bytes: 0x10 + 63.75, 0x20 + 63.75, 0x40 + 63.75 (each rounded), alpha 1 + 0.
