@@ -262,6 +262,31 @@ pub fn host_path(e: &Engine, p: &str) -> PathBuf {
     };
     engine_platform::files::host_path(full.as_bytes())
 }
+/// The full path of `p`, a path as [`text`] reads it, as the engine's file functions take it.
+fn game_path(e: &Engine, p: &str) -> Vec<u8> {
+    let p = p.strip_prefix("\\\\?\\").unwrap_or(p);
+    let name: Vec<u8> = p.chars().map(|c| c as u8).collect();
+    let _guard = engine_core::real_threads::kernel_guard(e);
+    engine_platform::files::full_path(e, &name)
+}
+/// The bytes of a file: as the game or a DLL wrote it in this run (the engine keeps such files in
+/// its memory), else the player's own. None where the game finds none. [`host_path`] knows only
+/// the disk.
+fn contents(e: &Engine, p: &str) -> Option<Vec<u8>> {
+    let path = game_path(e, p);
+    let _guard = engine_core::real_threads::kernel_guard(e);
+    engine_platform::files::read_whole(e, &path)
+}
+/// Its size alone, without reading a file on the disk, which may be a large archive.
+fn size(e: &Engine, p: &str) -> u64 {
+    let path = game_path(e, p);
+    let _guard = engine_core::real_threads::kernel_guard(e);
+    if engine_platform::files::made_in_this_run(e, &path) {
+        return engine_platform::files::read_whole(e, &path).map_or(0, |b| b.len() as u64);
+    }
+    let file = engine_platform::files::host_path(&path);
+    std::fs::metadata(file).map_or(0, |m| m.len())
+}
 /// Changes a `find` record of the A kind (0x140 bytes) to the W kind.
 fn find_w(e: &mut Engine, from: u32, to: u32) {
     let b = e.mem.bytes(from, 44);
@@ -276,11 +301,8 @@ fn attributes(e: &mut Engine, a: u32, to: u32) -> u32 {
         error(e, 2);
         return 0;
     }
-    let p = {
-        let t = text(e, a);
-        host_path(e, &t)
-    };
-    let n = std::fs::metadata(p).map_or(0, |m| m.len());
+    let folder = v & 0x10 != 0;
+    let n = if folder { 0 } else { size(e, &text(e, a)) };
     e.mem.write(to, &[0; 36]);
     for (o, x) in [
         (0, v),
@@ -436,7 +458,7 @@ fn window_message(e: &mut Engine, w: &[u32]) -> Ret {
 static MAPS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 const MAPPING: u32 = 0x5a00_0000;
 fn section(e: &mut Engine, path: &str, key: Option<&str>) -> Option<Vec<String>> {
-    let t = std::fs::read(host_path(e, path)).ok()?;
+    let t = contents(e, path)?;
     let t: String = t.iter().map(|&b| b as char).collect();
     let names = |l: &str| {
         l.trim()
@@ -955,7 +977,7 @@ fn handler(name: &str) -> Option<HostFn> {
             if d != 0 && !t.contains('\\') {
                 t = format!("{}\\{t}", text(e, d).trim_end_matches('\\'));
             }
-            let Ok(b) = std::fs::read(host_path(e, &t)) else {
+            let Some(b) = contents(e, &t) else {
                 note(format!("MapAndLoad: no {t}"));
                 return 0;
             };

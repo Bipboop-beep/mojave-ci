@@ -10,7 +10,7 @@ use super::listing::Lister;
 use super::{counts, jit, win, x86, HELPER};
 use engine_core::exe::Import;
 use engine_core::{Engine, Ret};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU32, Ordering::*};
 use std::sync::{Mutex, OnceLock};
@@ -283,6 +283,10 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     let (mut e, imports, helper) = engine(made_code());
     let e = &mut e;
     assert_eq!(methods_get_their_words(e), METHODS.len());
+    // Both are tried before one of them ends the test.
+    let numbers = catch_unwind(AssertUnwindSafe(|| numbers_reach_the_x86_code(e)));
+    let files = catch_unwind(AssertUnwindSafe(|| a_dll_sees_the_files_of_this_run(e)));
+    assert!(numbers.is_ok() && files.is_ok(), "see above");
     a_mapping_leaves_the_file_where_it_stands(e);
     // Tab is the engine's to answer, as every key the bridge has no answer for.
     assert_eq!(windows(e, "GetAsyncKeyState", &[0x09]) & 0x8000, 0);
@@ -569,6 +573,194 @@ fn the_original_s_methods_get_their_words() {
     let code = super::code(&std::fs::read(exe).unwrap()).unwrap();
     let (mut e, _, _) = engine(code);
     assert!(methods_get_their_words(&mut e) >= 8, "all that take `this`");
+}
+
+/// Functions that leave a number in ST0 by the original's own code, or by what every caller there
+/// does with it, where the two tables did not agree. Without the number the caller's next FPU
+/// instruction finds its register empty and makes a NaN, which as an integer is -2147483648.
+const NUMBERS: [u32; 65] = [
+    0x004a_1a00,
+    0x004a_4240,
+    0x004b_4ea0,
+    0x004b_df90,
+    0x004b_e060,
+    0x004c_e340,
+    0x004d_fea0,
+    0x0050_7da0,
+    0x0050_8090,
+    0x0050_8140,
+    0x0057_7c10,
+    0x005c_9b30,
+    0x005c_9b70,
+    0x005c_9bb0,
+    0x005c_9bf0,
+    0x005c_9c30,
+    0x005c_9cb0,
+    0x0061_6a60,
+    0x0064_3670,
+    0x0064_3820,
+    0x0066_33d0,
+    0x0066_33e0,
+    0x0068_5d20,
+    0x006b_9940,
+    0x006d_1600,
+    0x007d_1b30,
+    0x0086_c0c0,
+    0x0086_c0d0,
+    0x0086_c0e0,
+    0x0086_c0f0,
+    0x0086_c100,
+    0x0086_c110,
+    0x0086_c120,
+    0x0086_c130,
+    0x0088_8af0,
+    0x0088_b850,
+    0x008a_0a90,
+    0x008a_0ad0,
+    0x008a_0cd0,
+    0x008b_e1b0,
+    0x008b_e350,
+    0x008b_e600,
+    0x008b_e6d0,
+    0x008b_e870,
+    0x008b_ebb0,
+    0x008b_ec80,
+    0x008d_4870,
+    0x0094_c640,
+    0x0098_9e20,
+    0x0098_9eb0,
+    0x00c5_d320,
+    0x00ce_00f0,
+    0x00db_aa00,
+    0x00db_ac80,
+    0x00dc_7110,
+    0x00dc_b400,
+    0x00dd_d5a0,
+    0x00df_6b10,
+    0x00df_72c0,
+    0x00df_72e0,
+    0x00e5_4ad0,
+    0x00e5_4b20,
+    0x00e5_4ba0,
+    0x00e6_2ac0,
+    0x00e7_5a40,
+];
+/// Functions of which one table said so, and that leave none: one too many fills the FPU's stack.
+const NO_NUMBERS: [u32; 3] = [0x008d_1e50, 0x0095_2720, 0x00df_b6d0];
+/// Guest memory for the code that calls them.
+const NUMBER_CODE: u32 = 0x3400_0000;
+const NUMBER_WORDS: u32 = 0x3400_8000;
+
+fn answer_a_number(_: &mut Engine, _: &[u32]) -> Ret {
+    Ret {
+        st0: 2.5,
+        ..Ret::default()
+    }
+}
+
+/// x86 code gets the number a game function leaves in ST0, and finds the FPU's stack as it was
+/// where the function leaves none.
+fn numbers_reach_the_x86_code(e: &mut Engine) {
+    e.mem.map(NUMBER_CODE, 0x1_0000);
+    let (two, whole) = (NUMBER_WORDS, NUMBER_WORDS + 4);
+    e.mem.set_u32(two, 2f32.to_bits());
+    let mut wrong = vec![];
+    // What BuildMenuString (00406620) does with a healing item's effect: the function's number,
+    // `fmul`, and then a whole number of it.
+    for (n, at) in [0x008b_ebb0u32, 0x008b_ec80].into_iter().enumerate() {
+        x86::register(e, at, answer_a_number);
+        let caller = NUMBER_CODE + 0x40 * n as u32;
+        let mut b = vec![0xe8];
+        b.extend(at.wrapping_sub(caller + 5).to_le_bytes());
+        b.extend([0xd8, 0x0d]);
+        b.extend(two.to_le_bytes());
+        b.extend([0xdb, 0x1d]);
+        b.extend(whole.to_le_bytes());
+        b.push(0xc3);
+        e.mem.write(caller, &b);
+        run(e, caller, &[]);
+        let got = e.mem.u32(whole) as i32;
+        if got != 5 {
+            wrong.push(format!("{at:08x}: 2.5 * 2 is {got} in the x86 code"));
+        }
+    }
+    let rows = x86::numbers_by_the_engine();
+    assert!(rows.len() > 1000, "{} functions with a number", rows.len());
+    let with: BTreeSet<u32> = rows.into_iter().chain(NUMBERS).collect();
+    let with = with.into_iter().map(|at| (at, 2.5));
+    let without = NO_NUMBERS.into_iter().map(|at| (at, 0.0));
+    for (at, number) in with.chain(without) {
+        // Its original code runs, and nothing crosses.
+        if x86::runs_itself(at) {
+            continue;
+        }
+        x86::register(e, at, answer_a_number);
+        // Where the code ends, `run` takes the number that stands on the FPU's stack, if any.
+        let got = x86::run(e, at, &[0; 16], 0, 0).expect("it returns").st0;
+        if got != number {
+            wrong.push(format!("{at:08x}: {got} on the FPU's stack, not {number}"));
+        }
+    }
+    assert!(wrong.is_empty(), "wrong numbers:\n{}", wrong.join("\n"));
+}
+
+/// What the game or a DLL writes in a run stays in the engine's memory: whoever asks for it by its
+/// name must hear of that, not of what lies on the disk. itr-nvse asks for a save's size so.
+fn a_dll_sees_the_files_of_this_run(e: &mut Engine) {
+    let dir = std::env::temp_dir().join(format!("se-written-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("old.fos"), b"0123456789").unwrap();
+    std::fs::write(dir.join("other.fos"), b"0123456789").unwrap();
+    let path = |name: &str| format!("Z:{}\\{name}", dir.display()).replace('/', "\\");
+    let put = |e: &mut Engine, text: &str| x86::put(e, &[text.as_bytes(), &[0]].concat());
+    let (to, got) = (x86::put(e, &[0; 64]), x86::put(e, &[0; 4]));
+    let write = |e: &mut Engine, name: &str, bytes: &[u8]| {
+        let (at, from) = (put(e, &path(name)), x86::put(e, bytes));
+        let (write, create_always) = (0x4000_0000, 2);
+        let file = windows(e, "CreateFileA", &[at, write, 0, 0, create_always, 0x80, 0]);
+        assert_ne!(file, u32::MAX);
+        let words = [file, from, bytes.len() as u32, got, 0];
+        assert_eq!(windows(e, "WriteFile", &words), 1);
+        windows(e, "CloseHandle", &[file]);
+    };
+    write(e, "new.fos", &[7; 300]);
+    write(e, "old.fos", &[7; 20]);
+    let mut wrong = vec![];
+    for (name, size) in [("new.fos", 300), ("old.fos", 20), ("other.fos", 10)] {
+        let name = path(name);
+        let at = put(e, &name);
+        let wide: Vec<u8> = (name.bytes().chain([0])).flat_map(|b| [b, 0]).collect();
+        let at_w = x86::put(e, &wide);
+        for (call, at) in [("GetFileAttributesExA", at), ("GetFileAttributesExW", at_w)] {
+            assert_eq!(windows(e, call, &[at, 0, to]), 1, "{call} {name}");
+            let got = (e.mem.u32(to + 28), e.mem.u32(to + 32));
+            if got != (0, size) {
+                wrong.push(format!("{call}: {name} has {got:?} bytes, not {size}"));
+            }
+        }
+    }
+    let gone = put(e, &path("other.fos"));
+    assert_eq!(windows(e, "DeleteFileA", &[gone]), 1);
+    assert_eq!(windows(e, "GetFileAttributesExA", &[gone, 0, to]), 0);
+
+    // A settings file: its sections and their lines, as they were written.
+    std::fs::write(dir.join("set.ini"), b"[Old]\r\na=1\r\n").unwrap();
+    let ini = put(e, &path("set.ini"));
+    let [new, key, value] = ["New", "b", "2"].map(|t| put(e, t));
+    let words = [new, key, value, ini];
+    assert_eq!(windows(e, "WritePrivateProfileStringA", &words), 1);
+    let n = windows(e, "GetPrivateProfileSectionNamesA", &[to, 64, ini]);
+    let names = e.mem.bytes(to, n);
+    if names != b"Old\0New\0" {
+        wrong.push(format!("sections {:?}", String::from_utf8_lossy(&names)));
+    }
+    let n = windows(e, "GetPrivateProfileSectionA", &[new, to, 64, ini]);
+    let lines = e.mem.bytes(to, n);
+    if lines != b"b=2\0" {
+        wrong.push(format!("lines {:?}", String::from_utf8_lossy(&lines)));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(wrong.is_empty(), "wrong files:\n{}", wrong.join("\n"));
 }
 
 /// CellOffsetGenerator maps plugin files by the handles the game has open and goes on to read.

@@ -286,6 +286,13 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
         }
         method
     });
+    // Whether a number comes back in ST0 the engine's own declaration says, not the row: a caller
+    // whose number is missing computes with an empty register, and one too many stays in the FPU.
+    for (a, c) in convs.iter_mut() {
+        if let Some((_, float)) = native_words(*a) {
+            c.float = Some(float);
+        }
+    }
     for l in table!("native_words").lines() {
         starts.insert(u32::from_str_radix(&l[..8], 16).unwrap());
     }
@@ -1048,6 +1055,19 @@ fn native_words(at: u32) -> Option<(u32, bool)> {
     })
     .get(&at)
     .copied()
+}
+/// The functions that answer with a number (in ST0) by the engine's own declarations.
+#[cfg(test)]
+pub fn numbers_by_the_engine() -> Vec<u32> {
+    let row = |l: &str| u32::from_str_radix(&l[..8], 16).unwrap();
+    let mut v: Vec<u32> = table!("native_words").lines().map(row).collect();
+    v.retain(|&at| native_words(at).is_some_and(|n| n.1));
+    v
+}
+/// Whether x86 code that calls this function runs its original code, so that nothing crosses.
+#[cfg(test)]
+pub fn runs_itself(at: u32) -> bool {
+    raw(at) || own_more(at) || jit::is_leaf(at, true) || allowed(at)
 }
 /// Direct3D, DirectInput and DirectSound methods of the engine: words (with `this`) and name.
 fn device_method(at: u32) -> Option<(u32, &'static str)> {
