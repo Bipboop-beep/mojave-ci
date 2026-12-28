@@ -696,3 +696,16 @@ fn find_action_reloads_the_action_slot() {
     let action = run::find_action(&mut e, Ptr::new(CONFIG), 42, false);
     assert_eq!(action.addr(), CONFIG + 0x50);
 }
+
+#[test]
+fn update_quiets_delta_before_manager_run() {
+    let mut e = Engine::new();
+    e.map(CONFIG, 4);
+    e.register(0x005e_24d0, |_, _| Ret::default());
+    e.register(0x005e_2590, |e, args| {
+        e.mem.set_u32(CONFIG, args[8]);
+        Ret::default()
+    });
+    run::run_effect_update(&mut e, Ptr::new(CONFIG), 0, 0, f32::from_bits(0xff80_1234));
+    assert_eq!(e.mem.u32(CONFIG), 0xffc0_1234);
+}
