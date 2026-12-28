@@ -278,6 +278,17 @@ chain_release() {
     printf 'not the game\n' >"$tmp/FalloutNV.exe"
     refused "--game-check-later with a game" "with --game the check is made here" --game-check-later --game "$tmp/FalloutNV.exe"
     if [ "$system" = linux-x86_64 ]; then
+        # The public release gets its game check later and has no script extender mode.
+        out=$tmp/out-public
+        sh "$here/scripts/package-playtest.sh" --source "$tmp/rel" --version selftest --system "$system" \
+            --game-check-later --no-script-extender --use-built --target "$tmp/target" --out "$out"
+        tar -tzf "$out/$name.tar.gz" >"$tmp/entries"
+        check "public: release holds crash-reports.txt" grep -qxF "$name/crash-reports.txt" "$tmp/entries"
+        check "public: no extender program" sh -c '! grep -q nv-viewer-se "$1"' x "$tmp/entries"
+        tar -xOzf "$out/$name.tar.gz" "$name/BUILD.txt" >"$tmp/public-build"
+        check "public: mode omitted" grep -qxF "This package has no script extender mode." "$tmp/public-build"
+        check "public: check deferred" grep -qF 'A release package: it is published only with that CHECKED.txt' "$tmp/public-build"
+
         # script-extender's build settings checked before anything else is done.
         sed 's/^codegen-units = .*/codegen-units = 7/' "$tmp/rel/script-extender/Cargo.toml" >"$tmp/changed.toml"
         cp -- "$tmp/changed.toml" "$tmp/rel/script-extender/Cargo.toml"

@@ -132,15 +132,19 @@ they are. A save and its .nvse file are copied together.
                              --mods plays with it. Also lists and removes installed mods
                              (the launcher's Mods entry runs the same installer in its window)
   ./play.sh --mods --script-extender
-                             EXPERIMENTAL: play with mods that need the script extender (see
-                             "Script extender mods" below)
+                             EXPERIMENTAL, only in packages that have this mode: play with
+                             mods that need the script extender (see "Script extender mods"
+                             below)
 
 
 Script extender mods (EXPERIMENTAL)
 -----------------------------------
-MCI has no script extender of its own. Linux packages with app/nv-viewer-se can load yours
-instead, as the original game does: xNVSE's nvse_1_4.dll and the plugin DLLs of your mods (JIP LN
-NVSE, JohnnyGuitar NVSE and others). It is a first experiment, and it is off unless you start with
+MCI has no script extender of its own. Not every Linux package has this mode: if BUILD.txt says
+"This package has no script extender mode.", skip this section.
+
+Packages with this mode can load yours instead, as the original game does: xNVSE's nvse_1_4.dll
+and the plugin DLLs of your mods (JIP LN NVSE, JohnnyGuitar NVSE and others). It is a first
+experiment, and it is off unless you start with
 
   ./play.sh --mods --script-extender          (or: ./play.sh --mod-manager --script-extender)
 

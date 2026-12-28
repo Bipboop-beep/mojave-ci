@@ -149,6 +149,9 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
         [System.IO.File]::WriteAllBytes($seFile, $script:se)
         $seLines = @("app/nv-viewer-se SHA256: $(if ($script:seSum -eq '') { Sha $seFile } else { $script:seSum })")
     }
+    if ($null -eq $script:se -and $script:seSum) {
+        $seLines += "app/nv-viewer-se SHA256: $script:seSum"
+    }
     if ($script:noExtender) { $seLines += "This package has no script extender mode." }
     if ($script:windows) {
         # As package-playtest.ps1 writes it: CRLF, the SHA256s in upper case, the Play.exe line.
@@ -351,6 +354,10 @@ $script:se = $null
 Check "E5 Linux without the mode as declared passes" ((Package 'se-off' $elf $onMain $github '' $false) -eq 0)
 $script:noExtender = $true
 Refused 'E6 a program despite the declaration' (Package 'se-extra' $elf $onMain $github '' $false) "the package holds app/nv-viewer-se"
+$script:noExtender = $true
+$script:se = $null
+$script:seSum = '1' * 64
+Refused 'E7 a hash despite the declaration' (Package 'se-stale' $elf $onMain $github '' $false) "BUILD.txt lists app/nv-viewer-se"
 # A macOS package has no such program, and passes without it.
 $script:name = $macTestName
 $st = Package 'mac' $elf $onMain $github '' $false

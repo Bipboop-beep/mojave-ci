@@ -15,8 +15,9 @@
 #                              manager deployed it, and the plugin list it put in Steam's Proton
 #                              folder (only read); saves and settings stay apart in MCI's own
 #                              folder (--mod-manager --import-saves copies saves in)
-#   ./play.sh --script-extender   EXPERIMENTAL, with --mods or --mod-manager, on Linux x86-64 PCs
-#                              with the GOG version of the game only: loads your own script
+#   ./play.sh --script-extender   EXPERIMENTAL, with --mods or --mod-manager, in Linux x86-64
+#                              packages that have it (BUILD.txt says when not), with the GOG
+#                              version of the game only: loads your own script
 #                              extender (xNVSE's nvse_1_4.dll in the game's folder) and its plugin
 #                              DLLs. The READ ME ("Script extender mods") says what it needs.
 #   ./play.sh --install-mods   install mods put in the "my mods" folder (.7z, .zip, .fomod),
@@ -259,6 +260,9 @@ if [ "$opt_se" = 1 ]; then
     ("Linux x86_64") ;;
     (*) fail "--script-extender is experimental and only in the Linux package for x86-64 PCs" ;;
     esac
+    if [ ! -f "$se_program" ] && grep -qxF "This package has no script extender mode." "$here/BUILD.txt" 2>/dev/null; then
+        fail "This package has no script extender mode."
+    fi
     if [ "$opt_mods" = 0 ] && [ "$opt_manager" = 0 ]; then
         fail "--script-extender goes with --mods or --mod-manager, which keep their saves apart from your other MCI saves: ./play.sh --mods --script-extender"
     fi
@@ -278,9 +282,6 @@ if [ ! -x "$program" ]; then
     fail "the program $program may not be run: extract the archive with tar (it keeps the files' permissions), or run: chmod +x \"$program\""
 fi
 if [ "$opt_se" = 1 ]; then
-    if [ ! -f "$se_program" ] && grep -qxF "This package has no script extender mode." "$here/BUILD.txt" 2>/dev/null; then
-        fail "This package has no script extender mode."
-    fi
     [ -f "$se_program" ] || fail "the program $se_program is missing: the script extender mode is in the Linux package for x86-64 PCs only (extract the whole archive again, keeping its folders)"
     [ -x "$se_program" ] || fail "the program $se_program may not be run: extract the archive with tar (it keeps the files' permissions), or run: chmod +x \"$se_program\""
 fi

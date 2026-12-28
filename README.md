@@ -122,9 +122,11 @@ its plugins comes after MCI 1.0. How they'll run is still open.
 MCI is built without the script extender and the three plugins, and
 their code is gone from the repository. The nv-rs playtest above has
 the script extender, JIP LN NVSE and UI Organizer built in. In normal play
-MCI can't load external 32-bit plugin DLLs. The Linux package has an
+MCI can't load external 32-bit plugin DLLs. Some Linux packages have an
 experimental mode that loads your own xNVSE and its plugins, with the
-GOG version of the game only: its READ ME says how.
+GOG version of the game only. Their READ ME says how. The public playtest
+package leaves it out. BUILD.txt in each package says so when the mode
+is missing.
 
 **Maintenance.** As part of Project Purity we're cleaning up the code
 and splitting it into modules so it stays easy to read, maintain and

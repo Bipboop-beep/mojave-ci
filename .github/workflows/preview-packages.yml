@@ -181,9 +181,15 @@ jobs:
       # plays and measures (Cargo.toml).
       - name: Build and package
         shell: bash
+        env:
+          NO_SCRIPT_EXTENDER: ${{ inputs.no_script_extender }}
         run: |
           set -- "$KIND"
-          if [ "${{ inputs.no_script_extender }}" = true ]; then set -- "$@" --no-script-extender; fi
+          case "$NO_SCRIPT_EXTENDER" in
+            true) set -- "$@" --no-script-extender ;;
+            false) ;;
+            *) echo "no_script_extender must be true or false"; exit 1 ;;
+          esac
           sh "$PACKAGER" --source "$PWD" --version "$VERSION" --system "$SYSTEM" --profile play-opt "$@"
           cat "dist/$NAME/BUILD.txt"
       # The packaged program itself on play.sh's test trees: it takes and refuses the same game

@@ -615,6 +615,10 @@ case "$(uname -s) $(uname -m)" in
     out=$(run30 MOJAVE_CI_SE_PROGRAM="$T/no-such-program"); st=$?
     check "30 no program for it in the package: refused, said" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "is in the Linux package for x86-64 PCs only" && ! printf "%s" "$out" | grep -q "args:"'
     echo "This package has no script extender mode." >"$pkg/BUILD.txt"
+    for extra in '' --check; do
+        out=$(env MOJAVE_CI_GAME="$game" $SH "$pkg/play.sh" --script-extender $extra </dev/null 2>&1); st=$?
+        check "30 Linux without the mode: --script-extender $extra gives no unusable advice" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "This package has no script extender mode." && ! printf "%s" "$out" | grep -qF -e "--mods --script-extender"'
+    done
     out=$(run30); st=$?
     check "30 Linux without the mode: explains why" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "This package has no script extender mode." && ! printf "%s" "$out" | grep -q "args:"'
     rm -f "$pkg/BUILD.txt"

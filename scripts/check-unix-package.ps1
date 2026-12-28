@@ -173,6 +173,9 @@ try {
             if ($seen.Contains("$base/app/nv-viewer-se".ToLowerInvariant())) {
                 Refuse "BUILD.txt says no script extender mode but the package holds app/nv-viewer-se"
             }
+            if ($build -match '^app/nv-viewer-se SHA256:') {
+                Refuse "BUILD.txt lists app/nv-viewer-se despite declaring no script extender mode"
+            }
         } else {
             $programs.Insert(1, 'app/nv-viewer-se', 'app/nv-viewer-se')
         }
