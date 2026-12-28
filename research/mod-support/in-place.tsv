@@ -1095,15 +1095,6 @@ typed_cell_refs	00411ec0	0044ddc0	6	copy_list	word_at_8	Observed before the firs
 typed_cell_refs	00411f20	004f1540	1	is_copyable_extra	extra_kind	Observed before the first full joint check
 typed_cell_refs	00411fd0	00403550	4	remove_all_copyable_extra	set_next	Observed before the first full joint check
 typed_cell_refs	00411fd0	0044ddc0	5	remove_all_copyable_extra	word_at_8	Observed before the first full joint check
-typed_cell_refs	004120b0	00403550	4	remove_non_persistent_cell_data	set_next	Observed before the first full joint check
-typed_cell_refs	004120b0	0044ddc0	6	remove_non_persistent_cell_data	word_at_8	Observed before the first full joint check
-typed_cell_refs	004120b0	004f1540	6	remove_non_persistent_cell_data	extra_kind	Observed before the first full joint check
-typed_cell_refs	004121e0	0044ddc0	6	copy_list_for_container	word_at_8	Observed before the first full joint check
-typed_cell_refs	004121e0	004f1540	14	copy_list_for_container	extra_kind	Observed before the first full joint check
-typed_cell_refs	00412380	0044ddc0	6	duplicate_for_container	word_at_8	Observed before the first full joint check
-typed_cell_refs	00412380	004f1540	6	duplicate_for_container	extra_kind	Observed before the first full joint check
-typed_cell_refs	00412490	0044ddc0	6	copy_list_for_reference	word_at_8	Observed before the first full joint check
-typed_cell_refs	00412490	004f1540	9	copy_list_for_reference	extra_kind	Observed before the first full joint check
 typed_cell_refs	004126c0	0044ddc0	3	compare_list_for_container	word_at_8	Observed before the first full joint check
 typed_cell_refs	004126c0	004f1540	24	compare_list_for_container	extra_kind	Observed before the first full joint check
 typed_cell_refs	004127e0	0044ddc0	5	compare_list	word_at_8	Observed before the first full joint check
@@ -1342,7 +1333,6 @@ typed_cell_refs	00426020	006815c0	6	init_loaded	same_word	Observed before the fi
 typed_cell_refs	00426020	00726070	5	init_loaded	word_at_4	Observed before the first full joint check
 typed_cell_refs	00426020	008256d0	6	init_loaded	both_words_zero	Observed before the first full joint check
 typed_cell_refs	00426020	0084e3a0	1	init_loaded	word_at_c	Observed before the first full joint check
-typed_cell_refs	00426a30	00424940	2	save_game_buffered	byte_at_c	Observed before the first full joint check
 typed_cell_refs	00426a30	004280f0	18	save_game_buffered	has_any	Observed before the first full joint check
 typed_cell_refs	00426a30	00428110	19	save_game_buffered	save_kind_to	Observed before the first full joint check
 typed_cell_refs	00426a30	00428130	6	save_game_buffered	set_save_kind	Observed before the first full joint check
@@ -1364,7 +1354,6 @@ typed_cell_refs	00428150	00428130	4	load_game_buffered	set_save_kind	Observed be
 typed_cell_refs	00428150	0042ce30	3	load_game_buffered	buffer_flags_to	Observed before the first full joint check
 typed_cell_refs	00428150	0042ce50	4	load_game_buffered	set_flag_8_of_28	Observed before the first full joint check
 typed_cell_refs	00428150	0042ce90	2	load_game_buffered	flag_8_of_28	Observed before the first full joint check
-typed_cell_refs	00428150	0042e680	1	load_game_buffered	set_byte_c	Observed before the first full joint check
 typed_cell_refs	00428150	0044ddc0	26	load_game_buffered	word_at_8	Observed before the first full joint check
 typed_cell_refs	00428150	00469860	1	load_game_buffered	is_created_id	Observed before the first full joint check
 typed_cell_refs	00428150	004f1540	19	load_game_buffered	extra_kind	Observed before the first full joint check
@@ -3166,8 +3155,6 @@ typed_game_update	0054c740	006815c0	6	cell_run_scripts	same_word	Observed before
 typed_game_update	0054c740	00726070	5	cell_run_scripts	word_at_4	Observed before the first full joint check
 typed_game_update	0054c740	008256d0	3	cell_run_scripts	both_words_zero	Observed before the first full joint check
 typed_game_update	0054c740	009604f0	1	cell_run_scripts	playercharacter_member_address_at_ac	Observed before the first full joint check
-typed_game_update	00550200	00544c30	1	cell_holds_point	cell_grid_x	Observed before the first full joint check
-typed_game_update	00550200	00544c60	1	cell_holds_point	cell_grid_y	Observed before the first full joint check
 typed_game_update	00551890	00401170	13	cell_update_3d	byte_at_4	Observed before the first full joint check
 typed_game_update	00551890	0043d4d0	4	cell_update_3d	setting_value	Observed before the first full joint check
 typed_game_update	00551890	005454d0	3	cell_update_3d	tesobjectcell_read_u32_at_760	Observed before the first full joint check
@@ -4827,7 +4814,6 @@ typed_interface_companion_wheel	0083c670	008256d0	1	dialogue_item_destructor	bot
 typed_interface_companion_wheel	0083c7b0	006815c0	1	dialogue_item_first_response	same_word	Observed before the first full joint check
 typed_interface_companion_wheel	0083c7e0	00726070	1	dialogue_item_next_response	word_at_4	Observed before the first full joint check
 typed_interface_companion_wheel	0083c820	006815c0	1	dialogue_item_get_current_response	same_word	Observed before the first full joint check
-typed_lights	004019b0	00ec6054	1	root	sqrt	Observed before the first full joint check
 typed_lights	00b5ac90	00a693e0	1	update_occlusion_plane_visibility	culling_process_base	Observed before the first full joint check
 typed_lights	00b5ac90	00a69940	6	update_occlusion_plane_visibility	plane_new	Observed before the first full joint check
 typed_lights	00b5ade0	00cb9930	2	remove_at	moves_items_forwards_or_backwards_one_by_one	Observed before the first full joint check
@@ -4838,12 +4824,12 @@ typed_lights	00b5b150	00e68810	1	remove_object_recurse	this_word	Observed before
 typed_lights	00b5b1c0	006815c0	1	remove_object	same_word	Observed before the first full joint check
 typed_lights	00b5b1c0	00acbb70	1	remove_object	zero_of_this	Observed before the first full joint check
 typed_lights	00b5bca0	00ec6040	90	dominant_light_direction	ci_sqrt	Observed before the first full joint check
-typed_lights	00b5c490	006815c0	4	update_tree	same_word	Observed before the first full joint check
+typed_lights	00b5c490	006815c0	2	update_tree	same_word	Observed before the first full joint check
 typed_lights	00b5c490	00acbb70	1	update_tree	zero_of_this	Observed before the first full joint check
-typed_lights	00b5c490	00e68810	5	update_tree	this_word	Observed before the first full joint check
-typed_lights	00b5c5c0	006815c0	4	update_tree_list	same_word	Observed before the first full joint check
+typed_lights	00b5c490	00e68810	3	update_tree	this_word	Observed before the first full joint check
+typed_lights	00b5c5c0	006815c0	2	update_tree_list	same_word	Observed before the first full joint check
 typed_lights	00b5c5c0	00acbb70	1	update_tree_list	zero_of_this	Observed before the first full joint check
-typed_lights	00b5c5c0	00e68810	5	update_tree_list	this_word	Observed before the first full joint check
+typed_lights	00b5c5c0	00e68810	3	update_tree_list	this_word	Observed before the first full joint check
 typed_lights	00b5c940	00a75c70	1	add_light	get_rtti	Observed before the first full joint check
 typed_lights	00b5c940	00a7d790	2	add_light	get_rtti	Observed before the first full joint check
 typed_lights	00b5ca70	006815c0	1	add_all_lights_from_node	same_word	Observed before the first full joint check
@@ -4862,9 +4848,6 @@ typed_lights	00b5f0c0	00a7d790	1	find_and_cull_light_recurse	get_rtti	Observed b
 typed_lights	00b5f0c0	00acbb70	1	find_and_cull_light_recurse	zero_of_this	Observed before the first full joint check
 typed_lights	00b70390	00b9dbe0	45	resort_lights	luminance_to_bound	Observed before the first full joint check
 typed_lights	00b9bc50	00ec6040	1	luminance_at	ci_sqrt	Observed before the first full joint check
-typed_lights	00b9bdf0	00404010	1	facing_luminance	float_max	Observed before the first full joint check
-typed_lights	00b9bdf0	0040ebd0	1	facing_luminance	float_min	Observed before the first full joint check
-typed_lights	00b9bdf0	00457990	1	facing_luminance	length	Observed before the first full joint check
 typed_lights	00b9c020	00a693e0	1	volumes_meet	culling_process_base	Observed before the first full joint check
 typed_lights	00b9c020	00a69940	18	volumes_meet	plane_new	Observed before the first full joint check
 typed_lights	00b9d150	00b5ac20	74	compute_weighted	light_at	Observed before the first full joint check
@@ -5252,7 +5235,6 @@ typed_setup	00875e40	006629f0	2	water_pass	multibound_of	Observed before the fir
 typed_setup	00875fa0	0045c670	1	water_accumulate	world_root	Observed before the first full joint check
 typed_setup	00875fa0	006629f0	1	water_accumulate	multibound_of	Observed before the first full joint check
 typed_shader	00b78a90	00b4f5d0	1	lights_words	second_accumulator	Observed before the first full joint check
-typed_shader	00b7dab0	00b4f5d0	1	setup_geometry_constants	second_accumulator	Observed before the first full joint check
 typed_shader	00b89d80	00b4f5d0	2	setup_constants	second_accumulator	Observed before the first full joint check
 typed_shader	00baac10	00b4f5c0	1	setup_geometry	shader_accumulator	Observed before the first full joint check
 typed_shader	00bb2760	00bb3c80	5	setup_constants	leaf_data	Observed before the first full joint check
