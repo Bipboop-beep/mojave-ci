@@ -3750,3 +3750,21 @@ fn player_weight_reloads_after_a_missing_race() {
     let weight = entry_conditions::tesnpc_get_weight(&mut e, Ptr::new(DATA));
     assert_eq!(weight.to_bits(), 1.25_f32.to_bits());
 }
+
+#[test]
+fn unmodified_attack_speed_quiets_signaling_nan() {
+    let mut e = Engine::new();
+    e.map(DATA, 0x134);
+    for (bits, expected) in [
+        (0x3f80_0000, 0x3f80_0000),
+        (0x8000_0000, 0x8000_0000),
+        (0x7fc0_5678, 0x7fc0_5678),
+        (0x7f80_1234, 0x7fc0_1234),
+        (0xff80_5678, 0xffc0_5678),
+    ] {
+        e.mem.set_u32(DATA + 0x130, bits);
+        let speed =
+            entry_conditions::tes_object_weap_get_attack_speed(&mut e, Ptr::new(DATA), false);
+        assert_eq!(speed.to_bits(), expected);
+    }
+}
