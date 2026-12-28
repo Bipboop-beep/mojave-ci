@@ -57,6 +57,26 @@ class Registration(unittest.TestCase):
             self.assertTrue(list(reg.layer(lib.replace(missing, ""), platform, processor)))
         self.assertTrue(list(reg.layer(lib, "", processor)))
 
+    def test_core_children(self):
+        # A split leaves the tables in crt.rs and platform.rs and moves the marked functions.
+        def read(path):
+            return reg.clean(path.read_text(encoding="utf-8"))
+        original = Path.read_text
+        def without(name, row):
+            def text(path, **kwargs):
+                found = original(path, **kwargs)
+                if path != reg.CORE / f"units/{name}.rs":
+                    return found
+                self.assertEqual(len(re.findall(row, found)), 1, row)
+                return re.sub(row, "", found)
+            return patch.object(Path, "read_text", text)
+        self.assertFalse([*reg.platform(read), *reg.import_rows()])
+        for name, row in [("crt", r"entry!\(0x00ecd291, free\(Ptr\)\),"),
+                          ("platform", r'"HeapAlloc"(?=,\s*entry!)'),
+                          ("platform", r'"GetProcAddress"(?=,\s*entry!)')]:
+            with without(name, row):
+                self.assertTrue([*reg.platform(read), *reg.import_rows()], row)
+
     def test_collection(self):
         def check(parent=PARENT, child=CHILD + TABLE):
             return reg.collect({FAMILY: parent, FILE: child})[2]

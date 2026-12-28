@@ -190,6 +190,12 @@ def provided(roots, read):
             yield f"{path.as_posix()}: provide {name} in the crate's family list"
 
 
+def unit_files(unit):
+    """A core unit's file and its child modules. The tables stay in the first."""
+    path = CORE / f"units/{unit}.rs"
+    return [path, *sorted(path.with_suffix("").rglob("*.rs"))]
+
+
 def platform(read):
     units = read(CORE / "units/mod.rs")
     host = read(Path("crates/host/src/game_file.rs"))
@@ -204,9 +210,13 @@ def platform(read):
         if "#[" in body(code, TABLE.search(code)):
             yield f"{path.as_posix()}: review conditional core entries"
         entries = {(int(a, 16), n) for a, n in ENTRY.findall(body(code, TABLE.search(code)))}
-        for mark in REPLACEMENT.finditer(raw):
-            addr = int(mark[1], 16)
-            name = re.search(r"\bfn (\w+)", code[mark.end():])[1]
+        marks = []
+        for child in unit_files(unit):
+            raw = child.read_text(encoding="utf-8")
+            source = clean(raw)
+            marks += [(child, int(mark[1], 16), re.search(r"\bfn (\w+)", source[mark.end():])[1])
+                      for mark in REPLACEMENT.finditer(raw)]
+        for child, addr, name in marks:
             if name in ("bsfile_seek", "bsfile_read_f"):
                 # Memory files use a conditional registration and a host router over engine-bs.
                 for where, src in [(path, code), ("host/game_file.rs", host)]:
@@ -214,7 +224,7 @@ def platform(read):
                     if not route or name.replace("_", "") not in body_call(src.replace("_", ""), route):
                         yield f"{where}: restore the memory-file route for {addr:08x} {name}"
             elif (addr, name) not in entries:
-                yield f"{path.as_posix()}: restore entry! for {addr:08x} {name} in funcs()"
+                yield f"{path.as_posix()}: restore entry! for {addr:08x} {name} of {child.as_posix()} in funcs()"
 
 
 def body_call(code, match):
@@ -270,7 +280,7 @@ def import_rows():
         for row in re.finditer(r'\(\s*(k|"[^"]+"),\s*"([^"]+)"\s*,', section):
             dll = "kernel32.dll" if row[1] == "k" else row[1].strip('"').lower()
             table.add((dll, row[2]))
-    for path in [CORE / "units/platform.rs", *PLATFORM.rglob("*.rs")]:
+    for path in [*unit_files("platform"), *PLATFORM.rglob("*.rs")]:
         for line in path.read_text(encoding="utf-8").splitlines():
             mark = re.match(r"// Platform: replaces ([\w.]+) (\w+) \(import\b(.*)", line)
             if not mark:
