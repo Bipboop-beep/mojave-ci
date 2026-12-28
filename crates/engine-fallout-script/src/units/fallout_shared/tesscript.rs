@@ -1270,8 +1270,8 @@ fn old_load_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
             stream_read(e, id_word, 4);
             stream_read(e, value, 8);
         }
+        let variable = x87_local_value(e.mem.f64(value));
         let id = e.mem.u32(id_word);
-        let variable = e.mem.f64(value);
         e.call(0x005a_9290, &args![this, id, variable]);
         index += 1;
     }
@@ -1425,8 +1425,8 @@ pub fn script_locals_load_game(e: &mut Engine, this: Ptr<ScriptLocals>, buffer: 
             } else {
                 e.call(BUFFER_LOAD_BYTES, &args![buffer, value, 8u32]);
             }
+            let variable = x87_local_value(e.mem.f64(value));
             let id = e.mem.u32(id_word);
-            let variable = e.mem.f64(value);
             e.call(0x005a_9290, &args![this, id, variable]);
             index += 1;
         }
@@ -1447,8 +1447,8 @@ pub fn script_locals_load_game(e: &mut Engine, this: Ptr<ScriptLocals>, buffer: 
             e.call(BUFFER_LOAD_BYTES, &args![buffer, action_flag, 1u32]);
         }
         if e.get(this, ScriptLocals::m_pActionList).is_null() {
-            let master = e.get(this, ScriptLocals::m_pMasterScript);
             let second = e.vcall(buffer.addr(), 8, &args![]).u32();
+            let master = e.get(this, ScriptLocals::m_pMasterScript);
             let manager = e.call(SCRIPT_RUN_MANAGER_INSTANCE, &args![]).u32();
             e.call(
                 SCRIPT_RUN_MANAGER_INIT_ACTION_LIST,
