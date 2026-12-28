@@ -122,6 +122,14 @@ cargo test --locked -p engine --test mod_support
 cargo test --locked -p engine --test typed_interface
 ```
 
+If you change `crates/engine-core`, also run its own tests. They pin the
+registrations, imports, memory and threads that mods rely on. GitHub
+doesn't run them.
+
+```sh
+cargo test --locked -p engine-core --features test-support
+```
+
 Only the engine test checks startup and the compiled tables, including
 families off by default.
 
