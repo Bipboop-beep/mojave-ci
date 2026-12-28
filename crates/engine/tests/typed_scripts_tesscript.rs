@@ -2619,3 +2619,22 @@ fn copying_actions_reloads_the_source_slot() {
     let item = e.mem.u32(head);
     assert_eq!(e.mem.u32(item), 42);
 }
+
+#[test]
+fn variable_lookup_reloads_the_reference_slot() {
+    let mut e = Engine::new();
+    locals_world(&mut e);
+    e.mem.set_u32(CONFIG, CONFIG + 0x100);
+    e.mem.set_u32(CONFIG + 0x40, CONFIG + 0x60);
+    e.mem.set_u32(CONFIG + 0x50, CONFIG + 0x70);
+    e.mem.set_u32(CONFIG + 0x7c, 42);
+    e.register(0x005d_43c0, |_, _| ret(CONFIG + 0x40));
+    let mut second = false;
+    e.register_double(0x0068_15c0, move |_, args| {
+        let offset = if second { 0x10 } else { 0 };
+        second = true;
+        ret(args[0] + offset)
+    });
+    e.register(0x0072_6070, |_, _| ret(0));
+    assert!(tesscript::fn_005a9480(&mut e, Ptr::new(CONFIG), 42));
+}

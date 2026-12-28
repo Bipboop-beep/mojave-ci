@@ -1009,12 +1009,14 @@ pub fn fn_005a9480(e: &mut Engine, this: Ptr<ScriptLocals>, variable_id: u32) ->
     if master.is_null() {
         return false;
     }
+    let master = e.get(this, ScriptLocals::m_pMasterScript);
     let mut node = e.call(SCRIPT_REF_OBJECT_LIST, &args![master]).u32();
     while node != 0 {
         let object = Ptr::<ScriptReferencedObject>::new(list_item(e, node));
         if object.is_null() {
             break;
         }
+        let object = Ptr::<ScriptReferencedObject>::new(list_item(e, node));
         if e.get(object, ScriptReferencedObject::uiVariableID) == variable_id {
             return true;
         }
