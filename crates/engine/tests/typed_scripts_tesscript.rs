@@ -2558,3 +2558,41 @@ fn scripts_locals_load_game() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn free_lists_reload_the_head_and_item_before_pop() {
+    const FIRST: u32 = CONFIG + 0x40;
+    const SECOND: u32 = CONFIG + 0x50;
+    const LAST: u32 = CONFIG + 0x60;
+    for field in [8, 12] {
+        let mut e = Engine::new();
+        e.map(CONFIG, 0x100);
+        e.mem.set_u32(CONFIG + field, FIRST);
+        e.mem.set_u32(FIRST, 1);
+        e.mem.set_u32(SECOND, 2);
+        // Each accessor can replace the list before the next call.
+        e.register_double(0x0068_15c0, move |e, args| {
+            let next = if args[0] == FIRST { SECOND } else { LAST };
+            e.mem.set_u32(CONFIG + field, next);
+            ret(args[0])
+        });
+        e.register(0x0063_f7b0, |e, args| {
+            e.mem.set_u32(CONFIG + 0x20, args[0]);
+            e.mem.set_u32(args[0], 0);
+            ret(0)
+        });
+        e.register(0x0040_1030, |e, args| {
+            e.mem.set_u32(CONFIG + 0x24, args[0]);
+            ret(0)
+        });
+        e.register(0x0047_02f0, |_, _| ret(0));
+        if field == 8 {
+            tesscript::fn_005a8c00(&mut e, Ptr::new(CONFIG));
+        } else {
+            tesscript::fn_005a8c90(&mut e, Ptr::new(CONFIG));
+        }
+        assert_eq!(e.mem.u32(CONFIG + 0x20), LAST);
+        assert_eq!(e.mem.u32(CONFIG + 0x24), 2);
+        assert_eq!(e.mem.u32(CONFIG + field), 0);
+    }
+}
