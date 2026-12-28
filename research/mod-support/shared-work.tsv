@@ -3,5 +3,4 @@ crates/engine-core/src/units/crt/allocation.rs	realloc (after copy)	00ecd291	Sha
 crates/engine-typed/src/animation/pixel_format.rs	set_replacement_format	00a62280	Shared work, to be moved into an unmarked helper. 00a622d0 contains its own loop, no call to 00a62280.
 crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	00ed6cfc has two calls, three Rust sites. Match branches before routing the surplus site.
 crates/engine-typed/src/extra_data/arrays.rs	navmesh_ptr_copy	0042fd70	Shared work, to be moved into an unmarked helper. 0042fd40 calls 0040f6e0 itself, as navmesh_ptr_set does.
-crates/engine-typed/src/shader/textures.rs	setup_geometry_textures	00b7c0a0	00b7d200 has eighteen calls, nineteen Rust sites. Match branches before routing the surplus site.
 crates/engine-typed/src/shader/tree_programs.rs	construct	00bb6030	Shared work, to be moved into an unmarked helper. 00bb6c30 has no call to 00bb6030.
