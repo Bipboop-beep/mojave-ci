@@ -3082,3 +3082,35 @@ fn tesobjectrefr_construct_2_paths() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn vector_to_ni_reaches_replaced_body_getter() {
+    const BODY: u32 = 0x0056_0d80;
+    const CONVERT: u32 = 0x0045_8620;
+    let reached = super::reached::Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0056_0d50,
+        reference_streams::tesobjectrefr_invoke_vector_to_ni(Ptr, Ptr)
+    ))
+    .family_with_doubles(&engine_typed::collision::COLLISION)
+    .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
+    .inputs(&[Input::Of(SEEDS)])
+    .setup(move |e, case| {
+        let body = e.mem.alloc(0x100);
+        let dest = e.mem.alloc(12);
+        let replacement = case.word(0);
+        e.register(0x004a_e750, |_, _| Ret::default());
+        e.register(0x0045_8b20, |_, _| super::ret(0x3210_0100));
+        seen.expect(
+            e,
+            vec![(BODY, vec![body]), (CONVERT, vec![dest, replacement])],
+        );
+        seen.stand_in(e, BODY, move |_, _| super::ret(replacement));
+        seen.stand_in(e, CONVERT, |_, _| Ret::default());
+        vec![body, dest]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

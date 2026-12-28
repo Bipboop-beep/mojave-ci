@@ -4360,7 +4360,7 @@ pub fn fn_00560d30(_e: &mut Engine, this: Ptr, index: u32) -> Ptr {
 /// Converts the body's first velocity vector (`fn_00560d80`) to the
 /// `NiPoint3` at `dest` (`00458620`).
 pub fn fn_00560d50(e: &mut Engine, this: Ptr, dest: Ptr) {
-    let vector = fn_00560d80(e, this);
+    let vector = e.call(0x0056_0d80, &args![this]).u32();
     e.call(VECTOR_TO_NI, &args![dest, vector]);
 }
 

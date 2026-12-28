@@ -63,28 +63,6 @@ fn component_ni_pointer_release(e: &mut Engine, handle: Ptr) {
     );
 }
 
-fn component_body_first_velocity(e: &mut Engine, this: Ptr) -> Ptr {
-    let entity = engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x004a_e750,
-        crate::dispatch::scene::character_proxy(e, crate::word_as(this))
-    );
-    if entity == 0 {
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::scene::FAMILY,
-            0x0045_8b20,
-            crate::scene::frame::zero_vector(e)
-        ))
-        .ptr::<()>()
-    } else {
-        engine_core::typed_call!(
-            crate::collision::FAMILY,
-            0x0056_0dc0,
-            crate::collision::body::linear_velocity_of(e, Ptr::new(entity))
-        )
-    }
-}
-
 fn component_entity_second_velocity(e: &mut Engine, this: Ptr) -> Ptr {
     let part = engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1209,7 +1187,11 @@ pub fn tes_object_cell_get_int_seen_section(
 
 // Typed from 00560d50
 pub fn tesobjectrefr_invoke_vector_to_ni(e: &mut Engine, this: Ptr, dest: Ptr) {
-    let vector = component_body_first_velocity(e, this);
+    let vector = engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x0056_0d80,
+        crate::collision::body::linear_velocity(e, this)
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_8620,
