@@ -655,3 +655,44 @@ fn teleport_path_reloads_request_and_solution() {
     reached.check();
     report.assert_same();
 }
+
+#[test]
+fn matching_edge_reloads_mesh_after_count() {
+    const TRIANGLE: u32 = 0x0055_82f0;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f460,
+        navmesh::matching_edge(Ptr<_>, u16, i32, Ptr, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .plain(MATCHING_EDGE)
+    .setup(move |e, _| {
+        let w = world(e);
+        let slot = std::rc::Rc::new(Cell::new(0));
+        let saved = slot.clone();
+        e.register_double(0x0068_f2e0, move |e, a| {
+            saved.set(a[1]);
+            e.mem.set_u32(a[1], w.other);
+            low(1)
+        });
+        e.register_double(0x0055_8200, move |e, _| {
+            if slot.get() != 0 {
+                e.mem.set_u32(slot.get(), w.mesh);
+            }
+            ret(5)
+        });
+        seen.expect(
+            e,
+            vec![(TRIANGLE, vec![w.mesh, 3]), (TRIANGLE, vec![w.mesh, 0])],
+        );
+        seen.stand_in(e, TRIANGLE, move |e, a| {
+            ret(triangle_of(e, w.mesh, if a[1] == 3 { 3 } else { 1 }))
+        });
+        let o = outs(e);
+        vec![w.mesh, 3, 0, o, o + 4, o + 8]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
