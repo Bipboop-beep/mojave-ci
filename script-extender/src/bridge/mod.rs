@@ -18,6 +18,7 @@ mod jit;
 pub mod listing;
 #[cfg(test)]
 mod lookups;
+mod refuse;
 #[cfg(test)]
 mod tests;
 mod waits;
@@ -53,6 +54,7 @@ fn code(exe: &[u8]) -> Result<Vec<u8>, String> {
 pub fn load(e: &mut Engine, found: &Found) -> Result<(), String> {
     let code = code(&found.exe)?;
     counts::start()?;
+    refuse::start();
     let nvse = std::fs::read(&found.nvse).map_err(|w| format!("{}: {w}", found.nvse.display()))?;
     win::set_runtime(found.runtime.clone());
     // With real threads the engine's own waits are the system's.

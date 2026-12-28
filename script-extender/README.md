@@ -168,8 +168,12 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
 ## Not safe or not known yet
 
 - A plugin is a program with the player's rights. Nothing here confines it.
-- A plugin's own error can end the game. So can a Windows call that is not provided; one whose argument size is
-  known is answered with 0 and the game goes on. The log names both.
+- A plugin's own error can end the game. A Windows call that is not provided gets the failure that the function's
+  documentation names (`src/bridge/refuse.rs`), and the game goes on. The log has a line for each function, argument
+  and DLL, again at the 10th, 100th, ... call, and the totals at a normal end:
+  `script extender: unsupported call | DLL | FUNCTION | ARGUMENT | answer 0x0 error 120 | count 1`.
+  Calls without a safe failure still end the game. `NV_SE_STRICT=1` ends it at every argument the engine does not
+  provide, as for the game's own calls.
 - Memory that plugins give back is not used again. A long session may run out of it. The longest
   tried was 34 minutes, with at most 2.0 GB in use.
 - 256 threads in one session at most, the ones that ended included.

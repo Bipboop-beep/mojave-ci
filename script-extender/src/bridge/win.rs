@@ -1,7 +1,7 @@
 //! Where a DLL's import comes from: the small 32-bit helper (nt.dll), the handlers here, the
 //! engine's own
 //! Windows functions, Wine's 32-bit C runtime (its folder: [`set_runtime`]); else a stub that
-//! answers 0 and says so.
+//! answers with the function's failure and says so (`refuse.rs`).
 //!
 //! Several threads may be in here at once. What the handlers keep for themselves has a lock of its
 //! own, never held across a call of the engine or of a DLL.
@@ -202,7 +202,7 @@ fn key_state(e: &mut Engine, key: u32) -> u32 {
 /// Whether a `ShellExecuteA` opens a settings file, as nvse_stewie_tweaks does with its own when
 /// left Ctrl, Shift and S are held at the start. Anything else, a program above all, is the
 /// engine's to answer or to stop at.
-fn opens_settings(e: &Engine, verb: u32, file: u32) -> bool {
+pub fn opens_settings(e: &Engine, verb: u32, file: u32) -> bool {
     (verb == 0 || text(e, verb) == "open") && text(e, file).to_ascii_lowercase().ends_with(".ini")
 }
 /// The words of a `W` call with the path at argument `i` turned to the engine's code page, given to
@@ -619,6 +619,11 @@ fn handler(name: &str) -> Option<HostFn> {
             library(e, &t)
         },
         "FreeLibrary" => |_, _| 1,
+        // Nothing is unloaded here, and the call never comes back: the thread ends.
+        "FreeLibraryAndExitThread" => |e, c| {
+            let code = c.arg(e, 1);
+            eng(e, "ExitThread", &[code])
+        },
         "GetProcAddress" => |e, c| {
             let (m, n) = (c.arg(e, 0), c.arg(e, 1));
             proc_address(e, m, n)

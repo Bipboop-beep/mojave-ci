@@ -7,7 +7,7 @@
 //! (README.md).
 
 use super::listing::Lister;
-use super::{counts, jit, win, x86, HELPER};
+use super::{counts, jit, refuse, win, x86, HELPER};
 use engine_core::exe::Import;
 use engine_core::{Engine, Ret};
 use std::collections::{BTreeSet, HashMap};
@@ -297,6 +297,8 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     assert_eq!(methods_get_their_words(e), METHODS.len());
     an_untouched_import_place_leads_to_the_engine(e);
     a_plugin_s_function_in_the_import_place_is_called(e);
+    a_call_that_is_not_provided_fails_as_documented(e, helper);
+    a_thread_ends_itself(e, &imports);
     // Both are tried before one of them ends the test.
     let numbers = catch_unwind(AssertUnwindSafe(|| numbers_reach_the_x86_code(e)));
     let files = catch_unwind(AssertUnwindSafe(|| a_dll_sees_the_files_of_this_run(e)));
@@ -715,6 +717,167 @@ fn a_plugin_s_function_in_the_import_place_is_called(e: &mut Engine) {
 
     e.mem.set_u32(place, was);
     assert_ne!(direct_input(e), object, "the engine's own again");
+}
+
+/// Calls the Windows function `name` from x86 code.
+fn ask(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
+    let at = win::resolve(e, "kernel32.dll", name);
+    from_x86(e, at, words)
+}
+
+/// A DLL gets a failure of each kind where the engine would stop, unless the bridge is strict, as
+/// it is in tests. Faults stop in both.
+fn a_call_that_is_not_provided_fails_as_documented(e: &mut Engine, helper: &x86::Module) {
+    use engine_platform::dinput::{DEVICE_CODE, DIRECT_INPUT_CODE};
+    const FAILS: u32 = u32::MAX;
+    const NOT_IMPLEMENTED: u32 = 0x8000_4001;
+    const NO_AGGREGATION: u32 = 0x8004_0110;
+    let put = |e: &mut Engine, text: &str| x86::put(e, &[text.as_bytes(), &[0]].concat());
+    let folder = format!(
+        "Z:{}\\se-made-{}",
+        std::env::temp_dir().display(),
+        std::process::id()
+    );
+    let folder = folder.replace('/', "\\");
+    let (made, all) = (put(e, &folder), put(e, &format!("{folder}\\*")));
+    let (event, to) = (put(e, "an event"), x86::put(e, &[0xff; 0x48]));
+    assert_eq!(windows(e, "CreateDirectoryA", &[made, 0]), 1);
+
+    let named = [0, 1, 0, event];
+    let strict = catch_unwind(AssertUnwindSafe(|| ask(e, "CreateEventA", &named)));
+    assert!(strict.is_err(), "strict: the engine stops");
+    assert!(refuse::refused("CreateEventA").is_empty());
+
+    refuse::answer(true);
+    let info = x86::put(e, &[0; 0x48]);
+    let image = [0; 15];
+    // The function, its words, its answer, and the last error if it sets one.
+    let cases: [(&str, &[u32], u32, Option<u32>); 19] = [
+        ("CreateEventA", &named, 0, Some(120)),
+        ("FindFirstFileA", &[made, to], FAILS, Some(120)),
+        ("FindFirstFileA", &[all, to], FAILS, Some(120)),
+        ("FindClose", &[0x1234_5678], 0, Some(998)),
+        ("ReadFile", &[1, to, 4, 0, to], 0, Some(120)),
+        ("GetWindowLongA", &[1, -12i32 as u32], 0, Some(120)),
+        (
+            "GetPrivateProfileStringA",
+            &[0, 0, 0, to, 16, 0],
+            0,
+            Some(120),
+        ),
+        (
+            "SHGetFolderPathA",
+            &[0, 0x8005, 0, 0, to + 8],
+            NOT_IMPLEMENTED,
+            None,
+        ),
+        ("mmioOpenA", &[0, info, 0], 0, None),
+        ("mmioRead", &[0, to, 9000], FAILS, None),
+        ("mmioClose", &[info, 0x10], 0x106, None),
+        // Functions that nobody answers.
+        ("GetWindowRect", &[0, to], 0, Some(120)),
+        (
+            "D3DXCreateTextureFromFileInMemoryEx",
+            &image,
+            0x8876_086a,
+            None,
+        ),
+        ("CreateDXGIFactory2", &[0, to, to], 0x887a_0004, None),
+        ("K32EnumProcessModules", &[1, to, 4, to], 0, Some(120)),
+        ("Process32First", &[1, to], 0, Some(18)),
+        ("GdiplusStartup", &[to, info, 0], 6, None),
+        ("EnumDynamicTimeZoneInformation", &[0, to], 120, None),
+        ("GdipFree", &[0], 0, None),
+    ];
+    for (name, words, answer, last) in cases {
+        win::error(e, 7);
+        assert_eq!(ask(e, name, words), answer, "{name}");
+        assert_eq!(run(e, nt("GetLastError"), &[]), last.unwrap_or(7), "{name}");
+        assert!(!refuse::refused(name).is_empty(), "{name} is in the log");
+    }
+    assert_eq!(e.mem.u16(to), 0, "an empty list ends with two zeros");
+    assert_eq!(e.mem.u8(to + 8), 0, "no path");
+    assert_eq!(e.mem.u32(info + 0xc), 0x110, "why there is no sound file");
+
+    // What the engine does provide still reaches it.
+    let before = refuse::refused("CreateEventA").len();
+    let handle = ask(e, "CreateEventA", &[0, 1, 0, 0]);
+    assert_ne!(handle, 0);
+    assert_eq!(windows(e, "CloseHandle", &[handle]), 1);
+    assert_eq!(refuse::refused("CreateEventA").len(), before);
+
+    // A DLL's calls count together: `push 0; push 0; mov eax, at; call eax; ret` in its empty end.
+    let caller = helper.end - 0x200;
+    assert_eq!(e.mem.bytes(caller, 0x20), [0; 0x20], "the DLL's empty end");
+    let mut b = vec![0x6a, 0, 0x6a, 0, 0xb8];
+    b.extend(win::resolve(e, "user32.dll", "GetWindowRect").to_le_bytes());
+    b.extend([0xff, 0xd0, 0xc3]);
+    e.mem.write(caller, &b);
+    for _ in 0..3 {
+        run(e, caller, &[]);
+    }
+    let line = ("nt.dll".to_owned(), "-".to_owned(), 3);
+    assert!(refuse::refused("GetWindowRect").contains(&line));
+
+    // The engine's DirectInput refuses these by itself.
+    let outer = [CREATE[0], CREATE[1], INTERFACE, MADE, 1];
+    assert_eq!(from_x86(e, x86::DIRECT_INPUT_PLACE, &outer), NO_AGGREGATION);
+    assert_eq!(refuse::refused("DirectInput8Create").len(), 1);
+    let object = direct_input(e);
+    let create = DIRECT_INPUT_CODE + 0xc;
+    let words = [object, KEYBOARD, MADE, 1];
+    assert_eq!(from_x86(e, create, &words), NO_AGGREGATION);
+    assert_eq!(refuse::refused("DirectInput8A.CreateDevice").len(), 1);
+    assert_eq!(from_x86(e, create, &[object, KEYBOARD, MADE, 0]), 0);
+    let device = e.mem.u32(MADE);
+    let notify = DEVICE_CODE + 0x30;
+    assert_eq!(from_x86(e, notify, &[device, 1]), NOT_IMPLEMENTED);
+    assert_eq!(from_x86(e, notify, &[device, 0]), 0);
+    let name = "DirectInputDevice8A.SetEventNotification";
+    assert_eq!(refuse::refused(name).len(), 1, "the event alone");
+
+    // An end the DLL asked for, and a jump to where nothing is.
+    let end = catch_unwind(AssertUnwindSafe(|| ask(e, "ExitProcess", &[0])));
+    assert!(end.is_err(), "ExitProcess");
+    let fault = catch_unwind(AssertUnwindSafe(|| from_x86(e, 0x3900_0000, &[])));
+    assert!(fault.is_err(), "a jump to nowhere");
+    refuse::answer(false);
+}
+
+/// Runs the x86 code at its parameter.
+fn leaver(e: &mut Engine, words: &[u32]) -> Ret {
+    run(e, words[0], &[]);
+    Ret::default()
+}
+
+/// Neither function that ends a thread comes back, and the thread has the code it was given.
+fn a_thread_ends_itself(e: &mut Engine, imports: &[Import]) {
+    let import = |name: &str| imports.iter().find(|i| i.name == name).unwrap().slot;
+    let (start, came_back, code) = (0x3700_0000, INPUT_WORDS + 0x100, INPUT_WORDS + 0x104);
+    e.mem.map(start, 0x1000);
+    e.register(start, leaver);
+    for (n, name) in ["ExitThread", "FreeLibraryAndExitThread"]
+        .into_iter()
+        .enumerate()
+    {
+        // `push 77; push 0; mov eax, at; call eax; mov [came_back], 1; ret`; the module only for
+        // the second.
+        let mut b = vec![0x6a, 77];
+        b.extend(&[0x6a, 0][..2 * n]);
+        b.push(0xb8);
+        b.extend(win::resolve(e, "kernel32.dll", name).to_le_bytes());
+        b.extend([0xff, 0xd0, 0xc7, 0x05]);
+        b.extend(came_back.to_le_bytes());
+        b.extend([1, 0, 0, 0, 0xc3]);
+        let at = INPUT_CODE + 0x5000 + 0x80 * n as u32;
+        e.mem.write(at, &b);
+        let thread = e.call(import("CreateThread"), &[0, 0, start, at, 0, 0]).eax;
+        let ended = e.call(import("WaitForSingleObject"), &[thread, 10_000]).eax;
+        assert_eq!(ended, 0, "{name}: the thread ends");
+        assert_eq!(e.call(import("GetExitCodeThread"), &[thread, code]).eax, 1);
+        assert_eq!(e.mem.u32(code), 77, "{name}");
+        assert_eq!(e.mem.u32(came_back), 0, "{name} came back");
+    }
 }
 
 /// Functions that leave a number in ST0 by the original's own code, or by what every caller there

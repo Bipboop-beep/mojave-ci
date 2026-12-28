@@ -17,6 +17,7 @@
 use super::counts::{self, Failure, Work};
 use super::jit::{self, Ctx, Jit, CTX};
 use super::listing::Lister;
+use super::refuse;
 use engine_core::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
@@ -54,6 +55,8 @@ pub struct Stub {
     pub name: String,
     pub pop: u32,
     pub what: Do,
+    /// Arguments that nobody provides.
+    pub check: Option<refuse::Check>,
 }
 pub struct Call {
     pub name: String,
@@ -441,6 +444,7 @@ pub fn stub(name: &str, pop: u32, what: Do) -> u32 {
         name: name.into(),
         pop,
         what,
+        check: refuse::check(name),
     };
     assert!(n < fixed().stubs.len(), "too many Windows functions");
     assert!(fixed().stubs[n].set(stub).is_ok());
@@ -1703,7 +1707,19 @@ fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
     if counts::on() {
         counted_call(e, back, t);
     }
+    let refused = t
+        .check
+        .and_then(|check| refuse::before(e, check, &t.name, esp, back));
+    if refused.is_some() && counts::on() {
+        counts::failed(counts::row(back), Failure::Unanswered, 1, || {
+            format!("{} (from {})", t.name, place(back))
+        });
+    }
     let ret = match what {
+        _ if refused.is_some() => Ret {
+            eax: refused.unwrap_or_default(),
+            ..Ret::default()
+        },
         Do::Host(f) => {
             let name = t.name.clone();
             Ret {
@@ -1713,12 +1729,16 @@ fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
         }
         Do::Engine(f, words, import) => {
             let w: Vec<u32> = (0..words).map(|i| e.mem.u32(esp + 4 + 4 * i)).collect();
-            engine_function(e, f, import, &w)
+            let ret = engine_function(e, f, import, &w);
+            if (ret.eax as i32) < 0 && t.name == "DirectInput8Create" {
+                refuse::direct_input(e, DIRECT_INPUT_PLACE, back, &w, ret.eax);
+            }
+            ret
         }
-        Do::Zero => {
-            note(format!("Windows call answered with 0: {}", t.name));
-            Ret::default()
-        }
+        Do::Zero => Ret {
+            eax: refuse::unanswered(e, &t.name, back),
+            ..Ret::default()
+        },
         Do::Missing => panic!(
             "Windows call not provided: {} (from {})",
             t.name,
@@ -1787,6 +1807,10 @@ fn cross_engine(e: &mut Engine, x: &mut Ctx, s: &Site) -> bool {
         }
         e.call(eip, std::slice::from_raw_parts(p, this + words))
     };
+    if matches!(s.what, What::Slot(..) | What::Device(_)) && (r.eax as i32) < 0 {
+        let words = unsafe { std::slice::from_raw_parts(p, words) };
+        refuse::direct_input(e, eip, back, words, r.eax);
+    }
     if s.known {
         know(x, r.eax);
     }
