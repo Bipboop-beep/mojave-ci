@@ -468,7 +468,7 @@ fn get_capabilities(e: &mut Engine, this: Ptr, caps: Ptr) -> u32 {
 /// properties are not provided.
 fn set_property(e: &mut Engine, this: Ptr, property: u32, header: Ptr) -> u32 {
     if property != DIPROP_BUFFERSIZE {
-        panic!("IDirectInputDevice8A::SetProperty({property:#x}) is not provided");
+        return DIERR_UNSUPPORTED;
     }
     let h = header.addr();
     if e.mem.u32(h) != 0x14 || e.mem.u32(h + 4) != 0x10 || e.mem.u32(h + 0xc) != 0 {
@@ -995,6 +995,13 @@ mod tests {
         let (mut e, di) = engine();
         assert_eq!(e.vcall(di, 0x10, &[0, 0, 0, 0x100]).u32(), DI_OK);
         assert_eq!(e.vcall(di, 0x10, &[0, 0, 0, 2]).u32(), DIERR_INVALIDPARAM);
+    }
+
+    #[test]
+    fn rejects_unsupported_property() {
+        let (mut e, di) = engine();
+        let k = make(&mut e, di, 0x1010);
+        assert_eq!(e.vcall(k, 0x18, &[2, 0x1300]).u32(), DIERR_UNSUPPORTED);
     }
 
     #[test]
