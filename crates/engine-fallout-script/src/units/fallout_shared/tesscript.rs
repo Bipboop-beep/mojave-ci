@@ -3097,13 +3097,13 @@ pub fn fn_005ac7a0(
             let at = e.mem.u32(offset);
             let value = e.mem.i32(code.wrapping_add(at));
             e.mem.set_f64(out, value as f64);
-            e.mem.set_u32(offset, at.wrapping_add(4));
+            e.mem.set_u32(offset, e.mem.u32(offset).wrapping_add(4));
             return true;
         }
         b'z' => {
             let at = e.mem.u32(offset);
             e.call(MEMCPY, &args![out, code.wrapping_add(at), 8u32]);
-            e.mem.set_u32(offset, at.wrapping_add(8));
+            e.mem.set_u32(offset, e.mem.u32(offset).wrapping_add(8));
             return true;
         }
         _ => {}
