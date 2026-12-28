@@ -2838,3 +2838,28 @@ fn init_item_quiets_the_final_delay_setting() {
     tesscript::script_init_item(&mut e, Ptr::new(this), Ptr::new(this));
     assert_eq!(e.mem.u32(this + 0x38), 0xffc0_1234);
 }
+
+#[test]
+fn compile_data_reloads_the_size_after_allocation() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
+        }
+        locals_world(&mut e);
+        let script = e.mem.alloc(0x54);
+        let data = e.mem.alloc(4);
+        e.mem.set_u32(data, 0x4433_2211);
+        e.register_double(0x005a_aee0, move |e, words| {
+            assert_eq!(words, &[1, 4]);
+            e.mem.set_u32(script + 0x20, 2);
+            let block = e.mem.alloc(4);
+            e.mem.set_u32(block, 0);
+            ret(block)
+        });
+        e.register(0x0040_1460, copy_bytes);
+        e.call(0x005a_ae70, &[script, 4, data]);
+        let block = e.mem.u32(script + 0x30);
+        assert_eq!(e.mem.u32(block), 0x2211, "typed={typed}");
+    }
+}

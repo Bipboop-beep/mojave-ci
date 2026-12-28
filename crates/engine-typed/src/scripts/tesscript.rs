@@ -1890,9 +1890,13 @@ pub fn script_set_compile_data(e: &mut Engine, this: Ptr<Script>, size: u32, dat
     e.set(this, Script::m_data, 0u32);
     let header = header_of(this);
     e.set(header, ScriptHeader::dataSize, size);
-    if size != 0 {
+    if e.get(header, ScriptHeader::dataSize) != 0 {
+        let size = e.get(header, ScriptHeader::dataSize);
         let block = new_zeroed(e, size);
         e.set(this, Script::m_data, block);
+        // The allocator can change the header before the copy.
+        let size = e.get(header, ScriptHeader::dataSize);
+        let block = e.get(this, Script::m_data);
         typed_call!(
             crate::crt::FAMILY,
             0x0040_1460,
