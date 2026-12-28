@@ -1006,7 +1006,13 @@ fn call_condition(e: &mut Engine, function: u32, a: ScriptArgs, argument: u32) -
 fn condition_with_echo(e: &mut Engine, a: ScriptArgs, function: u32, format: u32) -> bool {
     let verdict = call_condition(e, function, a, 0);
     if echo_enabled(e) {
+        // FLD/FSTP qword quiets signaling NaNs only in the console copy.
         let value = e.mem.f64(a.result.addr());
+        let value = if value.is_nan() {
+            f64::from_bits(value.to_bits() | 0x0008_0000_0000_0000)
+        } else {
+            value
+        };
         console_print(e, &args![format, value]);
     }
     verdict

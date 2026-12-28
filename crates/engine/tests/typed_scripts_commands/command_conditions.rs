@@ -764,3 +764,29 @@ fn command_from_005daaa0() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn condition_echo_quiets_only_the_console_copy() {
+    // At 005d4b40 the x87 load/store copies the result to the varargs stack.
+    const SIGNALING: u64 = 0xfff0_0000_0000_1234;
+    Diff::new(entry!(0x005d_4b40, command_conditions::command_get_time_dead(ScriptArgs) -> bool))
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            world(e);
+            let result = e.mem.alloc(8);
+            answer(e, 0, result);
+            let tls = e.tls();
+            e.mem.set_u8(tls + 0x268, 1);
+            e.mem.set_f64(CONDITION_VALUE, f64::from_bits(SIGNALING));
+            e.mem.set_u32(CONDITION_AL, c.word(0));
+            e.register(0x005a_3a30, condition);
+            e.register(CONSOLE_PRINT, |e, words| {
+                assert_eq!(words, &[0x0103_c590, 0x1234, 0xfff8_0000]);
+                assert_eq!(e.mem.f64(answered(e, 0)).to_bits(), SIGNALING);
+                ret(0)
+            });
+            script_words(0x0040_0000, result)
+        })
+        .run()
+        .assert_same();
+}

@@ -285,7 +285,8 @@ fn condition_with_echo(e: &mut Engine, a: ScriptArgs, function: u32, format: u32
 
 pub(super) fn echo_condition(e: &mut Engine, a: ScriptArgs, format: u32) {
     if echo_enabled(e) {
-        let value = e.mem.f64(a.result.addr());
+        // FLD/FSTP qword quiets signaling NaNs only in the console copy.
+        let value = super::run::quiet_double(e.mem.f64(a.result.addr()));
         console_print(e, &args![format, value]);
     }
 }
