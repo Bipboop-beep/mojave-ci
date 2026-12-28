@@ -445,10 +445,10 @@ pub fn forget_referenced_objects(e: &mut Engine, this: Ptr) {
 pub fn clear_action_flags(e: &mut Engine, this: Ptr) {
     let mut node = e.mem.u32(this.addr() + LOCALS_ACTIONS);
     while node != 0 {
-        let item = list_item(e, node);
-        if item == 0 {
+        if list_item(e, node) == 0 {
             break;
         }
+        let item = list_item(e, node);
         node = list_next(e, node);
         e.mem.set_u32(item + 4, 0);
     }
