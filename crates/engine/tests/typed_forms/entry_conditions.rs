@@ -3686,3 +3686,34 @@ fn dialogue_save_rechecks_the_flag_and_location_after_saving_the_flag() {
         assert_eq!(e.mem.u32(BUFFER), if keep_flag { REPLACEMENT } else { 0 });
     }
 }
+
+#[test]
+fn enabled_texture_setting_skips_the_player_read() {
+    const SETTING: u32 = 0x011d_5ae0;
+    const PLAYER: u32 = 0x011d_ea3c;
+    let mut e = Engine::new();
+    e.map(SETTING, 1);
+    e.map(PLAYER, 4);
+    e.mem.set_u8(SETTING, 1);
+    e.register(0x0040_8d60, |_, args| Ret {
+        eax: args[0] + 4,
+        ..Ret::default()
+    });
+    e.register(0x0066_b0d0, |e, args| {
+        e.mem.set_u32(args[0], args[1]);
+        Ret::default()
+    });
+    e.map(DATA, WORD);
+    e.mem.set_u32(DATA, 1);
+    e.mem.read_audit_begin();
+    entry_conditions::ni_pointer_invoke_get_bool_setting_value(
+        &mut e,
+        Ptr::new(DATA + 4),
+        0,
+        Ptr::new(DATA),
+    );
+    let reads = e.mem.read_audit_end();
+    assert_eq!(e.mem.u32(DATA), 0);
+    assert!(reads.contains(&(SETTING, 1)));
+    assert!(!reads.contains(&(PLAYER, WORD)));
+}
