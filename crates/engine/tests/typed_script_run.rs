@@ -689,3 +689,10 @@ fn clear_flags_reloads_the_action_slot() {
     assert_eq!(e.mem.u32(CONFIG + 0x44), 1);
     assert_eq!(e.mem.u32(CONFIG + 0x54), 0);
 }
+
+#[test]
+fn find_action_reloads_the_action_slot() {
+    let mut e = changing_action_slot();
+    let action = run::find_action(&mut e, Ptr::new(CONFIG), 42, false);
+    assert_eq!(action.addr(), CONFIG + 0x50);
+}

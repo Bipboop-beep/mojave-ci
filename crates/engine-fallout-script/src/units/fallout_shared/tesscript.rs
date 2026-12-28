@@ -858,10 +858,10 @@ pub fn fn_005a90b0(e: &mut Engine, this: Ptr<ScriptLocals>, form: u32, create: b
     }
     let mut empty_entry = 0u32;
     while node != 0 {
-        let item = list_item(e, node);
-        if item == 0 {
+        if list_item(e, node) == 0 {
             break;
         }
+        let item = list_item(e, node);
         let entry_form = e.mem.u32(item);
         if entry_form == form {
             return Ptr::new(item);
