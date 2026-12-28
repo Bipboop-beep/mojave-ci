@@ -311,6 +311,70 @@ fn matching_edge_reaches_its_replaced_reads() {
     report.assert_same();
 }
 
+/// The other mesh's triangle count puts another mesh into the slot. The original reads the slot
+/// again for the triangle (0068f529), after the count's call at 0068f514.
+#[test]
+fn matching_edge_reads_the_mesh_again_after_the_count() {
+    const COUNT: u32 = 0x0055_8200;
+    const TRIANGLE: u32 = 0x0055_82f0;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x0068_f460,
+        navmesh::matching_edge(Ptr<_>, u16, i32, Ptr, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .plain(MATCHING_EDGE)
+    .inputs(&[Input::Of(&[0])])
+    .setup(move |e, _| {
+        let w = world(e);
+        let source = triangle_of(e, w.mesh, 0);
+        let other = triangle_of(e, w.other, 0);
+        let later_mesh = e.mem.alloc(4);
+        let info = e.mem.alloc(0xc);
+        e.mem.set_u32(info + 4, w.other_info);
+        let slot = std::rc::Rc::new(Cell::new(0));
+        let saved = slot.clone();
+        e.register_double(0x0068_f2e0, move |e, a| {
+            saved.set(a[1]);
+            e.mem.set_u32(a[1], w.other);
+            low(1)
+        });
+        seen.expect(
+            e,
+            vec![
+                (COUNT, vec![w.mesh]),
+                (TRIANGLE, vec![w.mesh, 0]),
+                (HAS_LINK, vec![source, 1]),
+                (EDGE_FLAG, vec![source, 1]),
+                (EDGE_INFO, vec![w.mesh, 0, 1]),
+                (COUNT, vec![w.other]),
+                (TRIANGLE, vec![later_mesh, 0]),
+                (EDGE_FLAG, vec![other, 0]),
+                (EDGE_FLAG, vec![other, 1]),
+                (EDGE_FLAG, vec![other, 2]),
+            ],
+        );
+        seen.stand_in(e, COUNT, move |e, a| {
+            if a[0] == w.other {
+                e.mem.set_u32(slot.get(), later_mesh);
+            }
+            ret(1)
+        });
+        seen.stand_in(e, TRIANGLE, move |_, a| {
+            ret(if a[0] == w.mesh { source } else { other })
+        });
+        seen.stand_in(e, HAS_LINK, |_, _| low(1));
+        seen.stand_in(e, EDGE_FLAG, move |_, a| low(u32::from(a[0] == source)));
+        seen.stand_in(e, EDGE_INFO, move |_, _| ret(info));
+        let o = outs(e);
+        vec![w.mesh, 0, 1, o, o + 4, o + 8]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
 #[test]
 fn matching_edge_ref_passes_the_original_output_slots() {
     let reached = Reached::default();
