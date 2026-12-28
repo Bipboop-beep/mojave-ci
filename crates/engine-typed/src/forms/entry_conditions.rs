@@ -3340,9 +3340,12 @@ pub fn gameplayformulas_query_record_2(e: &mut Engine, value: f32) -> f32 {
         (crate::native::Main24::narrow(1.0f64) - crate::native::Main24::narrow(share)).wide(),
     )
     .to_bits();
-    let low = component_setting_bits(e, RECORD_2);
-    let high = component_setting_bits(e, RECORD_3);
-    let low_again = component_setting_bits(e, RECORD_2);
+    let low_pointer = component_setting_pointer(e, RECORD_2);
+    let high_pointer = component_setting_pointer(e, RECORD_3);
+    let second_low_pointer = component_setting_pointer(e, RECORD_2);
+    let high = e.mem.u32(high_pointer);
+    let low_again = e.mem.u32(second_low_pointer);
+    let low = e.mem.u32(low_pointer);
     let span = (crate::native::Main24::narrow(f64::from(f32::from_bits(
         engine_core::x87::x87_quiet_bits(high),
     ))) - crate::native::Main24::narrow(engine_core::x87::x87_m32(low_again)))
