@@ -768,3 +768,47 @@ fn cells_touching_triangle_reaches_replaced_vertices() {
     reached.check();
     report.assert_same();
 }
+
+#[test]
+fn side_povs_reloads_the_triangle_array() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x006a_f500, smoother_pov::side_povs(Ptr)))
+        .common()
+        .family(&engine_typed::extra_data::EXTRA_DATA)
+        .plain(0x006a_f500)
+        .inputs(&inputs(&[
+            &[Input::F32, Input::F32, Input::Word],
+            &P3,
+            &P3,
+            &[Input::Word, Input::Word],
+        ]))
+        .max_cases(1)
+        .setup(move |e, case| {
+            let args = pov29_setup(2, 2)(e, case);
+            let slot = args[0] + 0x207c;
+            let triangles = e.mem.u32(slot);
+            let data = e.mem.u32(triangles + 4);
+            let replacement = e.mem.alloc(0x10);
+            let ends = [0x006b_3180, 0x006b_31a0];
+            seen.expect(
+                e,
+                ends.into_iter()
+                    .flat_map(|addr| [(addr, vec![triangles]), (addr, vec![replacement])])
+                    .collect(),
+            );
+            for (addr, element) in ends.into_iter().zip([data + 0x14, data]) {
+                let mut first = true;
+                seen.stand_in(e, addr, move |e, _| {
+                    e.mem
+                        .set_u32(slot, if first { replacement } else { triangles });
+                    first = false;
+                    ret(element)
+                });
+            }
+            args
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}

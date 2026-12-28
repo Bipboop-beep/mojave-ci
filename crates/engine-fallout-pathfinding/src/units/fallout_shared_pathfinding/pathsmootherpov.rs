@@ -1499,6 +1499,7 @@ pub fn fn_006af500(e: &mut Engine, this: Ptr<PathSmootherPOVSearch>) {
         let triangles: Ptr = Ptr::new(e.mem.u32(s + 0x207c));
         let first = e.inline_helper().call(0x006b_3180, &args![triangles]).u32();
         let triangle = u32::from(e.mem.u16(first + 4));
+        let triangles: Ptr = Ptr::new(e.mem.u32(s + 0x207c));
         let first = e.inline_helper().call(0x006b_3180, &args![triangles]).u32();
         let navmesh = e.mem.u32(first);
         let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();
@@ -1538,6 +1539,7 @@ pub fn fn_006af500(e: &mut Engine, this: Ptr<PathSmootherPOVSearch>) {
         let triangles: Ptr = Ptr::new(e.mem.u32(s + 0x207c));
         let last = e.inline_helper().call(0x006b_31a0, &args![triangles]).u32();
         let triangle = u32::from(e.mem.u16(last + 4));
+        let triangles: Ptr = Ptr::new(e.mem.u32(s + 0x207c));
         let last = e.inline_helper().call(0x006b_31a0, &args![triangles]).u32();
         let navmesh = e.mem.u32(last);
         let info = e.call(NAVMESH_INFO, &args![navmesh]).u32();

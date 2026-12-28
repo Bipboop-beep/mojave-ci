@@ -1058,6 +1058,7 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
         let first =
             typed_call!(FAMILY, 0x006b_3180, triangle_first(e, Ptr::new(triangles)); inline).addr();
         let triangle = u32::from(e.mem.u16(first + 4));
+        let triangles = e.mem.u32(s + TRIANGLES);
         let first =
             typed_call!(FAMILY, 0x006b_3180, triangle_first(e, Ptr::new(triangles)); inline).addr();
         let navmesh = e.mem.u32(first);
@@ -1112,6 +1113,7 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
         let last =
             typed_call!(FAMILY, 0x006b_31a0, triangle_last(e, Ptr::new(triangles)); inline).addr();
         let triangle = u32::from(e.mem.u16(last + 4));
+        let triangles = e.mem.u32(s + TRIANGLES);
         let last =
             typed_call!(FAMILY, 0x006b_31a0, triangle_last(e, Ptr::new(triangles)); inline).addr();
         let navmesh = e.mem.u32(last);
