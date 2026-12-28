@@ -104,6 +104,7 @@ function Defaults {
     $script:crash = $null
     $script:crashName = 'crash-reports.txt'
     # A Linux package's app/nv-viewer-se ($null: none), and its SHA256 in BUILD.txt ('': its own).
+    $script:noExtender = $false
     $script:se = $extender
     $script:seSum = ''
     # A Windows ZIP instead of a .tar.gz.
@@ -148,6 +149,7 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
         [System.IO.File]::WriteAllBytes($seFile, $script:se)
         $seLines = @("app/nv-viewer-se SHA256: $(if ($script:seSum -eq '') { Sha $seFile } else { $script:seSum })")
     }
+    if ($script:noExtender) { $seLines += "This package has no script extender mode." }
     if ($script:windows) {
         # As package-playtest.ps1 writes it: CRLF, the SHA256s in upper case, the Play.exe line.
         $build = @("mojave-ci Windows preview 2026-12-18.1", "Source commit: $commit", "app\FalloutNV.exe SHA256: $($programSum.ToUpperInvariant())",
@@ -344,6 +346,11 @@ $script:se = $text
 Refused 'E3 an app/nv-viewer-se that is no program' (Package 'se-text' $elf $onMain $github '' $false) "names no app/nv-viewer-se"
 $script:se = $copied
 Refused 'E4 a long run of the game in app/nv-viewer-se' (Package 'se-run' $elf $onMain $github '' $false) "package-check found something"
+$script:noExtender = $true
+$script:se = $null
+Check "E5 Linux without the mode as declared passes" ((Package 'se-off' $elf $onMain $github '' $false) -eq 0)
+$script:noExtender = $true
+Refused 'E6 a program despite the declaration' (Package 'se-extra' $elf $onMain $github '' $false) "the package holds app/nv-viewer-se"
 # A macOS package has no such program, and passes without it.
 $script:name = $macTestName
 $st = Package 'mac' $elf $onMain $github '' $false

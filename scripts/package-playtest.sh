@@ -25,6 +25,7 @@
 #       [--profile release|play-opt|play]   the Cargo profile (default release: the optimised
 #                        build; play-opt the same settings under its own name, the build the
 #                        project plays and measures; play only for quick tests)
+#       [--no-script-extender]   omit the experimental script extender mode on Linux
 #       [--source DIR]   the checkout to package (default: this script's own), so the script of
 #                        one commit can package another (the package workflow runs main's script
 #                        on the commit it is asked for)
@@ -52,6 +53,7 @@ test_build=0
 game_later=0
 profile=release
 use_built=0
+extender=1
 target=''
 out=''
 game=''
@@ -64,6 +66,7 @@ while [ $# -gt 0 ]; do
     --game-check-later) game_later=1 ;;
     --source) source=${2-}; shift ;;
     --profile) profile=${2-}; shift ;;
+    --no-script-extender) extender=0 ;;
     --use-built) use_built=1 ;;
     --target) target=${2-}; shift ;;
     --out) out=${2-}; shift ;;
@@ -77,10 +80,9 @@ case $version in
 esac
 # The program of the experimental script extender mode, app/nv-viewer-se (from the folder
 # script-extender, a Cargo workspace of its own), is in the Linux package only.
-extender=0
 case $system in
-linux-x86_64) triple=x86_64-unknown-linux-gnu; extender=1 ;;
-macos-arm64) triple=aarch64-apple-darwin ;;
+linux-x86_64) triple=x86_64-unknown-linux-gnu ;;
+macos-arm64) triple=aarch64-apple-darwin; extender=0 ;;
 *) fail "--system must be linux-x86_64 or macos-arm64" ;;
 esac
 case $profile in
@@ -134,7 +136,8 @@ sha256() {
 }
 
 # script-extender has a Cargo.lock and build profiles of its own: refused where they differ from the
-# game program's.
+# game program's. Only compare build settings for a program we ship. The notices below
+# cover both lockfiles in every package, even when we omit the program.
 if [ "$extender" = 1 ]; then
     python3 scripts/check-script-extender-manifest "$root" ||
         fail "script-extender would not be built from the game program's packages and settings (the lines above say why)"
@@ -253,7 +256,9 @@ chmod 755 "$stage/play.sh" "$stage/mojave-ci" "$stage/app/nv-viewer"
 # What the programs in app need of the system they start on (Linux: the newer glibc of the two).
 case $system in
 linux-*)
-    glibc=$(objdump -T "$stage/app/nv-viewer" "$stage/app/nv-viewer-se" 2>/dev/null | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)
+    set -- "$stage/app/nv-viewer"
+    [ "$extender" = 0 ] || set -- "$@" "$stage/app/nv-viewer-se"
+    glibc=$(objdump -T "$@" 2>/dev/null | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)
     needs="Needs: Linux on x86-64 with glibc ${glibc:-(not read: objdump missing)} or newer, and a Vulkan driver"
     ;;
 macos-*)
@@ -296,6 +301,9 @@ fi
         "Platform: $system ($triple), Cargo profile $profile" "$needs" \
         "$built" "$checked." "$source"
     [ "$extender" = 0 ] || printf '%s\n' "app/nv-viewer-se is the program of the experimental script extender mode (Linux x86-64 only)."
+    if [ "$system" = linux-x86_64 ] && [ "$extender" = 0 ]; then
+        printf '%s\n' "This package has no script extender mode."
+    fi
     [ -z "$notes" ] || printf '\n%s' "$notes"
 } >"$stage/BUILD.txt"
 

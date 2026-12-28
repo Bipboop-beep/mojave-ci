@@ -77,6 +77,9 @@ check "the list of the programs' needles holds needles" [ -s "$tmp/paths" ]
 package() {
     repo=$1
     label=$2
+    shift 2
+    extender=0
+    if [ "$system" = linux-x86_64 ] && [ "${1-}" != --no-script-extender ]; then extender=1; fi
     out=$tmp/out-$label
     mkdir -p -- "$out"
     rm -f -- "$recorded"
@@ -86,7 +89,7 @@ package() {
     (
         unset GITHUB_ACTIONS GITHUB_REPOSITORY GITHUB_RUN_ID
         sh "$repo/scripts/package-playtest.sh" --version selftest --system "$system" --test-build --use-built \
-            --target "$tmp/target" --out "$out"
+            --target "$tmp/target" --out "$out" "$@"
     ) >"$tmp/log" 2>&1 || status=$?
     cat "$tmp/log"
     name=mojave-ci-preview-$system-test
@@ -101,9 +104,7 @@ package() {
             check "$label: the archive holds $file" grep -qxF -e "$name/$file" "$tmp/entries"
         done
         tar -xzf "$archive" -C "$tmp" "$name/BUILD.txt"
-        # The script extender mode's program: in the Linux package, executable and named in
-        # BUILD.txt after nv-viewer; nowhere in the macOS package.
-        if [ "$system" = linux-x86_64 ]; then
+        if [ "$extender" = 1 ]; then
             check "$label: the archive holds app/nv-viewer-se, executable" sh -c 'tar -tvzf "$1" | grep -E "^-rwxr-xr-x .* $2\$" >/dev/null' x "$archive" "$name/app/nv-viewer-se"
             sum=$(sha256sum "$tmp/target/release/nv-viewer-se" | cut -d ' ' -f 1)
             check "$label: BUILD.txt has its SHA256 after nv-viewer's" [ "$(sed -n '/^app\/nv-viewer SHA256: /{n;p;}' "$tmp/$name/BUILD.txt")" = "app/nv-viewer-se SHA256: $sum" ]
@@ -111,6 +112,9 @@ package() {
         else
             check "$label: the archive holds no nv-viewer-se" sh -c '! grep -q nv-viewer-se "$1"' x "$tmp/entries"
             check "$label: BUILD.txt names no nv-viewer-se" sh -c '! grep -q nv-viewer-se "$1"' x "$tmp/$name/BUILD.txt"
+        fi
+        if [ "$system" = linux-x86_64 ] && [ "$extender" = 0 ]; then
+            check "$label: BUILD.txt says the mode is absent" grep -qxF "This package has no script extender mode." "$tmp/$name/BUILD.txt"
         fi
         # Every notice of distribution/notices.txt under its own name.
         tab=$(printf '\t')
@@ -131,9 +135,8 @@ package() {
     fi
     # Every needle of the list after a --needle, byte for byte.
     if [ -f "$recorded" ]; then
-        # package-check must find app/nv-viewer-se in a Linux package, and is not asked in another.
         want=''
-        [ "$system" != linux-x86_64 ] || want=app/nv-viewer-se
+        [ "$extender" = 0 ] || want=app/nv-viewer-se
         check "$label: package-check was asked for the right programs" [ "$(awk 'previous == "--elf" { print } { previous = $0 }' "$recorded")" = "$want" ]
         awk 'previous == "--needle" { print } { previous = $0 }' "$recorded" >"$tmp/given"
         while IFS= read -r needle; do
@@ -280,6 +283,8 @@ chain_release() {
         cp -- "$tmp/changed.toml" "$tmp/rel/script-extender/Cargo.toml"
         git -C "$tmp/rel" -c user.name=test -c user.email=test@example.invalid commit -q -m "Other settings (test only)" -- script-extender/Cargo.toml
         refused "a script-extender with other build settings" "differs from the root Cargo.toml's in codegen-units" --test-build
+        # Without the mode, its settings and even an existing binary are irrelevant.
+        package "$tmp/rel" without-extender --no-script-extender
         git -C "$tmp/rel" reset -q --hard HEAD~1
         rm -f -- "$tmp/target/release/nv-viewer-se"
         refused "a Linux package without app/nv-viewer-se" "no script extender program" --test-build

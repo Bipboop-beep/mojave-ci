@@ -614,6 +614,10 @@ case "$(uname -s) $(uname -m)" in
     check "30 alone: refused, with the way to start it" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "./play.sh --mods --script-extender" && ! printf "%s" "$out" | grep -q "args:"'
     out=$(run30 MOJAVE_CI_SE_PROGRAM="$T/no-such-program"); st=$?
     check "30 no program for it in the package: refused, said" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "is in the Linux package for x86-64 PCs only" && ! printf "%s" "$out" | grep -q "args:"'
+    echo "This package has no script extender mode." >"$pkg/BUILD.txt"
+    out=$(run30); st=$?
+    check "30 Linux without the mode: explains why" '[ $st != 0 ] && printf "%s" "$out" | grep -qF "This package has no script extender mode." && ! printf "%s" "$out" | grep -q "args:"'
+    rm -f "$pkg/BUILD.txt"
     saves30="$own30/mods/Documents/My Games/FalloutNV"
     mkdir -p "$saves30/Saves"
     echo one >"$saves30/Saves/Save 1.fos"

@@ -20,7 +20,8 @@ name: Preview packages (Linux, macOS)
 # reads it from GitHub when the run's own commit is not the package's.
 # Nothing here makes a release, a tag or anything public, and it never runs by itself: only by
 # hand (Actions > this workflow > Run workflow, or `gh workflow run preview-packages.yml --ref main
-# -f version=... [-f system=macos-arm64] [-f release=true] [-f commit=<40 hex digits>]`).
+# -f version=... [-f system=macos-arm64] [-f no_script_extender=true]
+# [-f release=true] [-f commit=<40 hex digits>]`).
 #
 # The runners are the oldest GitHub has for each system, so the programs start on as many
 # systems as possible:
@@ -34,7 +35,7 @@ name: Preview packages (Linux, macOS)
 # and 23). Not yet run in this repository: record each job's time against timeout-minutes.
 #
 # One job from the account's shared limit (20 jobs at a time).
-run-name: Preview packages ${{ inputs.version }} for ${{ inputs.system }} (${{ inputs.release && 'release' || 'test' }}) of ${{ inputs.commit || github.sha }}
+run-name: Preview packages ${{ inputs.version }} for ${{ inputs.system }} ${{ inputs.system == 'linux-x86_64' && !inputs.no_script_extender && 'with' || 'without' }} script extender (${{ inputs.release && 'release' || 'test' }}) of ${{ inputs.commit || github.sha }}
 on:
   workflow_dispatch:
     inputs:
@@ -49,6 +50,10 @@ on:
           - linux-x86_64
           - macos-arm64
         default: linux-x86_64
+      no_script_extender:
+        description: Omit the experimental script extender mode on Linux
+        type: boolean
+        default: false
       release:
         description: A release package (crash-reports.txt, the release name; checked against the game before publishing)
         type: boolean
@@ -177,7 +182,9 @@ jobs:
       - name: Build and package
         shell: bash
         run: |
-          sh "$PACKAGER" --source "$PWD" --version "$VERSION" --system "$SYSTEM" --profile play-opt "$KIND"
+          set -- "$KIND"
+          if [ "${{ inputs.no_script_extender }}" = true ]; then set -- "$@" --no-script-extender; fi
+          sh "$PACKAGER" --source "$PWD" --version "$VERSION" --system "$SYSTEM" --profile play-opt "$@"
           cat "dist/$NAME/BUILD.txt"
       # The packaged program itself on play.sh's test trees: it takes and refuses the same game
       # folders as play.sh's stand-in, and refuses the trees' made-up FalloutNV.exe as it must.

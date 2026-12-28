@@ -278,6 +278,9 @@ if [ ! -x "$program" ]; then
     fail "the program $program may not be run: extract the archive with tar (it keeps the files' permissions), or run: chmod +x \"$program\""
 fi
 if [ "$opt_se" = 1 ]; then
+    if [ ! -f "$se_program" ] && grep -qxF "This package has no script extender mode." "$here/BUILD.txt" 2>/dev/null; then
+        fail "This package has no script extender mode."
+    fi
     [ -f "$se_program" ] || fail "the program $se_program is missing: the script extender mode is in the Linux package for x86-64 PCs only (extract the whole archive again, keeping its folders)"
     [ -x "$se_program" ] || fail "the program $se_program may not be run: extract the archive with tar (it keeps the files' permissions), or run: chmod +x \"$se_program\""
 fi

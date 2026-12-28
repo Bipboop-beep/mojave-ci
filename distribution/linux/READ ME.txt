@@ -138,9 +138,9 @@ they are. A save and its .nvse file are copied together.
 
 Script extender mods (EXPERIMENTAL)
 -----------------------------------
-MCI has no script extender of its own. This Linux package can load yours instead, as the original
-game does: xNVSE's nvse_1_4.dll and the plugin DLLs of your mods (JIP LN NVSE, JohnnyGuitar NVSE
-and others). It is a first experiment, and it is off unless you start with
+MCI has no script extender of its own. Linux packages with app/nv-viewer-se can load yours
+instead, as the original game does: xNVSE's nvse_1_4.dll and the plugin DLLs of your mods (JIP LN
+NVSE, JohnnyGuitar NVSE and others). It is a first experiment, and it is off unless you start with
 
   ./play.sh --mods --script-extender          (or: ./play.sh --mod-manager --script-extender)
 
@@ -233,8 +233,8 @@ What doesn't work yet
 - What is listed as missing under "What this build can do today".
 - Script extenders: MCI has none of its own. In normal play, mods that need xNVSE or one of its
   plugins (.dll files, such as JIP LN NVSE, JohnnyGuitar NVSE or UI Organizer) don't work: those
-  files are not used. An experimental mode loads your own script extender instead: see "Script
-  extender mods" above.
+  files are not used. If included, the experimental mode loads your own script extender
+  instead: see "Script extender mods" above.
 - What the Windows preview's READ ME lists (some game pads), and anything Linux-only nobody has
   seen yet.
 - Only x86_64 builds: no ARM Linux build yet.

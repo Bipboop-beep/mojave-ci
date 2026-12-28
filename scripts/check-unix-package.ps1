@@ -20,7 +20,8 @@ What it checks, each one a refusal (status 1, nothing written) when it fails:
 2. The archive's own list (read before extracting): only plain files and folders (no links), every
    name under "<base>/", no "..", no two names equal when case is ignored.
 3. It holds one package folder, <base>, with BUILD.txt and its programs (a .tar.gz: play.sh, mojave-ci
-   and app/nv-viewer, for Linux also app/nv-viewer-se; a .zip: Play.exe and app/FalloutNV.exe); the programs' SHA256s are the ones
+   and app/nv-viewer, for Linux also app/nv-viewer-se unless BUILD.txt says the mode is
+   absent; a .zip: Play.exe and app/FalloutNV.exe); the programs' SHA256s are the ones
    BUILD.txt names; and READ ME.txt, whose first paragraph under "What this build can do today" (each
    Unix system's own words; the Windows READ ME's "What works") ends CHECKED.txt. A release package
    (a name without -test) holds crash-reports.txt, a test build none.
@@ -82,8 +83,6 @@ if ($name.EndsWith('.tar.gz')) {
     $workflow = 'Preview packages (Linux, macOS)'
     $canDoHeading = 'What this build can do today'
     $z = 'z'
-    # The Linux package's program of the experimental script extender mode.
-    if ($name -match 'linux-x86_64') { $programs.Insert(1, 'app/nv-viewer-se', 'app/nv-viewer-se') }
 } elseif ($name.EndsWith('.zip')) {
     $extension = '.zip'
     $programs = [ordered]@{ 'app/FalloutNV.exe' = 'app\FalloutNV.exe'; 'Play.exe' = 'Play.exe' }
@@ -153,7 +152,7 @@ try {
     $tops = @(Get-ChildItem -LiteralPath $work -Force)
     if ($tops.Count -ne 1 -or -not $tops[0].PSIsContainer -or $tops[0].Name -ne $base) { Refuse "the archive must hold exactly one package folder, $base" }
     $package = $tops[0].FullName
-    foreach ($file in $required + @($programs.Keys)) {
+    foreach ($file in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) { Refuse "the package has no $file" }
     }
     # A release package sends crash reports when the player agrees (the crash service's file beside
@@ -169,6 +168,18 @@ try {
         if (-not (Test-Path -LiteralPath $CrashReports -PathType Leaf)) { Refuse "no crash service file at $CrashReports to compare the package's with" }
     }
     $build = Get-Content -LiteralPath (Join-Path $package 'BUILD.txt')
+    if ($extension -eq '.tar.gz' -and $name -match 'linux-x86_64') {
+        if ($build -ccontains 'This package has no script extender mode.') {
+            if ($seen.Contains("$base/app/nv-viewer-se".ToLowerInvariant())) {
+                Refuse "BUILD.txt says no script extender mode but the package holds app/nv-viewer-se"
+            }
+        } else {
+            $programs.Insert(1, 'app/nv-viewer-se', 'app/nv-viewer-se')
+        }
+    }
+    foreach ($file in $programs.Keys) {
+        if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) { Refuse "the package has no $file" }
+    }
     $title = $build[0]
     $commit = ''
     $sums = @{}
