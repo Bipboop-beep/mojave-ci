@@ -531,7 +531,7 @@ fn set_cooperative_level(e: &mut Engine, this: Ptr, _window: u32, flags: u32) ->
 fn set_event_notification(e: &mut Engine, this: Ptr, event: u32) -> u32 {
     let _ = device(e, this);
     if event != 0 {
-        panic!("IDirectInputDevice8A::SetEventNotification with an event is not provided");
+        return DIERR_UNSUPPORTED;
     }
     DI_OK
 }
@@ -1011,6 +1011,14 @@ mod tests {
         let f = format(&mut e, 0x1300, 12);
         assert_eq!(e.vcall(k, 0x2c, &[f]).u32(), DIERR_INVALIDPARAM);
         assert_eq!(e.vcall(k, 0x1c, &[]).u32(), DIERR_INVALIDPARAM);
+    }
+
+    #[test]
+    fn rejects_unsupported_notification() {
+        let (mut e, di) = engine();
+        let k = make(&mut e, di, 0x1010);
+        assert_eq!(e.vcall(k, 0x30, &[1]).u32(), DIERR_UNSUPPORTED);
+        assert_eq!(e.vcall(k, 0x30, &[0]).u32(), DI_OK);
     }
 
     #[test]
