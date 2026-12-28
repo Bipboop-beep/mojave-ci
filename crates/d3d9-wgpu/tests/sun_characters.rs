@@ -991,18 +991,25 @@ fn in_the_last_cascade_the_games_actor_shadow_gives_way_to_the_characters() {
 #[test]
 fn a_character_in_the_last_cascade_casts() {
     FAR_VIEW.set(true);
+    FAR_HEIGHT.set(3000.0);
     let shots = [Shot {
         bar: Some(([0.0, 1500.0, 0.0], [0.0, 1500.0, 0.0])),
         bar_scale: Some(30.0),
         ..Shot::default()
     }; 3];
+    let generated = far_bar(6000.0, 30.0, false);
+    assert_eq!(generated.bar, shots[0].bar);
+    assert_eq!(generated.bar_scale, shots[0].bar_scale);
+    assert!(!generated.game_shadow);
     // (The far view stays on for the asserts: `pixel` reads the camera. Each test has its own
     // thread, so it ends with the test.)
     let Some(off) = picture_of(false, true, &shots) else {
         return;
     };
     let on = picture_of(true, true, &shots).expect("the adapter");
+    let from_bar = picture_of(true, true, &[generated; 3]).expect("the adapter");
     let (on, off) = (&on[2], &off[2]);
+    assert!(&from_bar[2] == on, "far_bar changed the third frame");
     // Its foot at (0, 6000); the sun's way puts 3,600 units of height 2,700 toward -x.
     for x in [-700.0, -2000.0] {
         assert!(dark(on, off, [x, 6000.0, 0.0]), "its shadow at x {x}");
