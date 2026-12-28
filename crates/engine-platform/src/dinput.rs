@@ -81,6 +81,7 @@ pub const S_FALSE: u32 = 1;
 pub const DI_NOEFFECT: u32 = 1;
 pub const DI_BUFFEROVERFLOW: u32 = 1;
 pub const E_NOINTERFACE: u32 = 0x8000_4002;
+const DIERR_NOAGGREGATION: u32 = 0x8004_0110;
 pub const DIERR_INVALIDPARAM: u32 = 0x8007_0057;
 pub const DIERR_NOTACQUIRED: u32 = 0x8007_000c;
 pub const DIERR_ACQUIRED: u32 = 0x8007_00aa;
@@ -254,7 +255,8 @@ pub fn direct_input8_create(
     outer: u32,
 ) -> u32 {
     if outer != 0 {
-        panic!("DirectInput8Create with an outer object (aggregation) is not provided");
+        e.mem.set_u32(out.addr(), 0);
+        return DIERR_NOAGGREGATION;
     }
     if version != DIRECTINPUT_VERSION {
         e.mem.set_u32(out.addr(), 0);
@@ -954,6 +956,16 @@ mod tests {
     fn format(e: &mut Engine, at: u32, size: u32) -> u32 {
         e.mem.set_u32(at + 0xc, size);
         at
+    }
+
+    #[test]
+    fn rejects_input_aggregation() {
+        let (mut e, _) = engine();
+        assert_eq!(
+            direct_input8_create(&mut e, 0, 0x0800, Ptr::new(0x1000), Ptr::new(0x1100), 1),
+            0x8004_0110
+        );
+        assert_eq!(e.mem.u32(0x1100), 0);
     }
 
     #[test]
