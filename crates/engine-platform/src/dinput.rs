@@ -712,19 +712,88 @@ const DIK_TAB: usize = 0x0f;
 const DIK_LMENU: usize = 0x38;
 const DIK_RMENU: usize = 0xb8;
 
+/// Windows virtual keys (winuser.h) to DirectInput scan codes (dinput.h), using the US
+/// keyboard layout for letters and punctuation. Extended keys have bit 7 set.
+fn keyboard_down(input: &Input, vk: u32) -> bool {
+    let code = match vk {
+        0x08 => 0x0e,                                                // Backspace
+        0x0c => 0x4c,                                                // Clear (keypad 5)
+        0x0d => return input.key_down(0x1c) || input.key_down(0x9c), // Enter
+        0x10 => return input.key_down(0x2a) || input.key_down(0x36), // Shift
+        0x11 => return input.key_down(0x1d) || input.key_down(0x9d), // Ctrl
+        0x13 => 0xc5,                                                // Pause
+        0x14 => 0x3a,                                                // Caps Lock
+        0x15 => 0x70,                                                // Kana
+        0x1b => 0x01,                                                // Escape
+        0x1c => 0x79,                                                // Convert
+        0x1d => 0x7b,                                                // Nonconvert
+        0x20 => 0x39,                                                // Space
+        // Page Up, Page Down, End, Home, Left, Up, Right, Down
+        0x21..=0x28 => [0xc9, 0xd1, 0xcf, 0xc7, 0xcb, 0xc8, 0xcd, 0xd0][(vk - 0x21) as usize],
+        0x2c => 0xb7, // Print Screen
+        0x2d => 0xd2, // Insert
+        0x2e => 0xd3, // Delete
+        0x30 => 0x0b,
+        0x31..=0x39 => (vk - 0x31) as usize + 0x02,
+        0x41..=0x5a => {
+            const LETTERS: [usize; 26] = [
+                0x1e, 0x30, 0x2e, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32, 0x31,
+                0x18, 0x19, 0x10, 0x13, 0x1f, 0x14, 0x16, 0x2f, 0x11, 0x2d, 0x15, 0x2c,
+            ];
+            LETTERS[(vk - 0x41) as usize]
+        }
+        0x5b..=0x5d => vk as usize + 0x80, // Windows keys and context menu
+        0x5f => 0xdf,                      // Sleep
+        // Keypad digits, multiply, add, separator, subtract, decimal and divide
+        0x60..=0x6f => [
+            0x52, 0x4f, 0x50, 0x51, 0x4b, 0x4c, 0x4d, 0x47, 0x48, 0x49, 0x37, 0x4e, 0xb3, 0x4a,
+            0x53, 0xb5,
+        ][(vk - 0x60) as usize],
+        0x70..=0x79 => (vk - 0x70) as usize + 0x3b, // F1 through F10
+        0x7a..=0x7b => (vk - 0x7a) as usize + 0x57, // F11 and F12
+        0x7c..=0x86 => (vk - 0x7c) as usize + 0x64, // F13 through F23
+        0x87 => 0x76,                               // F24
+        0x90 => 0x45,                               // Num Lock
+        0x91 => 0x46,                               // Scroll Lock
+        0x92 => 0x8d,                               // Keypad equals
+        0xa0 => 0x2a,                               // Left Shift
+        0xa1 => 0x36,                               // Right Shift
+        0xa2 => 0x1d,                               // Left Ctrl
+        0xa3 => 0x9d,                               // Right Ctrl
+        0xa4 => DIK_LMENU,
+        0xa5 => DIK_RMENU,
+        // Browser, volume, media and application keys
+        0xa6..=0xb7 => [
+            0xea, 0xe9, 0xe7, 0xe8, 0xe5, 0xe6, 0xb2, 0xa0, 0xae, 0xb0, 0x99, 0x90, 0xa4, 0xa2,
+            0xec, 0xed, 0xeb, 0xa1,
+        ][(vk - 0xa6) as usize],
+        0xba..=0xc0 => [0x27, 0x0d, 0x33, 0x0c, 0x34, 0x35, 0x29][(vk - 0xba) as usize],
+        0xdb..=0xde => [0x1a, 0x2b, 0x1b, 0x28][(vk - 0xdb) as usize],
+        0xe2 => 0x56, // OEM 102
+        _ => return false,
+    };
+    input.key_down(code)
+}
+
 // Platform: replaces USER32.dll GetAsyncKeyState (import)
-/// `GetAsyncKeyState(virtual key)`: the 16-bit state in `AX`, bit 15 set while the key is down
-/// and bit 0 when it went down since the last call that asked about it (Windows documents bit 0
-/// as unreliable; the exe reads only bit 15). The exe's only caller is 0086e650 (the main loop's
-/// Alt+Tab test), asking for `VK_TAB` and `VK_MENU`, which read the keyboard's `DIK_TAB` and either
-/// Alt key. Any other virtual key is not provided (stops the run).
+/// Bit 15 is set while the key or physical mouse button is down. The main loop at 0086e650
+/// tests only this bit for Tab and Alt. Keep their existing bit 0 (pressed since the last
+/// query, even if released). For other keys and buttons we report only current state because
+/// Windows does not guarantee the press history and a plugin poll must not consume Alt+Tab.
 pub fn get_async_key_state(e: &mut Engine, virtual_key: u32) -> u32 {
+    let input = &mut state!(e).input;
     let codes: &[usize] = match virtual_key {
         VK_TAB => &[DIK_TAB],
         VK_MENU => &[DIK_LMENU, DIK_RMENU],
-        _ => panic!("GetAsyncKeyState({virtual_key:#x}): only VK_TAB and VK_MENU are provided"),
+        vk => {
+            let down = match vk {
+                1 | 2 => input.mouse_buttons[(vk - 1) as usize],
+                4..=6 => input.mouse_buttons[(vk - 2) as usize],
+                _ => keyboard_down(input, vk),
+            };
+            return u32::from(down) << 15;
+        }
     };
-    let input = &mut state!(e).input;
     let mut state = 0u32;
     for &code in codes {
         if input.key_down(code) {
@@ -785,6 +854,49 @@ const DIMOFS_BUTTON0: u32 = 0xc;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn async_key_state_reads_mouse_buttons_and_keyboard_keys() {
+        let mut e = Engine::new();
+        for (vk, button) in [(2, 1), (1, 0), (4, 2), (5, 3), (6, 4)] {
+            mouse_button(&mut e, button, true);
+            assert_eq!(get_async_key_state(&mut e, vk), 0x8000);
+            mouse_button(&mut e, button, false);
+            assert_eq!(get_async_key_state(&mut e, vk), 0);
+        }
+        for (vk, scan) in [(0x41, 0x1e), (0x30, 0x0b), (0x70, 0x3b), (0x25, 0xcb)] {
+            key(&mut e, scan, true);
+            assert_eq!(get_async_key_state(&mut e, vk), 0x8000);
+            key(&mut e, scan, false);
+            assert_eq!(get_async_key_state(&mut e, vk), 0);
+        }
+        key(&mut e, 0x1e, true);
+        assert_eq!(get_async_key_state(&mut e, 0x141), 0);
+        assert_eq!(get_async_key_state(&mut e, 0xff), 0);
+        assert_eq!(get_async_key_state(&mut e, u32::MAX), 0);
+    }
+
+    #[test]
+    fn async_key_state_distinguishes_modifier_sides() {
+        let mut e = Engine::new();
+        for (both, left, right) in [(0x10, 0x2a, 0x36), (0x11, 0x1d, 0x9d), (0x12, 0x38, 0xb8)] {
+            let vk_left = 0xa0 + (both - 0x10) * 2;
+            key(&mut e, right, true);
+            assert_eq!(get_async_key_state(&mut e, vk_left), 0);
+            assert_eq!(get_async_key_state(&mut e, vk_left + 1), 0x8000);
+            assert_eq!(
+                get_async_key_state(&mut e, both),
+                if both == VK_MENU { 0x8001 } else { 0x8000 }
+            );
+            key(&mut e, left, true);
+            key(&mut e, right, false);
+            assert_eq!(get_async_key_state(&mut e, vk_left), 0x8000);
+            assert_eq!(get_async_key_state(&mut e, vk_left + 1), 0);
+            assert_eq!(get_async_key_state(&mut e, both) & 0x8000, 0x8000);
+            key(&mut e, left, false);
+            assert_eq!(get_async_key_state(&mut e, both), 0);
+        }
+    }
 
     #[test]
     fn async_key_state_reads_tab_and_either_alt() {
