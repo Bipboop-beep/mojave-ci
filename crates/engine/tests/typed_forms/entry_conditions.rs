@@ -3717,3 +3717,36 @@ fn enabled_texture_setting_skips_the_player_read() {
     assert!(reads.contains(&(SETTING, 1)));
     assert!(!reads.contains(&(PLAYER, WORD)));
 }
+
+#[test]
+fn player_weight_reloads_after_a_missing_race() {
+    const WEIGHT: u32 = DATA + 0x1f8;
+    let mut e = Engine::new();
+    e.map(DATA, 0x200);
+    e.map(0x0101_2060, 8);
+    e.mem.set_f64(0x0101_2060, 0.0);
+    e.mem.set_f32(WEIGHT, 0.0);
+    e.register(0x0084_e3a0, |_, _| Ret {
+        eax: 7,
+        ..Ret::default()
+    });
+    e.register(0x004a_c110, |_, _| Ret::default());
+    for (bits, expected) in [
+        (0x3f80_0000, 0x3f80_0000),
+        (0x8000_0000, 0x8000_0000),
+        (0x7fc0_5678, 0x7fc0_5678),
+        (0x7f80_1234, 0x7fc0_1234),
+        (0xff80_5678, 0xffc0_5678),
+    ] {
+        e.mem.set_u32(WEIGHT, bits);
+        let weight = entry_conditions::tesnpc_get_weight(&mut e, Ptr::new(DATA));
+        assert_eq!(weight.to_bits(), expected);
+    }
+    e.mem.set_f32(WEIGHT, 0.0);
+    e.register(0x004a_c110, |e, _| {
+        e.mem.set_f32(WEIGHT, 1.25);
+        Ret::default()
+    });
+    let weight = entry_conditions::tesnpc_get_weight(&mut e, Ptr::new(DATA));
+    assert_eq!(weight.to_bits(), 1.25_f32.to_bits());
+}
