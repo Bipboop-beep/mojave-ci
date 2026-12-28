@@ -815,7 +815,11 @@ pub fn operand_push(e: &mut Engine, this: Ptr, word0: u32, word1: u32, word2: u3
 pub fn operand_pop(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let index = e.mem.u32(this.addr() + 0x200);
     let slot = this.addr().wrapping_add(index.wrapping_mul(0x10));
-    Operand::read(e, slot).write(e, out.addr());
+    for offset in [0, 4, 8, 12] {
+        let word = e.mem.u32(slot.wrapping_add(offset));
+        e.mem.set_u32(out.addr().wrapping_add(offset), word);
+    }
+    let index = e.mem.u32(this.addr() + 0x200);
     e.mem.set_u32(this.addr() + 0x200, index.wrapping_sub(1));
     out
 }

@@ -6842,3 +6842,29 @@ fn cached_variable_load_quiets_signaling_nan() {
     assert_eq!(result.to_bits(), 0xfff8_0000_0000_1234);
     assert_eq!(e.mem.f64(v + 8).to_bits(), 0xfff0_0000_0000_1234);
 }
+
+#[test]
+fn operand_pop_copies_forward_then_reloads_the_index() {
+    const STACK: u32 = 0x0300_0000;
+    for offset in [4, 0x200] {
+        let mut e = Engine::new();
+        e.map(STACK, 0x210);
+        for i in 0..4 {
+            e.mem.set_u32(STACK + 4 * i, 7 + i);
+        }
+        e.mem.set_u32(STACK + 0x200, 0);
+        let out = Ptr::new(STACK + offset);
+        assert_eq!(
+            expression::operand_pop(&mut e, Ptr::new(STACK), out).addr(),
+            out.addr()
+        );
+        if offset == 4 {
+            for i in 1..=4 {
+                assert_eq!(e.mem.u32(STACK + 4 * i), 7);
+            }
+            assert_eq!(e.mem.u32(STACK + 0x200), u32::MAX);
+        } else {
+            assert_eq!(e.mem.u32(STACK + 0x200), 6);
+        }
+    }
+}

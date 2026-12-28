@@ -267,7 +267,12 @@ fn pop_into(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let stack = this.addr();
     let index = e.mem.u32(stack + OPERAND_INDEX);
     let slot = stack.wrapping_add(index.wrapping_mul(0x10));
-    Operand::read(e, slot).write(e, out.addr());
+    // The destination may overlap the source or the stack index.
+    for offset in [0, 4, 8, 12] {
+        let word = e.mem.u32(slot.wrapping_add(offset));
+        e.mem.set_u32(out.addr().wrapping_add(offset), word);
+    }
+    let index = e.mem.u32(stack + OPERAND_INDEX);
     e.mem.set_u32(stack + OPERAND_INDEX, index.wrapping_sub(1));
     out
 }
