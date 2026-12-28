@@ -448,6 +448,7 @@ fn log_saved_size(e: &mut Engine, header: u32, size: u32, line: u32, formats: (u
         );
         let flags = e.mem.u32(header + 5);
         let name = form_type_name(e, form);
+        let header_id = e.mem.u32(header);
         typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words formats.0, size, header_id, name, flags, line, SOURCE_FILE);
     } else {
         typed_call!(engine_core::typed::leaf::FAMILY, 0x0040_fbe0, engine_core::typed::leaf::nothing(e); words formats.1, size, line, SOURCE_FILE);
