@@ -6927,3 +6927,34 @@ fn expression_stacks_reload_indices_at_each_use() {
         );
     }
 }
+
+#[test]
+fn token_reads_the_opcode_before_testing_the_marker() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
+        }
+        world(&mut e);
+        let this = new_expression(&mut e);
+        let text = e.mem.alloc(4);
+        e.mem.write(text, b"sab\0");
+        let cursor = e.mem.alloc(4);
+        e.mem.set_u32(cursor, text);
+        let out = e.mem.alloc(8);
+        let kind = e.mem.alloc(4);
+        e.mem.read_audit_begin();
+        e.call(0x0059_3870, &[this, cursor, out, kind, 0, 0]);
+        let reads: Vec<_> = e
+            .mem
+            .read_audit_end()
+            .into_iter()
+            .filter(|(at, _)| (text..text + 4).contains(at))
+            .collect();
+        assert!(
+            reads.starts_with(&[(text, 1), (text, 1), (text, 1), (text, 1), (text + 1, 2)]),
+            "typed={typed} {reads:?}"
+        );
+        assert_eq!(e.mem.u32(cursor), text + 3);
+    }
+}

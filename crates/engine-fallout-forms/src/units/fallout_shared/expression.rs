@@ -321,19 +321,18 @@ pub fn expression_next_token(
         }
     };
     loop {
-        let byte = e.mem.u8(source);
-        if byte == 0 {
+        if e.mem.u8(source) == 0 {
             break;
         }
-        if byte == b'X' {
-            let opcode = i32::from(e.mem.i16(source.wrapping_add(1)));
-            if (0x1000..0x1280).contains(&opcode) {
-                let size = e.mem.i16(source.wrapping_add(3)).wrapping_add(5) as i32;
-                e.call(MEMCPY, &args![write, source, size]);
-                write = write.wrapping_add(size as u32);
-                source = source.wrapping_add(size as u32);
-                break;
-            }
+        let byte = e.mem.u8(source);
+        // PC 005938e8 reads the next word even for non-command tokens.
+        let opcode = i32::from(e.mem.i16(source.wrapping_add(1)));
+        if byte == b'X' && (0x1000..0x1280).contains(&opcode) {
+            let size = e.mem.i16(source.wrapping_add(3)).wrapping_add(5) as i32;
+            e.call(MEMCPY, &args![write, source, size]);
+            write = write.wrapping_add(size as u32);
+            source = source.wrapping_add(size as u32);
+            break;
         }
         match byte {
             b's' | b'l' | b'f' | b'G' | b'Z' | b'r' => {
