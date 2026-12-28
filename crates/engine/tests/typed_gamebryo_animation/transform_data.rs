@@ -892,3 +892,91 @@ fn load_binary_reaches_the_replaced_key_setters() {
     reached.check();
     report.assert_same();
 }
+
+#[test]
+fn transform_loaders_reload_the_shared_count_after_creation() {
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00a4_e5d0,
+        transform_data::load_binary(Ptr<_>, Ptr<_>)
+    ))
+    .family_with_doubles(&ANIMATION)
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        world(e);
+        stand_ins(e);
+        let this = data(e);
+        let stream = e.mem.alloc(0x300);
+        let input = e.mem.alloc(0x10);
+        e.mem.set_u32(stream + 0x24c, input);
+        e.mem.set_u32(input + 8, BINARY_READ);
+        let count = Rc::new(Cell::new(0));
+        let slot = count.clone();
+        let short = case.word(0) != 0;
+        // The value and the distances of the destination and byte count below
+        // the stream argument. The two locals swap roles after rotation.
+        let mut words = [
+            (3, 0, 12),
+            (2, 8, 12),
+            (4, 0, 8),
+            (2, 12, 8),
+            (5, 0, 8),
+            (2, 12, 8),
+        ]
+        .into_iter();
+        e.register_double(BINARY_READ, move |e, a| {
+            let (word, dest, bytes) = words.next().unwrap();
+            assert_eq!([a[0], a[2], a[4]], [input, 4, 1]);
+            assert_eq!(e.mem.u32(a[3]), 4);
+            let first = slot.get() == 0;
+            if first {
+                assert_eq!(e.mem.u32(a[1]), stream);
+                slot.set(a[1]);
+            }
+            assert_eq!(a[1] + dest, slot.get());
+            assert_eq!(a[3] + bytes, slot.get());
+            if first && short {
+                e.mem.set_u8(a[1], word as u8);
+                return 1u32.into_ret();
+            }
+            e.mem.set_u32(a[1], word);
+            4u32.into_ret()
+        });
+        let mut calls = Vec::new();
+        for (i, (create, load, size)) in [
+            (ROT_CREATE, ROT_LOAD, ROT_SIZE),
+            (POS_CREATE, POS_LOAD, POS_SIZE),
+            (SCALE_CREATE, SCALE_LOAD, SCALE_SIZE),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let creator = e.mem.u32(create + 8);
+            let loader = e.mem.u32(load + 8);
+            let size = u32::from(e.mem.u8(size + 2));
+            let initial = if i == 0 && short {
+                (stream & !0xff) | 3
+            } else {
+                3 + i as u32
+            };
+            let keys = 0x7700 + i as u32;
+            let changed = 11 + i as u32;
+            calls.push((creator, vec![stream, initial]));
+            calls.push((loader, vec![keys, changed, size]));
+            calls.push((SET_KEYS[i], vec![this, keys, changed, 2]));
+            let slot = count.clone();
+            seen.stand_in(e, creator, move |e, _| {
+                e.mem.set_u32(slot.get(), changed);
+                keys.into_ret()
+            });
+            seen.stand_in(e, loader, |_, _| Ret::default());
+            seen.stand_in(e, SET_KEYS[i], |_, _| Ret::default());
+        }
+        seen.expect(e, calls);
+        vec![this, stream]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

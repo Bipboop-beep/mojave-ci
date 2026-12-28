@@ -537,6 +537,7 @@ fn load_key_list(e: &mut Engine, this: Ptr, stream: Ptr, count_word: u32, list: 
     let load = e
         .mem
         .u32(list.load_table.wrapping_add(kind.wrapping_mul(4)));
+    let count = e.mem.u32(count_word);
     e.call(load, &args![keys, count, size_word]);
     if e.mem.u32(count_word) > 0xffff {
         e.mem.set_u32(count_word, 0xffff);
@@ -557,11 +558,12 @@ fn load_key_list(e: &mut Engine, this: Ptr, stream: Ptr, count_word: u32, list: 
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let [replace_rotation, replace_position, replace_scale] = REPLACES;
-    // Stack words: the stream argument's slot (the counts) and two locals.
-    e.with_stack(0xc, |e, slots| {
-        let count_word = slots.addr();
-        let first = slots.addr() + 4;
-        let second = slots.addr() + 8;
+    // The return address separates the two locals from the stream argument.
+    e.with_stack(0x10, |e, slots| {
+        let first = slots.addr();
+        let second = first + 4;
+        let count_word = first + 12;
+        e.mem.set_u32(count_word, stream.addr());
         let rotation = KeyList {
             kind_slot: second,
             count_slot: first,
