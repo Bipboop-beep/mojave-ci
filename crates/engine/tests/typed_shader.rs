@@ -4552,7 +4552,7 @@ fn setup_geometry_constants() {
         0x00b7_dab0,
         geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
     ))
-    .geometry(&[0x00b7_c750], |g| vec![g.shader, g.block])
+    .geometry(&[], |g| vec![g.shader, g.block])
     .max_cases(240)
     .run()
     .assert_same();
@@ -5090,7 +5090,6 @@ fn setup_geometry_constants_other_types() {
         },
         |g, _| vec![g.shader, g.block],
     )
-    .translation_calls_plainly(&[0x00b7_c750])
     .run()
     .assert_same();
 }
@@ -5571,7 +5570,6 @@ fn render_standard_typed_setups() {
         Input::Of(TWO_WAYS),
         Input::Of(BYTES),
     ])
-    .translation_calls_plainly(&[0x00b7_c750])
     .setup(|e, c| {
         let pass = typed_setups_pass(e, c);
         vec![pass, c.word(3), 1, 0]
@@ -5595,7 +5593,6 @@ fn render_skinned_typed_setups() {
         Input::Of(TWO_WAYS),
         Input::Of(BYTES),
     ])
-    .translation_calls_plainly(&[0x00b7_c750])
     .setup(|e, c| {
         let pass = typed_setups_pass(e, c);
         vec![pass, c.word(3), 1, 0]

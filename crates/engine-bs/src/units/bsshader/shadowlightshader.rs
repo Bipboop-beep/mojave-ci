@@ -2332,7 +2332,7 @@ pub fn shadow_light_shader_setup_geometry_constants(e: &mut Engine, this: Ptr, b
         let matrix_addr = matrix.addr();
         e.call(MODEL_MATRIX_00C4C2D0, &args![transform, skin, matrix_addr]);
         if skin == 0 {
-            fn_00b7c750(e, this, geometry, transform);
+            e.call(0x00b7_c750, &args![this, geometry, transform]);
         }
         let mut words = [0u32; 16];
         for (index, word) in words.iter_mut().enumerate() {
@@ -2349,26 +2349,13 @@ pub fn shadow_light_shader_setup_geometry_constants(e: &mut Engine, this: Ptr, b
                 &args![base, geometry, property, rendering],
             );
         } else {
-            let p = Ptr::new(property);
-            let r = Ptr::new(rendering);
-            shadow_light_shader_setup_geometry_constants_lights(
-                e,
-                p,
-                r,
-                words,
-                Ptr::new(transform),
-                pass_type,
-                skin,
-            );
+            let p: Ptr = Ptr::new(property);
+            let r: Ptr = Ptr::new(rendering);
+            e.call(0x00b7_8a90, &args![p, r, words, transform, pass_type, skin]);
             e.call(0x00b7_ba70, &args![this, p, r, geometry, fog_word]);
             e.call(0x00b7_b730, &args![this, r, pass_type, skin, transform]);
             e.call(0x00b7_b930, &args![this, block, skin, transform]);
-            shadow_light_shader_setup_geometry_constants_eye_pos(
-                e,
-                pass_type,
-                Ptr::new(transform),
-                words,
-            );
+            e.call(0x00b7_8ef0, &args![pass_type, transform, words]);
             e.call(0x00b7_9050, &args![this, skin]);
             e.call(0x00b7_90d0, &args![this, p]);
             e.call(0x00b7_9180, &args![this, geometry]);

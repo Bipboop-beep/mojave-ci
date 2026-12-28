@@ -56,6 +56,8 @@
     ("shader property", 0xd0, 0x108, false, &[0x00b8_64d0, 0x00bb_bdf0, 0x00bb_ef90], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),
     ("shader property", 0x118, 0x134, false, &[0x00b8_64d0], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),
     ("shader property", 0x1c, 0x20, false, &[0x00b7_b930], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),
+    ("shader property", 0x20, 0x24, false, &[0x00b7_8a90], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),
+    ("shader property", 0x6c, 0x70, false, &[0x00b7_8a90], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),
     ("shader property", 0x20, 0x24, false, &[0x00b7_95b0], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),
     ("shader property", 0xe0, 0xe4, false, &[0x00b7_96f0], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),
     ("shader property", 0xe4, 0xe8, false, &[0x00b7_90d0], "draw family's next agent: the shader classes' own property fields and what they point to (water light list, grass instance data, leaf data)"),

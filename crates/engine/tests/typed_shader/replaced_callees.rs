@@ -52,7 +52,6 @@ fn geometry_constants_reach_the_replaced_set_ups() {
         geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
     ))
     .replaced_case()
-    .translation_calls_plainly(&[0x00b7_c750])
     .inputs(&[
         Input::Of(&[0x10, 6, 8, 0x93, 0xfe, 0x231, 4, 5, 0x250, 0x251]),
         // Skinned; the block's word that the ambient set-up and the toggles get, with a pixel map or
@@ -230,6 +229,57 @@ fn geometry_textures_reach_the_replaced_stage_set_ups() {
             e.mem.set_u8(rendering + 0xb, 0x55);
             ret(0x5a5a_5a5a)
         });
+        vec![g.shader, g.block]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}
+
+#[test]
+fn geometry_reaches_world_lights_and_eye() {
+    const WORLD: u32 = 0x00b7_c750;
+    const LIGHTS: u32 = 0x00b7_8a90;
+    const EYE: u32 = 0x00b7_8ef0;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x00b7_dab0,
+        geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
+    ))
+    .replaced_case()
+    .inputs(&[Input::Of(&[0x10, 4, 5, 0x250, 0x251]), Input::Flag])
+    .setup(move |e, c| {
+        let mut shape = Shape::plain();
+        shape.pass_type = c.word(0);
+        shape.kind = c.word(0) as u16;
+        shape.skinned = c.word(1) != 0;
+        let g = geometry_shape(e, &shape);
+        let transform = g.transform();
+        let matrix: [u32; 16] = std::array::from_fn(|i| 0x3f00_1000 + i as u32);
+        e.register_double(0x00c4_c2d0, move |e, a| {
+            for (i, word) in matrix.iter().enumerate() {
+                e.mem.set_u32(a[2] + 4 * i as u32, *word);
+            }
+            ret(0)
+        });
+        let mut calls = Vec::new();
+        if g.skin == 0 {
+            calls.push((WORLD, vec![g.shader, g.geometry, transform]));
+        }
+        if g.pass_type == 0x10 {
+            let mut lights = vec![g.property, g.rendering];
+            lights.extend(matrix);
+            lights.extend([transform, g.pass_type, g.skin]);
+            calls.push((LIGHTS, lights));
+            let mut eye = vec![g.pass_type, transform];
+            eye.extend(matrix);
+            calls.push((EYE, eye));
+        }
+        seen.expect(e, calls);
+        for address in [WORLD, LIGHTS, EYE] {
+            seen.stand_in(e, address, |_, _| ret(0x5a5a_5a5a));
+        }
         vec![g.shader, g.block]
     })
     .run();

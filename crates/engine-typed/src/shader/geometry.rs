@@ -1530,7 +1530,12 @@ fn geometry_constants_with(e: &mut Engine, this: Ptr, block: Ptr, transform: u32
         } else {
             let p = Ptr::new(property);
             let r = Ptr::new(rendering);
-            lights(e, p, r, words, Ptr::new(transform), pass_type, skin);
+            typed_call!(
+                FAMILY,
+                0x00b7_8a90,
+                lights_words(e, &args![p, r, words, transform, pass_type, skin]);
+                words p, r, words, transform, pass_type, skin
+            );
             typed_call!(
                 FAMILY,
                 0x00b7_ba70,
@@ -1546,7 +1551,12 @@ fn geometry_constants_with(e: &mut Engine, this: Ptr, block: Ptr, transform: u32
                 0x00b7_b930,
                 shadow_proj(e, this, Ptr::new(block), skin, Ptr::new(transform))
             );
-            eye_pos(e, pass_type, Ptr::new(transform), words);
+            typed_call!(
+                FAMILY,
+                0x00b7_8ef0,
+                eye_pos_words(e, &args![pass_type, transform, words]);
+                words pass_type, transform, words
+            );
             typed_call!(FAMILY, 0x00b7_9050, vertex_entry_12(e, this, skin));
             typed_call!(FAMILY, 0x00b7_90d0, vertex_entry_15(e, this, p));
             typed_call!(
