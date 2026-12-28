@@ -2752,3 +2752,67 @@ fn failed_copy_allocation_skips_the_source_item_lookup() {
         assert_eq!(e.mem.u32(CONFIG), CONFIG + 0x60);
     }
 }
+
+#[test]
+fn load_game_quiets_the_value_and_reads_master_after_the_buffer_call() {
+    let mut e = Engine::new();
+    locals_world(&mut e);
+    let this = locals_raw(&mut e, 0, 0, 0);
+    e.mem.set_u32(CONFIG, CONFIG + 0x40);
+    e.mem.set_u32(CONFIG + 0x40, 0x00ff_1110);
+    e.mem.set_u32(CONFIG + 0x48, 0x00ff_1120);
+    e.register(0x00ff_1110, |_, _| ret(0x14));
+    e.register_double(0x00ff_1120, move |e, _| {
+        e.mem.set_u32(this, 42);
+        ret(0)
+    });
+    e.register(0x0086_4a60, |_, _| ret(1));
+    e.register(0x0086_4980, |e, a| {
+        if a[2] == 8 {
+            e.mem.set_f64(a[1], f64::from_bits(0xfff0_0000_0000_1234));
+        }
+        ret(0)
+    });
+    e.register(0x005a_9290, |e, a| {
+        e.mem.set_u32(CONFIG + 8, a[2]);
+        e.mem.set_u32(CONFIG + 12, a[3]);
+        ret(0)
+    });
+    e.register(0x005e_24d0, |_, _| ret(0));
+    e.register(0x005e_2730, |e, a| {
+        e.mem.set_u32(CONFIG + 16, a[1]);
+        ret(0)
+    });
+    tesscript::script_locals_load_game(&mut e, Ptr::new(this), Ptr::new(CONFIG));
+    assert_eq!(e.mem.f64(CONFIG + 8).to_bits(), 0xfff8_0000_0000_1234);
+    assert_eq!(e.mem.u32(CONFIG + 16), 42);
+}
+
+#[test]
+fn old_load_quiets_the_value_before_set_variable() {
+    for version in [0x74, 0x75] {
+        let mut e = Engine::new();
+        locals_world(&mut e);
+        let this = locals_raw(&mut e, 0, 0, 0);
+        e.register(0x0086_2110, |_, _| ret(0));
+        e.register_double(0x008d_f040, move |_, _| ret(version));
+        e.register(0x0085_79e0, |e, a| {
+            match a[2] {
+                1 => e.mem.set_u8(a[1], 0),
+                2 => e.mem.set_u16(a[1], 1),
+                4 => e.mem.set_u32(a[1], 17),
+                8 => e.mem.set_f64(a[1], f64::from_bits(0x7ff0_0000_0000_1234)),
+                _ => panic!("unexpected field size"),
+            }
+            ret(0)
+        });
+        e.register(0x005a_9290, |e, a| {
+            assert_eq!(a[1], 17);
+            e.mem.set_u32(CONFIG + 8, a[2]);
+            e.mem.set_u32(CONFIG + 12, a[3]);
+            ret(0)
+        });
+        tesscript::fn_005a9950(&mut e, Ptr::new(this));
+        assert_eq!(e.mem.f64(CONFIG + 8).to_bits(), 0x7ff8_0000_0000_1234);
+    }
+}
