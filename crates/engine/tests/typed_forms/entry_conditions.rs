@@ -3232,51 +3232,66 @@ fn tes_idle_form_check_idle_file_paths() {
 }
 
 #[test]
+fn tesnpc_copy_quiets_signaling_nans() {
+    let mut e = Engine::new();
+    let args = world(&mut e, NPC_COPY, 0);
+    e.register(0x0060_3790, |_, _| Ret::default());
+    entry_conditions::tesnpc_copy(&mut e, Ptr::new(args[0]), Ptr::new(args[1]));
+    assert_eq!(e.mem.u32(args[0] + 0x1f4), 0x7fc0_1234);
+    assert_eq!(e.mem.u32(args[0] + 0x1f8), 0xffc0_5678);
+}
+
+const NPC_COPY: &[Setup] = &[
+    Arguments(&[At(0), At(1)]),
+    Region(0, 0x1fc),
+    Region(1, 0x1fc),
+    // Both x87 copies quiet signaling NaNs while retaining sign and payload.
+    Set32(Member(1, 0x1f4), Bits(0x7f80_1234)),
+    Set32(Member(1, 0x1f8), Bits(0xff80_5678)),
+    Answer(0x0040_1170, &[Bits(0x2a)]),
+    Answer(0x0047_f190, &[Sample(3)]),
+    Answer(0x0048_d630, &[Sample(4)]),
+    Answer(0x0047_bdd0, &[Sample(5)]),
+    Answer(0x0048_b870, &[Sample(6)]),
+    Answer(0x0047_d220, &[Sample(7)]),
+    Answer(0x0048_7240, &[Sample(8)]),
+    Answer(0x0048_0000, &[Sample(9)]),
+    Answer(0x0048_70f0, &[Sample(10)]),
+    Answer(0x0048_9430, &[Sample(11)]),
+    Answer(0x0048_cce0, &[Sample(12)]),
+    Answer(0x0048_1c80, &[Sample(13)]),
+    Answer(0x0047_fb50, &[Sample(14)]),
+    Answer(0x0047_86e0, &[Sample(15)]),
+    Answer(0x0063_4890, &[Sample(16)]),
+    Answer(0x0040_1460, &[Sample(17)]),
+    Answer(0x0050_2430, &[Sample(18)]),
+    Slot(1, 0x188, &[Sample(20)]),
+    Slot(0, 0x18c, &[Sample(21)]),
+    SlotAt(Member(1, 0x30), 128, 0x58, &[Sample(22)]),
+    SlotAt(Member(0, 0x30), 129, 0x5c, &[Sample(23)]),
+    Region(2, 8),
+    Set32(Member(2, 4), Zero),
+    Set32(Global(0x011d_ea3c), Zero),
+    Answer(0x0060_2170, &[At(3), At(2), At(3)]),
+    Answer(0x0047_0470, &[Sample(25)]),
+    Answer(0x0060_3b50, &[Sample(26)]),
+    Answer(0x0060_2130, &[Sample(27)]),
+    Answer(0x0060_2150, &[Sample(28)]),
+    Answer(0x0041_69d0, &[Sample(29)]),
+    Answer(0x0090_5820, &[Sample(30)]),
+    Answer(0x0060_1800, &[Sample(31), Sample(32)]),
+    Answer(0x0065_29a0, &[Sample(33)]),
+    Answer(0x004c_0cd0, &[Sample(34)]),
+];
+
+#[test]
 fn tesnpc_copy_paths() {
     Diff::new(entry!(0x0060_35e0, entry_conditions::tesnpc_copy(Ptr, Ptr)))
         .family(&LEAVES)
         .with_paths(
             &[
                 &[Arguments(&[Zero, Zero]), Answer(0x0040_1170, &[Zero])],
-                &[
-                    Arguments(&[At(0), At(1)]),
-                    Region(0, 0x1fc),
-                    Region(1, 0x1fc),
-                    Answer(0x0040_1170, &[Bits(0x2a)]),
-                    Answer(0x0047_f190, &[Sample(3)]),
-                    Answer(0x0048_d630, &[Sample(4)]),
-                    Answer(0x0047_bdd0, &[Sample(5)]),
-                    Answer(0x0048_b870, &[Sample(6)]),
-                    Answer(0x0047_d220, &[Sample(7)]),
-                    Answer(0x0048_7240, &[Sample(8)]),
-                    Answer(0x0048_0000, &[Sample(9)]),
-                    Answer(0x0048_70f0, &[Sample(10)]),
-                    Answer(0x0048_9430, &[Sample(11)]),
-                    Answer(0x0048_cce0, &[Sample(12)]),
-                    Answer(0x0048_1c80, &[Sample(13)]),
-                    Answer(0x0047_fb50, &[Sample(14)]),
-                    Answer(0x0047_86e0, &[Sample(15)]),
-                    Answer(0x0063_4890, &[Sample(16)]),
-                    Answer(0x0040_1460, &[Sample(17)]),
-                    Answer(0x0050_2430, &[Sample(18)]),
-                    Slot(1, 0x188, &[Sample(20)]),
-                    Slot(0, 0x18c, &[Sample(21)]),
-                    SlotAt(Member(1, 0x30), 128, 0x58, &[Sample(22)]),
-                    SlotAt(Member(0, 0x30), 129, 0x5c, &[Sample(23)]),
-                    Region(2, 8),
-                    Set32(Member(2, 4), Zero),
-                    Set32(Global(0x011d_ea3c), Zero),
-                    Answer(0x0060_2170, &[At(3), At(2), At(3)]),
-                    Answer(0x0047_0470, &[Sample(25)]),
-                    Answer(0x0060_3b50, &[Sample(26)]),
-                    Answer(0x0060_2130, &[Sample(27)]),
-                    Answer(0x0060_2150, &[Sample(28)]),
-                    Answer(0x0041_69d0, &[Sample(29)]),
-                    Answer(0x0090_5820, &[Sample(30)]),
-                    Answer(0x0060_1800, &[Sample(31), Sample(32)]),
-                    Answer(0x0065_29a0, &[Sample(33)]),
-                    Answer(0x004c_0cd0, &[Sample(34)]),
-                ],
+                NPC_COPY,
             ],
             true,
         )
