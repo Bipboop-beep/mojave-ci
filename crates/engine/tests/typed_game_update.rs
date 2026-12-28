@@ -2639,15 +2639,21 @@ fn player_scene(e: &mut Engine, knobs: u32, place: u32, found: u32, vats: u32) -
     main
 }
 
-/// Only the grid reads remain in place inside the point test, including under the player update.
-const CELL_GRID_READS: &[u32] = &[0x0054_4c30, 0x0054_4c60];
+// The typed grid readers still inline GetExteriorData and its interior test.
+// Use the original translations for this subtree so every nested call compares.
+fn translated_grid_reader(e: &mut Engine, addr: u32) {
+    let (_, reader) = engine::units::fallout_shared::tesobjectcell::funcs()
+        .into_iter()
+        .find(|row| row.0 == addr)
+        .unwrap();
+    e.register_double(addr, move |e, a| reader(e, a));
+}
 
 #[test]
 fn game_update_player() {
     Diff::new(entry!(0x0086_f940, frame::update_player(u32)))
         .steps()
         .local_at(0x0055_0200, 1, 12)
-        .ignore_calls(CELL_GRID_READS)
         .family_with_doubles(&engine_typed::crt::CRT)
         .inputs(&[
             Input::Of(&[0x10, 0x11, 0x02, 0x06, 0x18, 0x08, 0x00, 0x16, 0x30, 0x38]),
@@ -2659,6 +2665,11 @@ fn game_update_player() {
             let main = player_scene(e, case.word(0), case.word(1), case.word(2), case.word(3));
             vec![main]
         })
+        .standing_in(
+            &game_update::GAME_UPDATE,
+            &[0x0054_4c30, 0x0054_4c60, 0x0054_45d0],
+            translated_grid_reader,
+        )
         .run()
         .assert_same();
 }
@@ -2822,7 +2833,6 @@ fn game_update_cell_readers() {
     // cell), on a cell border, a NaN.
     Diff::new(entry!(0x0055_0200, frame::cell_holds_point(u32, u32) -> bool))
         .steps()
-        .ignore_calls(CELL_GRID_READS)
         .family(&engine_typed::crt::CRT)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -2850,6 +2860,11 @@ fn game_update_cell_readers() {
             e.mem.set_u32(point + 4, case.word(2));
             vec![cell, point]
         })
+        .standing_in(
+            &game_update::GAME_UPDATE,
+            &[0x0054_4c30, 0x0054_4c60, 0x0054_45d0],
+            translated_grid_reader,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_1530, frame::tes_running_cell_tests(u32) -> bool))
@@ -4477,7 +4492,6 @@ fn game_update_player_update_through_its_slot() {
         .players()
         .ignore_calls(STEP_IN_PLACE)
         .local_at(0x0055_0200, 1, 12)
-        .ignore_calls(CELL_GRID_READS)
         .family_with_doubles(&engine_typed::crt::CRT)
         .inputs(&[
             Input::Of(&[1, 2, 3, 4]),
@@ -8322,4 +8336,50 @@ fn cell_holds_point_reaches_replaced_rounding() {
     let inside = e.call(0x0055_0200, &[cell, point]).bool();
     assert_eq!(*calls.borrow(), [4096.0, -8192.0]);
     assert!(inside);
+}
+
+#[path = "support/stand_ins.rs"]
+#[allow(dead_code)]
+mod reached;
+
+#[test]
+fn exterior_point_reaches_grid_reads_in_order() {
+    let reached = reached::Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(0x0055_0200, frame::cell_holds_point(u32, u32) -> bool))
+        .family_with_doubles(&game_update::GAME_UPDATE)
+        .family_with_doubles(&engine_typed::crt::CRT)
+        .inputs(&[Input::Flag])
+        .setup(move |e, case| {
+            const ROUND: u32 = 0x0040_6d90;
+            const X: u32 = 0x0054_4c30;
+            const Y: u32 = 0x0054_4c60;
+            let cell = e.mem.alloc(0x80);
+            let point = e.mem.alloc(12);
+            e.mem.set_f32(point, 1.0);
+            e.mem.set_f32(point + 4, 2.0);
+            let mut calls = vec![
+                (ROUND, vec![1.0f32.to_bits()]),
+                (ROUND, vec![2.0f32.to_bits()]),
+                (X, vec![cell]),
+            ];
+            let same = case.word(0) != 0;
+            if same {
+                calls.push((Y, vec![cell]));
+            }
+            seen.expect(e, calls);
+            seen.stand_in(e, ROUND, |_, a| {
+                ret(if a[0] == 1.0f32.to_bits() {
+                    4096
+                } else {
+                    (-8192i32) as u32
+                })
+            });
+            seen.stand_in(e, X, move |_, _| ret(if same { 1 } else { 0x101 }));
+            seen.stand_in(e, Y, |_, _| ret((-2i32) as u32));
+            vec![cell, point]
+        })
+        .run();
+    reached.check();
+    report.assert_same();
 }

@@ -485,9 +485,8 @@ fn holds(e: &mut Engine, cell: u32, point: u32) -> bool {
     };
     let cell_x = coordinate(e, point);
     let cell_y = coordinate(e, point.wrapping_add(4));
-    let data = exterior_data(e, cell);
-    let grid = |at: u32| if data == 0 { 0 } else { e.mem.u32(at) as i32 };
-    cell_x == grid(data) && cell_y == grid(data.wrapping_add(4))
+    cell_x == typed_call!(FAMILY, 0x0054_4c30, cell_grid_x(e, cell))
+        && cell_y == typed_call!(FAMILY, 0x0054_4c60, cell_grid_y(e, cell))
 }
 
 // Typed from 00550200
