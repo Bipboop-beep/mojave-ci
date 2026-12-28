@@ -2596,3 +2596,26 @@ fn free_lists_reload_the_head_and_item_before_pop() {
         assert_eq!(e.mem.u32(CONFIG + field), 0);
     }
 }
+
+#[test]
+fn copying_actions_reloads_the_source_slot() {
+    let mut e = Engine::new();
+    locals_world(&mut e);
+    let this = locals_raw(&mut e, 0, 0, 0);
+    let source = locals_raw(&mut e, CONFIG + 0x40, 0, 0);
+    e.mem.set_u32(CONFIG + 0x40, CONFIG + 0x60);
+    e.mem.set_u32(CONFIG + 0x50, CONFIG + 0x70);
+    e.mem.set_u32(CONFIG + 0x70, 42);
+    e.register(0x0044_ddc0, |e, a| ret(e.mem.u32(a[0] + 8)));
+    e.register(0x0082_56d0, |_, _| ret(0));
+    e.register(0x0068_15c0, |e, args| {
+        let offset = e.mem.u32(CONFIG);
+        e.mem.set_u32(CONFIG, 0x10);
+        ret(args[0] + offset)
+    });
+    e.register(0x0072_6070, |_, _| ret(0));
+    tesscript::fn_005a8f40(&mut e, Ptr::new(this), source);
+    let head = e.mem.u32(this + 8);
+    let item = e.mem.u32(head);
+    assert_eq!(e.mem.u32(item), 42);
+}
