@@ -768,6 +768,7 @@ fn binary(
 pub fn operator_push(e: &mut Engine, this: Ptr, value: u32) {
     let index = e.mem.u32(this.addr() + 0x100).wrapping_add(1);
     e.mem.set_u32(this.addr() + 0x100, index);
+    let index = e.mem.u32(this.addr() + 0x100);
     e.mem
         .set_u32(this.addr().wrapping_add(index.wrapping_mul(4)), value);
 }
@@ -777,6 +778,7 @@ pub fn operator_push(e: &mut Engine, this: Ptr, value: u32) {
 pub fn operator_pop(e: &mut Engine, this: Ptr) -> u32 {
     let index = e.mem.u32(this.addr() + 0x100);
     let value = e.mem.u32(this.addr().wrapping_add(index.wrapping_mul(4)));
+    let index = e.mem.u32(this.addr() + 0x100);
     e.mem.set_u32(this.addr() + 0x100, index.wrapping_sub(1));
     value
 }
@@ -805,6 +807,7 @@ pub fn operator_clear(e: &mut Engine, this: Ptr) {
 pub fn operand_push(e: &mut Engine, this: Ptr, word0: u32, word1: u32, word2: u32, word3: u32) {
     let index = e.mem.u32(this.addr() + 0x200).wrapping_add(1);
     e.mem.set_u32(this.addr() + 0x200, index);
+    let index = e.mem.u32(this.addr() + 0x200);
     let slot = this.addr().wrapping_add(index.wrapping_mul(0x10));
     Operand([word0, word1, word2, word3]).write(e, slot);
 }

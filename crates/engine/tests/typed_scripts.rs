@@ -6888,3 +6888,42 @@ fn immediate_operands_advance_the_offset_after_writing_the_result() {
         assert_eq!(e.mem.u32(OUT), expected);
     }
 }
+
+#[test]
+fn expression_stacks_reload_indices_at_each_use() {
+    for typed in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        if typed {
+            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
+        }
+        let stack = e.mem.alloc(0x204);
+        let op = stack + 0x100;
+        let operand = stack + 0x200;
+        e.mem.set_u32(op, u32::MAX);
+        e.mem.set_u32(operand, u32::MAX);
+        e.mem.read_audit_begin();
+        e.call(0x0059_4b80, &[stack, 7]);
+        let popped = e.call(0x0059_4bc0, &[stack]).u32();
+        e.call(0x0059_4c80, &[stack, 1, 2, 3, 4]);
+        let reads: Vec<_> = e
+            .mem
+            .read_audit_end()
+            .into_iter()
+            .filter(|(at, _)| (stack..stack + 0x204).contains(at))
+            .collect();
+        assert_eq!(popped, 7);
+        assert_eq!(
+            reads,
+            [
+                (op, 4),
+                (op, 4),
+                (op, 4),
+                (stack, 4),
+                (op, 4),
+                (operand, 4),
+                (operand, 4)
+            ],
+            "typed={typed}"
+        );
+    }
+}
