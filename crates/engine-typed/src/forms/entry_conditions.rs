@@ -2222,9 +2222,15 @@ pub fn tesnpc_copy(e: &mut Engine, this: Ptr, source: Ptr) {
     e.inline_helper()
         .call(0x0060_3790, &engine_core::args![this, source]);
     let height = e.mem.f32(source.byte_add(F_HEIGHT).addr());
-    e.mem.set_f32(this.byte_add(F_HEIGHT).addr(), height);
+    e.mem.set_f32(
+        this.byte_add(F_HEIGHT).addr(),
+        engine_core::x87::x87_quiet(height),
+    );
     let weight = e.mem.f32(source.byte_add(F_WEIGHT).addr());
-    e.mem.set_f32(this.byte_add(F_WEIGHT).addr(), weight);
+    e.mem.set_f32(
+        this.byte_add(F_WEIGHT).addr(),
+        engine_core::x87::x87_quiet(weight),
+    );
 }
 
 // Typed from 00604250

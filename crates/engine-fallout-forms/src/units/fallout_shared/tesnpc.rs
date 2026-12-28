@@ -607,9 +607,9 @@ pub fn tesnpc_copy(e: &mut Engine, this: Ptr<TESNPC>, source: Ptr<TESNPC>) {
     );
     e.inline_helper().call(0x0060_3790, &args![this, source]);
     let height = e.get(source, TESNPC::fHeight);
-    e.set(this, TESNPC::fHeight, height);
+    e.set(this, TESNPC::fHeight, x87_quiet(height));
     let weight = e.get(source, TESNPC::fWeight);
-    e.set(this, TESNPC::fWeight, weight);
+    e.set(this, TESNPC::fWeight, x87_quiet(weight));
 }
 
 // Translated from 00603790 (decompiled, FalloutNV.exe 1.4.0.525)
