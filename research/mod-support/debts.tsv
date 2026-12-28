@@ -1,5 +1,5 @@
 path	caller	callee	reason
-crates/engine-typed/src/crt/fdiv.rs	divide_st0_by_st1_kept_on	00ed6ae1	Existing local call of divide_st0_by_st1_kept needs a dispatch comparison before conversion.
+crates/engine-typed/src/crt/fdiv.rs	divide_st0_by_st1_kept_on	00ed6ae1	A registered form rounds ST1 and the quotient to doubles; FSCALE takes both unrounded. Dispatch only when this address is replaced.
 crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6414	SKIP: The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
 crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed641f	SKIP: The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
 crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed642a	SKIP: The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
@@ -48,6 +48,6 @@ crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6846	SKIP: The original j
 crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6866	SKIP: The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
 crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed687a	SKIP: The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
 crates/engine-typed/src/crt/fdiv.rs	fdiv_registers	00ed6892	SKIP: The original jumps through jmp [eax*4+0x11c259e] with operands on the x87 stack. Verify the stack ABI first.
-crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	Existing local call of fprem_body needs a dispatch comparison before conversion.
-crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	Existing local call of fprem_body needs a dispatch comparison before conversion.
-crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted_on	00ed6cfc	Existing local call of fprem_adjusted needs a dispatch comparison before conversion.
+crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	A registered form loses the remainder in ST0 when it is below a double's range. Dispatch only when this address is replaced.
+crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted	00ed6af6	A registered form loses the remainder in ST0 when it is below a double's range. Dispatch only when this address is replaced.
+crates/engine-typed/src/crt/fdiv.rs	fprem_adjusted_on	00ed6cfc	The loop at 00ec9146 to 00ec915d needs both registers at full width. Dispatch only when this address is replaced.
