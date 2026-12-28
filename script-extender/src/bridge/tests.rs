@@ -739,6 +739,34 @@ fn a_dll_sees_the_files_of_this_run(e: &mut Engine) {
             }
         }
     }
+    // By another spelling of the name, and a folder, which has no size.
+    std::fs::create_dir_all(dir.join("folder")).unwrap();
+    let other = path("NEW.FOS").replace('\\', "/");
+    for (name, size) in [(other, 300), (path("folder"), 0)] {
+        let at = put(e, &name);
+        assert_eq!(
+            windows(e, "GetFileAttributesExA", &[at, 0, to]),
+            1,
+            "{name}"
+        );
+        let got = e.mem.u32(to + 32);
+        if got != size {
+            wrong.push(format!("{name} has {got} bytes, not {size}"));
+        }
+    }
+    // A program file the run wrote over: `MapAndLoad` hands out its number of sections.
+    let mut program = vec![0; 0x200];
+    program[60] = 0x80;
+    std::fs::write(dir.join("mapped.dll"), &program).unwrap();
+    program[0x86] = 3;
+    write(e, "mapped.dll", &program);
+    let at = put(e, &path("mapped.dll"));
+    let map = win::resolve(e, "imagehlp.dll", "MapAndLoad");
+    assert_eq!(run(e, map, &[at, 0, to, 0, 1]), 1);
+    let sections = e.mem.u32(to + 20);
+    if sections != 3 {
+        wrong.push(format!("MapAndLoad: {sections} sections, not 3"));
+    }
     let gone = put(e, &path("other.fos"));
     assert_eq!(windows(e, "DeleteFileA", &[gone]), 1);
     assert_eq!(windows(e, "GetFileAttributesExA", &[gone, 0, to]), 0);
