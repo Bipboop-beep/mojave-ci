@@ -374,10 +374,10 @@ pub fn fn_005a8f40(e: &mut Engine, this: Ptr<ScriptLocals>, source: u32) {
     }
     let mut destination = e.get(this, ScriptLocals::m_pActionList);
     while node != 0 {
-        let original = list_item(e, node);
-        if original == 0 {
+        if list_item(e, node) == 0 {
             break;
         }
+        let original = list_item(e, node);
         let copy = new_block(e, 8);
         let form = e.mem.u32(original);
         let flags = e.mem.u32(original + 4);
