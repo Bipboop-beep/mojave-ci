@@ -125,8 +125,8 @@ the script extender, JIP LN NVSE and UI Organizer built in. In normal play
 MCI can't load external 32-bit plugin DLLs. Some Linux packages have an
 experimental mode that loads your own xNVSE and its plugins, with the
 GOG version of the game only. Their READ ME says how. The public playtest
-package leaves it out. BUILD.txt in each package says so when the mode
-is missing.
+package leaves it out. BUILD.txt in each Linux package says so when the
+mode is missing.
 
 **Maintenance.** As part of Project Purity we're cleaning up the code
 and splitting it into modules so it stays easy to read, maintain and
