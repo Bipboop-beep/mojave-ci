@@ -179,6 +179,7 @@ fn near_bottom(value: f64) -> bool {
 fn push_operator(e: &Engine, stack: u32, value: u32) {
     let index = e.mem.u32(stack + OPERATOR_INDEX).wrapping_add(1);
     e.mem.set_u32(stack + OPERATOR_INDEX, index);
+    let index = e.mem.u32(stack + OPERATOR_INDEX);
     e.mem
         .set_u32(stack.wrapping_add(index.wrapping_mul(4)), value);
 }
@@ -187,6 +188,7 @@ fn push_operator(e: &Engine, stack: u32, value: u32) {
 fn pop_operator(e: &Engine, stack: u32) -> u32 {
     let index = e.mem.u32(stack + OPERATOR_INDEX);
     let value = e.mem.u32(stack.wrapping_add(index.wrapping_mul(4)));
+    let index = e.mem.u32(stack + OPERATOR_INDEX);
     e.mem.set_u32(stack + OPERATOR_INDEX, index.wrapping_sub(1));
     value
 }
@@ -205,6 +207,7 @@ fn operators_full(e: &Engine, stack: u32) -> bool {
 fn push_operand(e: &Engine, stack: u32, operand: Operand) {
     let index = e.mem.u32(stack + OPERAND_INDEX).wrapping_add(1);
     e.mem.set_u32(stack + OPERAND_INDEX, index);
+    let index = e.mem.u32(stack + OPERAND_INDEX);
     operand.write(e, stack.wrapping_add(index.wrapping_mul(0x10)));
 }
 
