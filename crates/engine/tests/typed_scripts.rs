@@ -6868,3 +6868,23 @@ fn operand_pop_copies_forward_then_reloads_the_index() {
         }
     }
 }
+
+#[test]
+fn immediate_operands_advance_the_offset_after_writing_the_result() {
+    const OUT: u32 = 0x0300_0000;
+    const CODE: u32 = OUT + 0x20;
+    for (marker, expected) in [(b'n', 4), (b'z', 15)] {
+        let mut e = Engine::new();
+        e.map(OUT, 0x100);
+        e.mem.set_u8(CODE, marker);
+        e.mem.set_u32(CODE + 1, 7);
+        e.register(0x0040_1460, |e, a| {
+            let bits = e.mem.u64(a[1]);
+            e.mem.set_u64(a[0], bits);
+            Ret::default()
+        });
+        // The output aliases the offset. The low word becomes 0 for 7.0 or 7 for a raw copy.
+        assert!(value::read_operand(&mut e, OUT, CODE, OUT, 0, 0, 0, OUT, 0));
+        assert_eq!(e.mem.u32(OUT), expected);
+    }
+}

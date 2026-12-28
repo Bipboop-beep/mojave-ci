@@ -356,7 +356,7 @@ pub fn read_operand(
             let at = e.mem.u32(offset);
             let value = e.mem.i32(code.wrapping_add(at));
             e.mem.set_f64(out, f64::from(value));
-            e.mem.set_u32(offset, at.wrapping_add(4));
+            e.mem.set_u32(offset, e.mem.u32(offset).wrapping_add(4));
             return true;
         }
         b'z' => {
@@ -366,7 +366,7 @@ pub fn read_operand(
                 0x0040_1460,
                 crt::mem::memcpy_wrapper(e, Ptr::new(out), Ptr::new(code.wrapping_add(at)), 8)
             );
-            e.mem.set_u32(offset, at.wrapping_add(8));
+            e.mem.set_u32(offset, e.mem.u32(offset).wrapping_add(8));
             return true;
         }
         _ => {}
