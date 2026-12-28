@@ -2500,8 +2500,8 @@ pub fn fn_005ab7f0(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
     let mut node = source;
     while node != 0 && !list_is_empty(e, node) {
         let block = new_block(e, 0x10);
-        let item = list_item(e, node);
         let copy = if block != 0 {
+            let item = list_item(e, node);
             typed_call!(
                 FAMILY,
                 0x005a_b8b0,
@@ -2547,8 +2547,8 @@ pub fn fn_005ab930(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
     let mut node = source;
     while node != 0 && !list_is_empty(e, node) {
         let block = new_block(e, 0x20);
-        let item = list_item(e, node);
         let copy = if block != 0 {
+            let item = list_item(e, node);
             typed_call!(
                 crate::forms::FAMILY,
                 0x005e_2910,
