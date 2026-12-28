@@ -2823,7 +2823,10 @@ fn typed_cross_file_findings(
         // A call of an overridable function, in any file.
         for call in direct_calls(code, &overridable_names, &imports) {
             let list = &overridable_names[&call.called.name];
-            let same_file = list.iter().any(|r| r.rel == *rel);
+            // The registration may stay in the parent of the module that holds the function.
+            let same_file = list
+                .iter()
+                .any(|r| r.rel == *rel || r.module == module_of_file(rel));
             if call.called.bare && !same_file && defines_locally(code, &call.called.name) {
                 continue;
             }
@@ -6485,6 +6488,23 @@ mod typed_rules {
             "// hooked(e)\nfn f() { let s = \"hooked(e)\"; }\n",
         ] {
             assert_eq!(findings(ROW_1, &[("a.rs", OWNER), ("b.rs", other)]), NONE, "{other}");
+        }
+    }
+
+    /// A function moved into a child module while its registration stays in the parent: a bare
+    /// call beside it still counts.
+    #[test]
+    fn a_direct_call_counts_beside_a_function_registered_by_its_parent() {
+        const PARENT: &str = "use child::hooked;\nmod child;\npub fn funcs() -> Vec<(u32, AbiFn)> {\n    vec![entry!(0x0012_3450, hooked())]\n}\n";
+        for call in ["hooked(e)", "self::hooked(e)"] {
+            let child = format!(
+                "pub fn hooked(e: &mut Engine) {{}}\nfn f(e: &mut Engine) {{\n    {call};\n}}\n"
+            );
+            let files = [("a.rs", PARENT), ("a/child.rs", child.as_str())];
+            assert_eq!(findings("00123450\t1\tJIP\n", &files), NONE, "{call}");
+            let found = findings("00123450\t0\tJIP\n", &files);
+            assert_eq!(found.len(), 1, "{call}: {found:?}");
+            assert!(found[0].contains("a/child.rs:3"), "{call}: {found:?}");
         }
     }
 

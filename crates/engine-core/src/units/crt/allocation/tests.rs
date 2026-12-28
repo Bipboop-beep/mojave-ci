@@ -66,6 +66,7 @@ mod cases {
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x00ec_d31f, &[0]).u32(), u32::MAX);
         assert_eq!(calls_to(&e, 0x00ec_7c30), [vec![0; 5]]);
+        assert_eq!(calls_to(&e, ERRNO), [Vec::<u32>::new()]);
     }
 
     #[test]
@@ -143,6 +144,25 @@ mod cases {
             123u32.into_ret()
         });
         assert_eq!(e.call(0x00ec_d1c7, &[0xffff_ffe0]).u32(), 123);
+    }
+
+    #[test]
+    fn malloc_body_over_the_limit_calls_the_handler_and_errno_by_address() {
+        let mut e = engine();
+        let slot = e.mem.alloc(4);
+        e.register(0x00ed_e20b, |_, _| 1u32.into_ret());
+        e.register_double(ERRNO, move |_, _| slot.into_ret());
+        e.call_log = Some(vec![]);
+        assert_eq!(e.call(0x00ec_d1c7, &[0xffff_ffe1]).u32(), 0);
+        assert_eq!(e.mem.u32(slot), 12);
+        assert_eq!(
+            e.call_log.unwrap(),
+            [
+                (0x00ec_d1c7, vec![0xffff_ffe1]),
+                (0x00ed_e20b, vec![0xffff_ffe1]),
+                (ERRNO, vec![]),
+            ]
+        );
     }
 
     #[test]
