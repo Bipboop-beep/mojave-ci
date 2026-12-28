@@ -3124,8 +3124,9 @@ pub fn query_random_float(e: &mut Engine, value: f32) -> i32 {
     const RECORD_4: u32 = 0x011c_eb38;
     const MASK: u32 = 0x8000_0000;
     let base = engine_core::x87::x87_quiet_bits(component_setting_bits(e, RECORD));
-    let offset = component_setting_bits(e, RECORD_2);
+    let offset_pointer = component_setting_pointer(e, RECORD_2);
     let factor = component_setting_bits(e, RECORD_3);
+    let offset = e.mem.u32(offset_pointer);
     let scaled = crate::native::to_float(
         (crate::native::Main24::narrow(
             (crate::native::Main24::narrow(f64::from(f32::from_bits(

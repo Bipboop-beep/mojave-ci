@@ -3594,3 +3594,33 @@ fn tes_weight_form_initialize_data_component_paths() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn random_float_reads_factor_before_offset() {
+    let mut e = Engine::new();
+    const BASE: u32 = 0x011c_ee28;
+    const OFFSET: u32 = 0x011c_f318;
+    const FACTOR: u32 = 0x011c_ed2c;
+    const RANGE: u32 = 0x011c_eb3c;
+    e.map(0x011c_e000, 0x2000);
+    e.register(0x0040_3e20, |_, args| Ret {
+        eax: args[0] + 4,
+        ..Ret::default()
+    });
+    for address in [0x0047_6b70, 0x00ec_62c0, 0x0064_7b70] {
+        e.register(address, |_, _| Ret::default());
+    }
+
+    e.mem.read_audit_begin();
+    entry_conditions::query_random_float(&mut e, 1.0);
+    let reads: Vec<_> = e
+        .mem
+        .read_audit_end()
+        .into_iter()
+        .filter(|(at, _)| [BASE, OFFSET, FACTOR, RANGE].contains(at))
+        .collect();
+    assert_eq!(
+        reads,
+        [(BASE, 4), (FACTOR, 4), (OFFSET, 4), (RANGE, 4), (RANGE, 4)]
+    );
+}
