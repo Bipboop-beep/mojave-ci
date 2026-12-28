@@ -8,8 +8,9 @@
 //! import calls), the lights' RTTI slot when it holds one of the exe's constant bodies
 //! ([`slot_word`]), `NiPlane`'s constructor and the `memset` of the constructor, the C runtime's
 //! square root of a stored float (one correctly rounded root, as `FSQRT` then the float store gives
-//! under either control word), and the facing luminance's point length and clamps.
-//! Typed calls: unit vectors (dispatch), the object cull (culling), list item free and the lighting
+//! under either control word).
+//! Typed calls: point length (pathing), the falloff clamps (draw_f), unit vectors (dispatch),
+//! the object cull (culling), list item free and the lighting
 //! property's light removal (the scene node family's), the shadow map's return (the shader
 //! family's) and `lGeomList`'s removals (this family's). What stays by address: the cull pass's
 //! callback, setters and the renderer's busy test.
@@ -26,7 +27,7 @@ use crate::{scene_node, shader};
 use engine_core::ptr::{Field, Ptr};
 use engine_core::sync_direct::{interlocked_decrement, interlocked_increment};
 use engine_core::types::{NiTListItem, NiTPointerList};
-use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::{x87_div, x87_m32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// The RTTI slot (+8) and the records a light's kind is tested against: `NiPointLight`
@@ -437,28 +438,6 @@ fn luminance_at_in<R: Real>(
     result
 }
 
-/// Keep both vectors live across both calls, at ESP+0x10 and ESP+0x1c in the original.
-fn unit(e: &mut Engine, to_point: [u32; 3], along: [u32; 3]) -> ([u32; 3], [u32; 3]) {
-    e.with_stack(0x18, |e, frame| {
-        let first = frame.addr();
-        let second = first + 0xc;
-        for (at, vector) in [(first, to_point), (second, along)] {
-            for (offset, value) in [0, 4, 8].into_iter().zip(vector) {
-                e.mem.set_u32(at + offset, value);
-            }
-        }
-        for at in [second, first] {
-            typed_call!(
-                crate::dispatch::FAMILY,
-                0x004a_0c10,
-                crate::dispatch::math::normalize(e, Ptr::new(at))
-            );
-        }
-        let read = |at| [0, 4, 8].map(|offset| e.mem.u32(at + offset));
-        (read(first), read(second))
-    })
-}
-
 // Typed from 00b9bdf0
 /// The light's luminance at a point facing a direction (`thiscall(light, a, b, NiLight)`, two
 /// points of three words): 0.0 for that `NiLight`, a light with `bCastShadow` 1 or a culled
@@ -500,23 +479,59 @@ fn facing_luminance_in<R: Real>(
     a: [u32; 3],
     b: [u32; 3],
 ) -> f32 {
+    let point_light = e.get(this, ShadowSceneLight::bPointLight) != 0;
     let [r, g, bl] = scaled_colour::<R>(e, light);
     let at = light.wrapping_add(WORLD_TRANSLATE);
     let to_point = [0u32, 1, 2].map(|i| (R::load(a[i as usize]) - ld::<R>(e, at + 4 * i)).store());
+    let radius = x87_quiet_bits(e.mem.u32(light.wrapping_add(RADIUS)));
     e.set(this, ShadowSceneLight::fLuminance, 1.0);
-    if e.get(this, ShadowSceneLight::bPointLight) != 0 {
-        let [x, y, z] = to_point.map(R::load);
-        let length = R::load(root((x * x + y * y + z * z).store()));
-        let ratio = (length / ld::<R>(e, light.wrapping_add(RADIUS))).store();
-        // `00404010` (with 0.0) and `0040ebd0` (with 1.0), each answer stored: the falloff's clamps.
-        e.set(
-            this,
-            ShadowSceneLight::fLuminance,
-            f32::from_bits(falloff::<R>(ratio)),
-        );
-    }
-    let along = [0, 1, 2].map(|i| (R::load(b[i]) - R::load(a[i])).store());
-    let (to_point, along) = unit(e, to_point, along);
+    // The length and the second normalization receive the same vector.
+    let (to_point, along) = e.with_stack(0x18, |e, frame| {
+        let first = frame.addr();
+        let second = first + 0xc;
+        for (offset, value) in [0, 4, 8].into_iter().zip(to_point) {
+            e.mem.set_u32(first + offset, value);
+        }
+        if point_light {
+            // At 00b9bec8 the game divides the replacement's ST0 before storing a float.
+            let length = typed_call!(
+                crate::pathing::FAMILY,
+                0x0045_7990,
+                crate::pathing::point::length(e, Ptr::new(first)); registers first
+            );
+            let ratio = x87_store32(x87_div(length.st0, x87_m32(radius)));
+            let ratio = f32::from_bits(x87_quiet_bits(ratio));
+            let low = typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_4010,
+                crate::draw_f::helpers::float_max(e, 0.0f32, ratio)
+            );
+            let high = typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_ebd0,
+                crate::draw_f::helpers::float_min(e, 1.0f32, low)
+            );
+            let t = R::load(high.to_bits());
+            e.set(
+                this,
+                ShadowSceneLight::fLuminance,
+                f32::from_bits((R::ONE - t * t).store()),
+            );
+        }
+        for (i, offset) in [0, 4, 8].into_iter().enumerate() {
+            e.mem
+                .set_u32(second + offset, (R::load(b[i]) - R::load(a[i])).store());
+        }
+        for at in [second, first] {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_0c10,
+                crate::dispatch::math::normalize(e, Ptr::new(at))
+            );
+        }
+        let read = |at| [0, 4, 8].map(|offset| e.mem.u32(at + offset));
+        (read(first), read(second))
+    });
     let [nx, ny, nz] = along.map(|v| (-f32::from_bits(v)).to_bits()).map(R::load);
     let [tx, ty, tz] = to_point.map(R::load);
     let dot = R::load((ny * ty + nx * tx + nz * tz).store());

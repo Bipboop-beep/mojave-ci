@@ -2062,6 +2062,69 @@ mod scene_light {
     }
 
     #[test]
+    fn point_falloff_reaches_length_and_clamps() {
+        use super::reached::{Reached, LOCAL};
+        const LENGTH: u32 = 0x0045_7990;
+        const MAX: u32 = 0x0040_4010;
+        const MIN: u32 = 0x0040_ebd0;
+        const NORMALIZE: u32 = 0x004a_0c10;
+        let reached = Reached::default();
+        let seen = reached.clone();
+        let report = Diff::new(entry!(
+            0x00b9_bdf0,
+            scene_light::facing_luminance(Ptr<_>, u32, u32, u32, u32, u32, u32, u32) -> f32
+        ))
+        .own()
+        .family_with_doubles(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::pathing::PATHING)
+        .family_with_doubles(&engine_typed::draw_f::DRAW_F)
+        .local_at(LENGTH, 0, 12)
+        .local_at(NORMALIZE, 0, 12)
+        .control_words(&BOTH)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(move |e, case| {
+            world(e);
+            let ni = e.mem.alloc(0x100);
+            let light = plain_light(e, ni, 0);
+            e.mem.set_u8(light + 0xf4, 1);
+            // At 00b9bec8 FDIV consumes ST0 before the first float store.
+            // Rounding the second length first gives 0x3f2a_aaab instead.
+            let (radius, length, ratio) = if case.word(1) == 0 {
+                (4.0, 2.0, HALF)
+            } else {
+                (3.0, 1.999_999_95, 0x3f2a_aaaa)
+            };
+            e.mem.set_f32(ni + 0xe0, radius);
+            e.mem.set_f32(ni + 0xc4, 1.0);
+            e.mem.set_f32(ni + 0xd4, 1.0);
+            seen.expect(
+                e,
+                vec![
+                    (LENGTH, vec![LOCAL]),
+                    (MAX, vec![0, ratio]),
+                    (MIN, vec![ONE, TWO]),
+                    (NORMALIZE, vec![LOCAL]),
+                    (NORMALIZE, vec![LOCAL]),
+                ],
+            );
+            seen.stand_in(e, LENGTH, move |e, a| {
+                assert_eq!(e.mem.f32(a[0]), 1.0);
+                e.mem.set_f32(a[0], 3.0);
+                e.mem.set_f32(ni + 0xe0, 8.0);
+                super::ret_f(length)
+            });
+            seen.stand_in(e, MAX, |_, _| super::ret_f(2.0));
+            let answer = 0.25 + 0.5 * f64::from(case.word(0));
+            seen.stand_in(e, MIN, move |_, _| super::ret_f(answer));
+            seen.stand_in(e, NORMALIZE, |_, _| super::ret(0));
+            vec![light, ONE, 0, 0, 0, 0, 0, 0]
+        })
+        .run();
+        reached.check();
+        report.assert_same();
+    }
+
+    #[test]
     fn facing_luminance_reaches_replaced_normalization() {
         let mut e = Engine::new_untyped_for_test();
         e.typed_apply_for_test(&[&lights::LIGHTS], "");
@@ -2146,7 +2209,11 @@ mod scene_light {
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
         .local_at(0x004a_0c10, 0, 12)
-        .ignore_calls(&[0x00ec_6040, 0x0045_7990, 0x0040_4010, 0x0040_ebd0])
+        .local_at(0x0045_7990, 0, 12)
+        // Point length goes through the translated root wrapper, as in typed_pathing.
+        .translation_calls_plainly(&[0x0040_19d0])
+        .family_with_doubles(&engine_typed::draw_f::DRAW_F)
+        .ignore_calls(&[0x00ec_6040])
         .control_words(&BOTH)
         .allow_nan_payloads()
         .inputs(&inputs)
