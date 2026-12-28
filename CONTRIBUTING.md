@@ -13,8 +13,36 @@ plugin features come after MCI 1.0.
 | Report a problem in MCI or the nv-rs playtest | [Search reports](https://github.com/phase-1ne/mojave-ci/issues) or [file a bug](https://github.com/phase-1ne/mojave-ci/issues/new?template=bug_report.yml) | Steps, build, platform, mods, expected and actual behavior |
 | Show what the original does | [Share a repeatable example](https://github.com/phase-1ne/mojave-ci/issues/new?template=reproduction.yml) | A route, what to look for and your setup. No MCI build needed |
 | Compare hand-written functions with the original | [Choose a batch](research/function-checks/README.md#batches) | One claim issue, then one report and at most one PR for the entire batch |
-| Work on an existing task | [Find help wanted](https://github.com/phase-1ne/mojave-ci/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) | Read the replies and comment to claim an ordinary task |
+| Work on an existing task | [Find help wanted](https://github.com/phase-1ne/mojave-ci/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) | Check [its mark](#who-does-what) and read the replies |
 | Suggest work | [Propose a task](https://github.com/phase-1ne/mojave-ci/issues/new?template=task.yml) or [discuss it](https://discord.gg/c4G6PZBrdK) | What would change and how to check it |
+
+### Who does what
+
+The team marks each open issue. If there's no mark yet, wait. On a pull
+request, `team` means the next step is ours.
+
+| Mark | What it means |
+| --- | --- |
+| `help wanted` | Open to you. Comment to claim it, then start. |
+| `needs team review` | Not open yet, or in review. The team has to agree to the plan or check the work first. |
+| `team` | The project team does this. Test results and comments help, but please don't send a pull request. |
+
+- **You can start** on an issue marked `help wanted` without waiting for an
+  answer. Read the replies and comment that you're taking it. A function batch
+  has [its own claim](research/function-checks/README.md#claim-a-batch).
+- **Everything else starts with an issue** or the original nv-rs submission.
+  Say what you plan to do and how you'll show that it's right. If there's
+  already an issue, use it. If you're bringing over an nv-rs submission, link it
+  and wait for the team to agree. Otherwise, wait for `help wanted`.
+- **The team keeps** everything under `script-extender/` for now.
+
+For work marked `needs team review`, wait for the team to agree to the plan or
+check the work. For game changes, follow
+[the comparison rules](#changes-to-the-games-behavior). For a split, follow
+[the steps below](#split-a-file-into-modules).
+
+`waiting` can stand beside a mark. We'll come back to it later, and the
+thread says why.
 
 For security problems follow [SECURITY.md](SECURITY.md). Keep game files,
 private saves and recordings, raw decompiler output, credentials and personal
@@ -41,10 +69,11 @@ Files under `measure/` and `build43-scratch/` were never in the repository.
 
 ## Submit a change
 
-1. **Agree on the work.** Link the issue or original nv-rs submission.
-   For [function checks](research/function-checks/README.md), use a batch
-   claim, even if you expect only one fix. Start with one batch to get a
-   feel for the work. Up to three active claims are allowed.
+1. **Agree on the work.** [The marks](#who-does-what) say what needs a claim.
+   Link the issue or original nv-rs submission. For
+   [function checks](research/function-checks/README.md), use a batch claim,
+   even if you expect only one fix. Start with one batch to get a feel for
+   the work. Up to three active claims are allowed.
 2. **Fork and branch from current `main`.** Bundle related fixes, one
    commit per fix. Keep unrelated work separate. The [architecture](ARCHITECTURE.md)
    explains where code belongs. [Build MCI](#build-mci) if you need to run it.

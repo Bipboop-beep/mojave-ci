@@ -6,7 +6,7 @@ body:
       value: |
         For [function checks](https://github.com/phase-1ne/mojave-ci/tree/main/research/function-checks), use the Claim link in the batch table.
 
-        To work on something that already has an [open issue](https://github.com/phase-1ne/mojave-ci/issues), check the replies and comment there to claim it.
+        To work on something that already has an [open issue](https://github.com/phase-1ne/mojave-ci/issues), check that it's marked `help wanted`, read the replies and comment there to claim it. [What the marks mean](https://github.com/phase-1ne/mojave-ci/blob/main/CONTRIBUTING.md#who-does-what). For a new task, wait for the team to mark it `help wanted` before you start.
 
         MCI aims to preserve the original gameplay. Fixes for the original's own bugs, new mechanics, balance changes and extra content belong in mods. Script extender and plugin features come after MCI 1.0. The [project principles](https://github.com/phase-1ne/mojave-ci/blob/main/README.md#project-principles) say more.
   - type: textarea
@@ -35,7 +35,7 @@ body:
     attributes:
       label: Do you want to work on it?
       options:
-        - "No, it's open for anyone"
+        - "No, I'm only suggesting it"
         - "Yes, I'd like to take it"
     validations:
       required: true
