@@ -3229,11 +3229,15 @@ fn the_loading_screen_shows_the_logo_the_text_and_the_bar() {
     let x = w / 2;
     let fill = |c: [u8; 3]| c.iter().all(|&v| v < 90);
     let paper = |c: [u8; 3]| c[2] > 150;
-    let row = (0..h).find(|&y| fill(at(&most, x, y)) && paper(at(&quarter, x, y)));
-    assert!(
-        row.is_some(),
-        "no row with the bar filled at 3/4 and empty at 1/4"
-    );
+    let row = (0..h)
+        .find(|&y| fill(at(&most, x, y)) && paper(at(&quarter, x, y)))
+        .expect("no row with the bar filled at 3/4 and empty at 1/4");
+    let empty = p("Preparing shaders 212 of 1480", 0.0);
+    let full = p("Preparing shaders 212 of 1480", 1.0);
+    assert!(paper(at(&d.progress_pixels(w, h, &empty), x, row)));
+    assert!(fill(at(&d.progress_pixels(w, h, &full), x, row)));
+    assert_eq!(d.progress_pixels(40, 30, &empty).len(), 4_800);
+    assert_eq!(d.progress_pixels(40, 30, &full).len(), 4_800);
     #[cfg(windows)]
     {
         let changed = quarter
