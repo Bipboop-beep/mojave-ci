@@ -3624,3 +3624,30 @@ fn random_float_reads_factor_before_offset() {
         [(BASE, 4), (FACTOR, 4), (OFFSET, 4), (RANGE, 4), (RANGE, 4)]
     );
 }
+
+#[test]
+fn interpolation_reads_high_before_both_low_values() {
+    let mut e = Engine::new();
+    const LIMIT: u32 = 0x011d_1120;
+    const LOW: u32 = 0x011d_0620;
+    const HIGH: u32 = 0x011d_08a8;
+    e.map(0x011d_0000, 0x2000);
+    e.mem.set_f32(LIMIT, 2.0);
+    e.register(0x0040_3e20, |_, args| Ret {
+        eax: args[0] + 4,
+        ..Ret::default()
+    });
+
+    e.mem.read_audit_begin();
+    entry_conditions::gameplayformulas_query_record_2(&mut e, 1.0);
+    let reads: Vec<_> = e
+        .mem
+        .read_audit_end()
+        .into_iter()
+        .filter(|(at, _)| [LIMIT, LOW, HIGH].contains(at))
+        .collect();
+    assert_eq!(
+        reads,
+        [(LIMIT, 4), (LIMIT, 4), (HIGH, 4), (LOW, 4), (LOW, 4)]
+    );
+}
