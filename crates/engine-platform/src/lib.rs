@@ -404,6 +404,38 @@ mod exit_hook_tests {
         assert_eq!(order(), ["save", "cache"]);
         run_first_exit_hooks();
         assert_eq!(order(), ["save", "cache", "save"]);
+
+        // Register in alternating groups without disturbing any other process-wide hooks.
+        on_exit_late(|| ORDER.lock().unwrap().push("late 1"));
+        on_exit(|| ORDER.lock().unwrap().push("ordinary 1"));
+        on_exit_late(|| ORDER.lock().unwrap().push("late 2"));
+        on_exit(|| ORDER.lock().unwrap().push("ordinary 2"));
+        let second_order = || -> Vec<_> {
+            ORDER
+                .lock()
+                .unwrap()
+                .iter()
+                .copied()
+                .filter(|h| matches!(*h, "ordinary 1" | "ordinary 2" | "late 1" | "late 2"))
+                .collect()
+        };
+        run_exit_hooks();
+        assert_eq!(
+            second_order(),
+            ["ordinary 1", "ordinary 2", "late 1", "late 2"]
+        );
+        run_first_exit_hooks();
+        assert_eq!(
+            second_order(),
+            [
+                "ordinary 1",
+                "ordinary 2",
+                "late 1",
+                "late 2",
+                "ordinary 1",
+                "ordinary 2"
+            ]
+        );
     }
 }
 
@@ -1281,6 +1313,251 @@ mod tests {
         // The twelve `WSOCK32.dll` ordinals of the Visual Debugger's server (`winsock`).
         // Off Windows also the two shader profile getters (`d3dx::profiles`).
         assert_eq!(table.len(), if cfg!(windows) { 224 } else { 220 });
+    }
+
+    // Snapshot of the core and layer tables at 7e891e9021, before the platform split.
+    // Keep DLL spelling and repeated ordinals: a lookup by name alone sees the last match.
+    #[test]
+    fn imports_keep_their_order() {
+        let expected = [
+            // Core
+            ("KERNEL32.dll", "InterlockedIncrement"),
+            ("KERNEL32.dll", "InterlockedDecrement"),
+            ("KERNEL32.dll", "InterlockedExchange"),
+            ("KERNEL32.dll", "InterlockedExchangeAdd"),
+            ("KERNEL32.dll", "InterlockedCompareExchange"),
+            ("KERNEL32.dll", "EnterCriticalSection"),
+            ("KERNEL32.dll", "LeaveCriticalSection"),
+            ("KERNEL32.dll", "InitializeCriticalSection"),
+            ("KERNEL32.dll", "DeleteCriticalSection"),
+            ("KERNEL32.dll", "InitializeCriticalSectionAndSpinCount"),
+            ("KERNEL32.dll", "TryEnterCriticalSection"),
+            ("KERNEL32.dll", "GetCurrentThreadId"),
+            ("KERNEL32.dll", "Sleep"),
+            ("KERNEL32.dll", "GetLastError"),
+            ("KERNEL32.dll", "SetLastError"),
+            ("KERNEL32.dll", "GetTickCount"),
+            ("USER32.dll", "GetActiveWindow"),
+            ("USER32.dll", "SwapMouseButton"),
+            ("USER32.dll", "GetDoubleClickTime"),
+            ("d3d9.dll", "D3DPERF_SetOptions"),
+            ("ADVAPI32.dll", "RegOpenKeyExA"),
+            ("ADVAPI32.dll", "RegQueryValueExA"),
+            ("ADVAPI32.dll", "RegCloseKey"),
+            ("KERNEL32.dll", "GetModuleHandleW"),
+            ("KERNEL32.dll", "GetModuleHandleA"),
+            ("KERNEL32.dll", "GetProcAddress"),
+            ("ole32.dll", "CoInitializeEx"),
+            ("ole32.dll", "CoUninitialize"),
+            ("ole32.dll", "CoTaskMemAlloc"),
+            ("ole32.dll", "CoTaskMemFree"),
+            ("ole32.dll", "CoFreeUnusedLibraries"),
+            ("KERNEL32.dll", "RaiseException"),
+            ("WINMM.dll", "timeGetTime"),
+            ("KERNEL32.dll", "QueryPerformanceFrequency"),
+            ("KERNEL32.dll", "QueryPerformanceCounter"),
+            ("KERNEL32.dll", "VirtualAlloc"),
+            ("KERNEL32.dll", "VirtualFree"),
+            ("KERNEL32.dll", "CreateEventA"),
+            ("KERNEL32.dll", "SetEvent"),
+            ("KERNEL32.dll", "ResetEvent"),
+            ("KERNEL32.dll", "CreateSemaphoreA"),
+            ("KERNEL32.dll", "ReleaseSemaphore"),
+            ("KERNEL32.dll", "WaitForSingleObject"),
+            ("KERNEL32.dll", "CloseHandle"),
+            ("KERNEL32.dll", "GetCurrentThread"),
+            ("KERNEL32.dll", "CreateThread"),
+            ("KERNEL32.dll", "ResumeThread"),
+            ("KERNEL32.dll", "lstrcpyA"),
+            ("KERNEL32.dll", "lstrcatA"),
+            ("KERNEL32.dll", "SuspendThread"),
+            ("KERNEL32.dll", "ExitThread"),
+            ("KERNEL32.dll", "GetExitCodeThread"),
+            ("KERNEL32.dll", "WaitForMultipleObjects"),
+            ("KERNEL32.dll", "SetThreadPriority"),
+            ("KERNEL32.dll", "SetThreadIdealProcessor"),
+            ("KERNEL32.dll", "TlsAlloc"),
+            ("KERNEL32.dll", "TlsFree"),
+            ("KERNEL32.dll", "TlsGetValue"),
+            ("KERNEL32.dll", "TlsSetValue"),
+            ("KERNEL32.dll", "GetCurrentProcess"),
+            ("KERNEL32.dll", "GetSystemInfo"),
+            ("KERNEL32.dll", "GetCurrentDirectoryA"),
+            ("KERNEL32.dll", "GetStartupInfoA"),
+            ("KERNEL32.dll", "GetStdHandle"),
+            ("KERNEL32.dll", "SetHandleCount"),
+            ("KERNEL32.dll", "HeapCreate"),
+            ("KERNEL32.dll", "HeapAlloc"),
+            // Platform layer
+            ("KERNEL32.dll", "GetPrivateProfileStringA"),
+            ("KERNEL32.dll", "WritePrivateProfileStringA"),
+            ("USER32.dll", "GetAsyncKeyState"),
+            ("XINPUT1_3.dll", "#2"),
+            ("XINPUT1_3.dll", "#3"),
+            ("WSOCK32.dll", "#115"),
+            ("WSOCK32.dll", "#111"),
+            ("WSOCK32.dll", "#23"),
+            ("WSOCK32.dll", "#1"),
+            ("WSOCK32.dll", "#3"),
+            ("WSOCK32.dll", "#21"),
+            ("WSOCK32.dll", "#2"),
+            ("WSOCK32.dll", "#13"),
+            ("WSOCK32.dll", "#57"),
+            ("WSOCK32.dll", "#18"),
+            ("WSOCK32.dll", "#9"),
+            ("WSOCK32.dll", "#15"),
+            ("USER32.dll", "GetSystemMetrics"),
+            ("USER32.dll", "EnumDisplayDevicesA"),
+            ("KERNEL32.dll", "LoadLibraryA"),
+            ("KERNEL32.dll", "FreeLibrary"),
+            ("d3dx9_38.dll", "D3DXMatrixMultiply"),
+            ("d3dx9_38.dll", "D3DXMatrixMultiplyTranspose"),
+            ("d3dx9_38.dll", "D3DXMatrixRotationYawPitchRoll"),
+            ("d3dx9_38.dll", "D3DXMatrixTranspose"),
+            ("d3dx9_38.dll", "D3DXVec3TransformNormal"),
+            ("d3dx9_38.dll", "D3DXVec3Normalize"),
+            ("d3dx9_38.dll", "D3DXVec3TransformCoord"),
+            ("d3dx9_38.dll", "D3DXMatrixInverse"),
+            ("d3dx9_38.dll", "D3DXPlaneNormalize"),
+            ("d3dx9_38.dll", "D3DXPlaneTransform"),
+            ("d3dx9_38.dll", "D3DXVec4Transform"),
+            ("d3dx9_38.dll", "D3DXGetImageInfoFromFileInMemory"),
+            ("d3dx9_38.dll", "D3DXCreateTextureFromFileInMemory"),
+            ("d3dx9_38.dll", "D3DXCreateCubeTextureFromFileInMemory"),
+            ("KERNEL32.dll", "CreateMutexA"),
+            ("USER32.dll", "MessageBoxA"),
+            ("KERNEL32.dll", "ExitProcess"),
+            ("SHELL32.dll", "ShellExecuteA"),
+            ("KERNEL32.dll", "IsDebuggerPresent"),
+            ("USER32.dll", "FindWindowA"),
+            ("USER32.dll", "SetForegroundWindow"),
+            ("KERNEL32.dll", "GetCommandLineW"),
+            ("SHELL32.dll", "CommandLineToArgvW"),
+            ("KERNEL32.dll", "LocalFree"),
+            ("USER32.dll", "LoadIconA"),
+            ("GDI32.dll", "GetStockObject"),
+            ("USER32.dll", "RegisterClassA"),
+            ("USER32.dll", "AdjustWindowRect"),
+            ("USER32.dll", "AdjustWindowRectEx"),
+            ("USER32.dll", "CreateWindowExA"),
+            ("USER32.dll", "GetWindowLongA"),
+            ("USER32.dll", "GetClassLongA"),
+            ("USER32.dll", "SetWindowTextA"),
+            ("USER32.dll", "SetWindowPos"),
+            ("USER32.dll", "PeekMessageA"),
+            ("USER32.dll", "TranslateMessage"),
+            ("USER32.dll", "DispatchMessageA"),
+            ("USER32.dll", "DefWindowProcA"),
+            ("KERNEL32.dll", "GetPrivateProfileIntA"),
+            ("KERNEL32.dll", "GetFileAttributesA"),
+            ("KERNEL32.dll", "CreateDirectoryA"),
+            ("KERNEL32.dll", "DeleteFileA"),
+            ("KERNEL32.dll", "CopyFileA"),
+            ("KERNEL32.dll", "MoveFileA"),
+            ("SHELL32.dll", "SHGetFolderPathA"),
+            ("ADVAPI32.dll", "GetUserNameA"),
+            ("steam_api.dll", "SteamAPI_Init"),
+            ("steam_api.dll", "SteamAPI_RegisterCallback"),
+            ("steam_api.dll", "SteamAPI_UnregisterCallback"),
+            ("steam_api.dll", "SteamAPI_IsSteamRunning"),
+            ("steam_api.dll", "SteamUserStats"),
+            ("steam_api.dll", "SteamFriends"),
+            ("steam_api.dll", "SteamUtils"),
+            ("steam_api.dll", "SteamUser"),
+            ("steam_api.dll", "SteamAPI_RunCallbacks"),
+            ("steam_api.dll", "SteamAPI_Shutdown"),
+            ("steam_api.dll", "SteamApps"),
+            ("KERNEL32.dll", "GetModuleFileNameA"),
+            ("KERNEL32.dll", "GetCommandLineA"),
+            ("KERNEL32.dll", "GetEnvironmentStringsW"),
+            ("KERNEL32.dll", "FreeEnvironmentStringsW"),
+            ("KERNEL32.dll", "GetCurrentProcessId"),
+            ("KERNEL32.dll", "GlobalMemoryStatus"),
+            ("KERNEL32.dll", "GlobalMemoryStatusEx"),
+            ("KERNEL32.dll", "HeapFree"),
+            ("KERNEL32.dll", "HeapReAlloc"),
+            ("KERNEL32.dll", "CreateFileW"),
+            ("KERNEL32.dll", "GetFileSizeEx"),
+            ("KERNEL32.dll", "SystemTimeToTzSpecificLocalTime"),
+            ("KERNEL32.dll", "SetUnhandledExceptionFilter"),
+            ("KERNEL32.dll", "GetStringTypeW"),
+            ("DSOUND.dll", "#11"),
+            ("ole32.dll", "CoInitialize"),
+            ("DINPUT8.dll", "DirectInput8Create"),
+            ("KERNEL32.dll", "CreateFileA"),
+            ("KERNEL32.dll", "GetFileType"),
+            ("KERNEL32.dll", "SetFilePointer"),
+            ("KERNEL32.dll", "WriteFile"),
+            ("KERNEL32.dll", "ReadFile"),
+            ("KERNEL32.dll", "FindFirstFileA"),
+            ("KERNEL32.dll", "FindNextFileA"),
+            ("KERNEL32.dll", "CompareFileTime"),
+            ("KERNEL32.dll", "FindClose"),
+            ("KERNEL32.dll", "GetFullPathNameA"),
+            ("KERNEL32.dll", "GetSystemTimeAsFileTime"),
+            ("KERNEL32.dll", "GetTimeZoneInformation"),
+            ("KERNEL32.dll", "GetACP"),
+            ("KERNEL32.dll", "GetOEMCP"),
+            ("KERNEL32.dll", "IsValidCodePage"),
+            ("KERNEL32.dll", "GetCPInfo"),
+            ("KERNEL32.dll", "FileTimeToLocalFileTime"),
+            ("KERNEL32.dll", "GetLocalTime"),
+            ("KERNEL32.dll", "FileTimeToSystemTime"),
+            ("KERNEL32.dll", "WideCharToMultiByte"),
+            ("binkw32.dll", "_BinkSetSoundSystem@8"),
+            ("binkw32.dll", "_BinkOpenDirectSound@4"),
+            ("binkw32.dll", "_BinkOpen@8"),
+            ("binkw32.dll", "_BinkClose@4"),
+            ("binkw32.dll", "_BinkDoFrame@4"),
+            ("binkw32.dll", "_BinkNextFrame@4"),
+            ("binkw32.dll", "_BinkWait@4"),
+            ("binkw32.dll", "_BinkPause@8"),
+            ("binkw32.dll", "_BinkCopyToBufferRect@44"),
+            ("libvorbisfile.dll", "ov_open_callbacks"),
+            ("libvorbisfile.dll", "ov_info"),
+            ("libvorbisfile.dll", "ov_seekable"),
+            ("libvorbisfile.dll", "ov_pcm_total"),
+            ("libvorbisfile.dll", "ov_read"),
+            ("libvorbisfile.dll", "ov_clear"),
+            ("WINMM.dll", "mmioOpenA"),
+            ("WINMM.dll", "mmioClose"),
+            ("WINMM.dll", "mmioRead"),
+            ("WINMM.dll", "mmioDescend"),
+            ("WINMM.dll", "mmioAscend"),
+            ("WINMM.dll", "mmioGetInfo"),
+            ("WINMM.dll", "mmioAdvance"),
+            ("ole32.dll", "CoCreateInstance"),
+            ("KERNEL32.dll", "MultiByteToWideChar"),
+            ("KERNEL32.dll", "LCMapStringW"),
+            // Both targets have profile getters. Only Windows has the shader compiler.
+            #[cfg(windows)]
+            ("d3dx9_38.dll", "D3DXCompileShader"),
+            #[cfg(windows)]
+            ("d3dx9_38.dll", "D3DXGetShaderConstantTable"),
+            ("d3dx9_38.dll", "D3DXGetVertexShaderProfile"),
+            ("d3dx9_38.dll", "D3DXGetPixelShaderProfile"),
+            #[cfg(windows)]
+            ("d3dx9_38.dll", "D3DXCreateBuffer"),
+            #[cfg(windows)]
+            ("d3dx9_38.dll", "D3DXAssembleShader"),
+            // GOG aliases follow the shader imports on both targets.
+            ("GalaxyWrp.dll", "SteamAPI_Init"),
+            ("GalaxyWrp.dll", "SteamAPI_RegisterCallback"),
+            ("GalaxyWrp.dll", "SteamAPI_UnregisterCallback"),
+            ("GalaxyWrp.dll", "SteamAPI_IsSteamRunning"),
+            ("GalaxyWrp.dll", "SteamUserStats"),
+            ("GalaxyWrp.dll", "SteamFriends"),
+            ("GalaxyWrp.dll", "SteamUtils"),
+            ("GalaxyWrp.dll", "SteamUser"),
+            ("GalaxyWrp.dll", "SteamAPI_RunCallbacks"),
+            ("GalaxyWrp.dll", "SteamAPI_Shutdown"),
+            ("GalaxyWrp.dll", "SteamApps"),
+        ];
+        let table = imports();
+        assert_eq!(table.len(), expected.len());
+        for (index, ((dll, name, _), pair)) in table.into_iter().zip(expected).enumerate() {
+            assert_eq!((dll, name), pair, "import at index {index}");
+        }
     }
 
     /// The owned GOG executable's actual wrapper imports all resolve. No
