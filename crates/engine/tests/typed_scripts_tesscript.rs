@@ -2731,3 +2731,24 @@ fn old_save_reloads_id_after_conversion() {
     tesscript::fn_005a9670(&mut e, Ptr::new(this));
     assert_eq!(e.mem.u32(CONFIG + 0x60), 0x8000_002a);
 }
+
+#[test]
+fn failed_copy_allocation_skips_the_source_item_lookup() {
+    for copy in [tesscript::fn_005ab7f0, tesscript::fn_005ab930] {
+        let mut e = Engine::new();
+        locals_world(&mut e);
+        e.register(0x0082_56d0, |_, _| ret(0));
+        e.register(0x0040_1000, |_, _| ret(0));
+        e.register(0x0068_15c0, |_, _| {
+            panic!("read item after failed allocation")
+        });
+        e.register(0x0090_5820, |e, a| {
+            assert_eq!(e.mem.u32(a[1]), 0);
+            e.mem.set_u32(CONFIG, a[0]);
+            ret(0)
+        });
+        e.register(0x0072_6070, |_, _| ret(0));
+        copy(&mut e, CONFIG + 0x40, CONFIG + 0x60, 0);
+        assert_eq!(e.mem.u32(CONFIG), CONFIG + 0x60);
+    }
+}
