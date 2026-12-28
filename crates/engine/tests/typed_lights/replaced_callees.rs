@@ -425,3 +425,68 @@ fn radius_walk_reaches_its_own_replacement_for_each_child() {
         ],
     );
 }
+
+/// Enter through a test address so the recursive call can be replaced independently.
+fn check_recursive_walk((addr, typed): (u32, engine_core::AbiFn)) {
+    let mut translations = Vec::new();
+    engine_bs::units::funcs(&mut translations);
+    let translation = translations.iter().find(|row| row.0 == addr).unwrap().1;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new((0x0ff0_1230, typed))
+        .translation(translation)
+        .replaced_case()
+        .inputs(&[Input::Flag, Input::Of(&[1, 48])])
+        .setup(move |e, case| {
+            queue::queue_stand_ins(e);
+            let bound = block(e, 16, &[0, 0, 0, ONE]);
+            let node = |e: &mut Engine, child: u32| {
+                let n = object(e, 0xb0, 0, 0, OTHER_RTTI);
+                let vt = e.mem.u32(n);
+                e.mem.set_u32(vt + VT_SLOTS, n);
+                e.mem.set_u32(n + 0x20, bound);
+                let children = block(e, 4, &[child]);
+                e.mem.set_u32(n + 0xa0, children);
+                e.mem.set_u16(n + 0xa6, 1);
+                n
+            };
+            let child = node(e, 0);
+            let mut root = child;
+            for _ in 0..case.word(1) {
+                root = node(e, root);
+            }
+            let indexed = case.word(0) != 0;
+            e.register_double(0x0065_3290, move |_, a| ret(if indexed { a[0] } else { 0 }));
+            e.register_double(0x00b5_aa40, |e, a| ret(e.mem.u32(e.mem.u32(a[0] + 0xa0))));
+            let mut words = vec![root, 0x1111, 0x2222, 0x3333];
+            if addr == UPDATE_TREE {
+                words.push(0x4444);
+            }
+            if case.word(1) == 1 {
+                let mut expected = words.clone();
+                expected[0] = child;
+                seen.expect(e, vec![(addr, expected)]);
+                seen.stand_in(e, addr, |_, _| low(2));
+            } else {
+                seen.expect(e, vec![]);
+            }
+            words
+        })
+        .run();
+    reached.check();
+    report.assert_same();
+}
+
+#[test]
+fn replaced_recursive_lighting_walk() {
+    check_recursive_walk(
+        entry!(0x00b5_c490, object_queue::update_tree(u32, u32, u32, u32, u32) -> u8),
+    );
+}
+
+#[test]
+fn replaced_recursive_lighting_list_walk() {
+    check_recursive_walk(
+        entry!(0x00b5_c5c0, object_queue::update_tree_list(u32, u32, u32, u32) -> u8),
+    );
+}

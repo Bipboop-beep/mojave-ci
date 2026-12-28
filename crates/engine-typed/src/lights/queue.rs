@@ -444,7 +444,12 @@ fn multibound_child(e: &mut Engine, node: u32) -> Option<u32> {
 
 /// Both object walks: `leaf` for each tri-based geometry child, the walk again for any other child,
 /// the answers and-ed; a multibound node passes on to its indexed child (1 when it has none).
-fn walk_tree(e: &mut Engine, object: u32, leaf: &mut dyn FnMut(&mut Engine, u32) -> u8) -> u8 {
+fn walk_tree(
+    e: &mut Engine,
+    object: u32,
+    leaf: impl Fn(&mut Engine, u32) -> u8,
+    recurse: impl Fn(&mut Engine, u32) -> u8,
+) -> u8 {
     let node = match walk_start(e, object) {
         Ok(node) => node,
         Err(answer) => return answer,
@@ -453,7 +458,7 @@ fn walk_tree(e: &mut Engine, object: u32, leaf: &mut dyn FnMut(&mut Engine, u32)
         if child == 0 {
             return 1;
         }
-        return walk_tree(e, child, leaf) & 1;
+        return recurse(e, child) & 1;
     }
     let mut answer = 1u8;
     let mut index = 0u32;
@@ -464,7 +469,7 @@ fn walk_tree(e: &mut Engine, object: u32, leaf: &mut dyn FnMut(&mut Engine, u32)
             answer &= if walk::slot_word(e, child, SLOT_IS_TRI_BASED_GEOM) != 0 {
                 leaf(e, child)
             } else {
-                walk_tree(e, child, leaf)
+                recurse(e, child)
             };
         }
         index += 1;
@@ -483,26 +488,48 @@ pub fn update_tree(
     rooms: u32,
     others: u32,
 ) -> u8 {
-    walk_tree(e, object, &mut |e, geometry| {
-        typed_call!(
-            super::FAMILY,
-            0x00b5_b260,
-            update_geometry(e, geometry, node, unused, rooms, others)
-        )
-    })
+    walk_tree(
+        e,
+        object,
+        |e, geometry| {
+            typed_call!(
+                super::FAMILY,
+                0x00b5_b260,
+                update_geometry(e, geometry, node, unused, rooms, others)
+            )
+        },
+        |e, child| {
+            typed_call!(
+                super::FAMILY,
+                0x00b5_c490,
+                update_tree(e, child, node, unused, rooms, others)
+            )
+        },
+    )
 }
 
 // Typed from 00b5c5c0
 /// `UpdateQueuedObjectLightingList` overload 2 (`cdecl(object, unused, lights, unused)`): the
 /// object walk with [`update_geometry_list`] for the geometries.
 pub fn update_tree_list(e: &mut Engine, object: u32, first: u32, lights: u32, third: u32) -> u8 {
-    walk_tree(e, object, &mut |e, geometry| {
-        typed_call!(
-            super::FAMILY,
-            0x00b5_b410,
-            update_geometry_list(e, geometry, first, lights, third)
-        )
-    })
+    walk_tree(
+        e,
+        object,
+        |e, geometry| {
+            typed_call!(
+                super::FAMILY,
+                0x00b5_b410,
+                update_geometry_list(e, geometry, first, lights, third)
+            )
+        },
+        |e, child| {
+            typed_call!(
+                super::FAMILY,
+                0x00b5_c5c0,
+                update_tree_list(e, child, first, lights, third)
+            )
+        },
+    )
 }
 
 // Typed from 00b5dac0

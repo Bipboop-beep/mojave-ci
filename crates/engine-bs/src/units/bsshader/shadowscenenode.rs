@@ -1120,9 +1120,10 @@ pub fn shadow_scene_node_update_queued_object_lighting_ov2(
         if child == 0 {
             return result;
         }
-        result = shadow_scene_node_update_queued_object_lighting_ov2(
-            e, child, first, second, third, fourth,
-        ) & 1;
+        result = e
+            .call(0x00b5_c490, &args![child, first, second, third, fourth])
+            .u8()
+            & 1;
         return result;
     }
     let mut index = 0u32;
@@ -1134,9 +1135,8 @@ pub fn shadow_scene_node_update_queued_object_lighting_ov2(
                 e.call(0x00b5_b260, &args![child, first, second, third, fourth])
                     .u8()
             } else {
-                shadow_scene_node_update_queued_object_lighting_ov2(
-                    e, child, first, second, third, fourth,
-                )
+                e.call(0x00b5_c490, &args![child, first, second, third, fourth])
+                    .u8()
             };
             result &= r;
         }
@@ -1166,9 +1166,10 @@ pub fn shadow_scene_node_update_queued_object_lighting_list_ov2(
         if child == 0 {
             return result;
         }
-        result = shadow_scene_node_update_queued_object_lighting_list_ov2(
-            e, child, first, second, third,
-        ) & 1;
+        result = e
+            .call(0x00b5_c5c0, &args![child, first, second, third])
+            .u8()
+            & 1;
         return result;
     }
     let mut index = 0u32;
@@ -1180,9 +1181,8 @@ pub fn shadow_scene_node_update_queued_object_lighting_list_ov2(
                 e.call(0x00b5_b410, &args![child, first, second, third])
                     .u8()
             } else {
-                shadow_scene_node_update_queued_object_lighting_list_ov2(
-                    e, child, first, second, third,
-                )
+                e.call(0x00b5_c5c0, &args![child, first, second, third])
+                    .u8()
             };
             result &= r;
         }
