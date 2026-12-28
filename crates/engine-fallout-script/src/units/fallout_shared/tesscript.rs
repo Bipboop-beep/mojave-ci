@@ -1034,6 +1034,7 @@ fn log_saved_size(e: &mut Engine, header: u32, size: u32, line: u32, formats: (u
         let form = e.call(LOOKUP_FORM_BY_ID, &args![header_id]).u32();
         let flags = e.mem.u32(header + 5);
         let name = form_type_name(e, form);
+        let header_id = e.mem.u32(header);
         error_log(
             e,
             &args![formats.0, size, header_id, name, flags, line, SOURCE_FILE],

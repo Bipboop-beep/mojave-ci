@@ -2650,3 +2650,30 @@ fn reset_with_argument_does_not_dispatch_the_other_reset() {
     tesscript::fn_005aa090(&mut e, Ptr::new(this), 1);
     assert_eq!(e.mem.u32(this + 0x10), 0);
 }
+
+#[test]
+fn save_size_log_reloads_header_after_name_lookup() {
+    let mut e = Engine::new();
+    locals_world(&mut e);
+    e.mem.set_u8(CONFIG + 4, 1);
+    e.mem.set_u32(CONFIG + 0x40, 17);
+    e.register(0x0086_2110, |_, _| ret(0));
+    e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
+    e.register(0x004f_d3e0, |_, _| ret(CONFIG + 0x40));
+    let form = form_with_name(&mut e, 0x11);
+    e.register_double(0x0048_39c0, move |_, a| {
+        assert_eq!(a[0], 17);
+        ret(form)
+    });
+    e.register(NAME_SLOT_FN, |e, _| {
+        e.mem.set_u32(CONFIG + 0x40, 42);
+        ret(0)
+    });
+    e.register(0x0040_fbe0, |e, a| {
+        e.mem.set_u32(CONFIG + 0x60, a[2]);
+        ret(0)
+    });
+    let this = locals_raw(&mut e, 0, 0, 0);
+    assert_eq!(tesscript::fn_005a94f0(&mut e, Ptr::new(this)), 3);
+    assert_eq!(e.mem.u32(CONFIG + 0x60), 42);
+}
