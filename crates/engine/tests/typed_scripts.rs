@@ -6827,3 +6827,18 @@ mod reference_commands;
 mod guest_writes;
 #[path = "typed_scripts/stores.rs"]
 mod stores;
+
+#[test]
+fn cached_variable_load_quiets_signaling_nan() {
+    let mut e = Engine::new();
+    world(&mut e);
+    let w = script_world(&mut e, 0);
+    let v = variable(&mut e, 1, f64::from_bits(0xfff0_0000_0000_1234));
+    let tls = e.tls();
+    e.mem.set_u32(tls + 0x278, w.locals);
+    e.mem.set_u32(tls + 0x274, 1);
+    e.mem.set_u32(tls + 0x270, v);
+    let result = value::get_variable(&mut e, Ptr::new(w.locals), 1, Ptr::NULL);
+    assert_eq!(result.to_bits(), 0xfff8_0000_0000_1234);
+    assert_eq!(e.mem.f64(v + 8).to_bits(), 0xfff0_0000_0000_1234);
+}

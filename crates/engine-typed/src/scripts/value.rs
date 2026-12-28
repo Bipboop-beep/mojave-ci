@@ -114,7 +114,7 @@ pub fn get_variable(e: &mut Engine, this: Ptr, id: u32, script: Ptr) -> f64 {
     e.mem.set_u32(tls + TLS_LAST_VARIABLE_ID, id);
     e.mem.set_u32(tls + TLS_LAST_VARIABLE, variable);
     if variable != 0 {
-        return e.mem.f64(variable + 8);
+        return super::run::quiet_double(e.mem.f64(variable + 8));
     }
     let name = if script.is_null() {
         UNKNOWN_SCRIPT_NAME
