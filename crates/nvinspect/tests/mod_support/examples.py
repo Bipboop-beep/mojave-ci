@@ -41,8 +41,8 @@ class Registration(unittest.TestCase):
 
 
     def test_distinct_cleanup(self):
-        path = reg.CORE / "units/crt.rs"
-        marked = {("engine_core", "units", "crt", "free"): 1}
+        path = reg.CORE / "units/crt/allocation.rs"
+        marked = {("engine_core", "units", "crt", "allocation", "free"): 1}
         code = "fn realloc() { free(e, block); e.mem.write(new, &bytes); free(e, block); }"
         self.assertEqual([r[1] for r in calls.findings(path, code, marked)],
                          ["realloc", "realloc (after copy)"])

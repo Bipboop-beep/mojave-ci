@@ -218,7 +218,7 @@ def findings(path, text, marked):
             # Dispatch here would call the router again.
             if path == Path("crates/host/src/game_file.rs") and caller=="open_bs_file" and option[-1] in ("bsfile_seek","bsfile_read_f"):
                 continue
-            if path==CORE/"units/crt.rs" and caller=="realloc" and code[brace:m.start()].rstrip().endswith("e.mem.write(new, &bytes);"):
+            if path==CORE/"units/crt/allocation.rs" and caller=="realloc" and code[brace:m.start()].rstrip().endswith("e.mem.write(new, &bytes);"):
                 caller="realloc (after copy)"
             if start<0:
                 constants = re.findall(r"\b(?:const|static) (\w+)", code[:m.start()])
