@@ -495,7 +495,7 @@ fn set_data_format(e: &mut Engine, this: Ptr, format: Ptr) -> u32 {
     }
     let expected = if d.keyboard { 0x100 } else { 0x14 };
     if size != expected {
-        panic!("IDirectInputDevice8A::SetDataFormat with a {size:#x}-byte format is not provided");
+        return DIERR_INVALIDPARAM;
     }
     d.data_size = size;
     DI_OK
@@ -1002,6 +1002,15 @@ mod tests {
         let (mut e, di) = engine();
         let k = make(&mut e, di, 0x1010);
         assert_eq!(e.vcall(k, 0x18, &[2, 0x1300]).u32(), DIERR_UNSUPPORTED);
+    }
+
+    #[test]
+    fn rejects_unsupported_format() {
+        let (mut e, di) = engine();
+        let k = make(&mut e, di, 0x1010);
+        let f = format(&mut e, 0x1300, 12);
+        assert_eq!(e.vcall(k, 0x2c, &[f]).u32(), DIERR_INVALIDPARAM);
+        assert_eq!(e.vcall(k, 0x1c, &[]).u32(), DIERR_INVALIDPARAM);
     }
 
     #[test]
