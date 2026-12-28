@@ -659,3 +659,33 @@ fn scripts_float_at_c() {
         .run()
         .assert_same();
 }
+
+fn changing_action_slot() -> Engine {
+    let mut e = Engine::new();
+    e.map(CONFIG, 0x1000);
+    e.mem.set_u32(CONFIG + 8, CONFIG + 0x20);
+    e.mem.set_u32(CONFIG + 0x20, CONFIG + 0x40);
+    e.mem.set_u32(CONFIG + 0x30, CONFIG + 0x50);
+    e.mem.set_u32(CONFIG + 0x44, 1);
+    e.mem.set_u32(CONFIG + 0x50, 42);
+    e.mem.set_u32(CONFIG + 0x54, 2);
+    // The first lookup checks for null. A replacement returns another slot on the second.
+    e.register(0x0068_15c0, |e, args| {
+        let offset = e.mem.u32(CONFIG);
+        e.mem.set_u32(CONFIG, 0x10);
+        Ret {
+            eax: args[0] + offset,
+            ..Ret::default()
+        }
+    });
+    e.register(0x0072_6070, |_, _| Ret::default());
+    e
+}
+
+#[test]
+fn clear_flags_reloads_the_action_slot() {
+    let mut e = changing_action_slot();
+    run::clear_action_flags(&mut e, Ptr::new(CONFIG));
+    assert_eq!(e.mem.u32(CONFIG + 0x44), 1);
+    assert_eq!(e.mem.u32(CONFIG + 0x54), 0);
+}

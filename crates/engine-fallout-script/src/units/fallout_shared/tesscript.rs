@@ -781,10 +781,10 @@ pub fn script_locals_set_action_flag(
 pub fn fn_005a8ea0(e: &mut Engine, this: Ptr<ScriptLocals>) {
     let mut node = e.get(this, ScriptLocals::m_pActionList).addr();
     while node != 0 {
-        let item = list_item(e, node);
-        if item == 0 {
+        if list_item(e, node) == 0 {
             break;
         }
+        let item = list_item(e, node);
         node = list_next(e, node);
         e.set(Ptr::<ActionObject>::new(item), ActionObject::iFlags, 0);
     }
