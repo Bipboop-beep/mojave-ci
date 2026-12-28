@@ -267,7 +267,7 @@ pub fn run_effect_finish(e: &mut Engine, this: Ptr, first: u32, second: u32) {
 // Typed from 005ac3c0
 /// `Script::RunScriptEffectUpdate`: the manager's run with the elapsed time `delta`.
 pub fn run_effect_update(e: &mut Engine, this: Ptr, first: u32, second: u32, delta: f32) {
-    effect_run(e, this, first, second, (0, 0), delta);
+    effect_run(e, this, first, second, (0, 0), x87_quiet(delta));
 }
 
 // Typed from 005e24d0

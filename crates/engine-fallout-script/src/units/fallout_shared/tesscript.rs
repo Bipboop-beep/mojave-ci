@@ -2782,7 +2782,16 @@ pub fn script_run_script_effect_update(
 ) {
     run_manager(
         e,
-        &args![this, first, second, 0u32, 0u32, 0u32, 0u32, delta],
+        &args![
+            this,
+            first,
+            second,
+            0u32,
+            0u32,
+            0u32,
+            0u32,
+            engine_core::x87::x87_quiet(delta)
+        ],
     );
 }
 
