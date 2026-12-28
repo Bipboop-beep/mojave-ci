@@ -573,3 +573,85 @@ fn hash_index_reaches_a_replaced_key_hash() {
     reached.check();
     report.assert_same();
 }
+
+#[test]
+fn teleport_path_reloads_request_and_solution() {
+    const FIELD: u32 = 0x006c_9900;
+    const DEST: u32 = 0x006a_9540;
+    const ORIGIN: u32 = 0x0048_d150;
+    const INCOMPLETE: u32 = 0x006c_9fa0;
+    let reached = Reached::default();
+    let seen = reached.clone();
+    let report = Diff::new(entry!(
+        0x006c_9b20,
+        builder_build::build_teleport_door_path(Ptr<_>) -> bool
+    ))
+    .common()
+    .plain(0x006c_9b20)
+    .translation_calls_plainly(&tds_plain(0x006f_3460))
+    // A single space, then a failure building the middle or last of three.
+    .inputs(&[Input::Of(&[0, 2, 3])])
+    .setup(move |e, case| {
+        let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
+        pb26_search(e, 1);
+        pb_teleport_search(e, 1);
+        let fail = case.word(0);
+        let n = if fail == 0 { 1 } else { 3 };
+        let spaces = e.mem.alloc(3 * 0xc);
+        let links = e.mem.alloc(2 * 0x10);
+        for i in 0..2 {
+            let door = e.mem.alloc(0x20);
+            e.mem.set_u32(links + i * 0x10, door);
+        }
+        e.register_double(0x006f_34e0, move |e, a| {
+            for (array, data, size) in [(a[3], spaces, n), (a[3] + 0x10, links, n - 1)] {
+                e.mem.set_u32(array + 4, data);
+                e.mem.set_u32(array + 8, size);
+                e.mem.set_u32(array + 0xc, size);
+            }
+            ret(1)
+        });
+        e.register(0x0056_8fa0, |_, a| ret(a[0] + 0x10));
+        let next = e.mem.alloc(5 * 0xb0);
+        let solution = e.mem.alloc(0x44);
+        let mut getters = vec![FIELD, DEST, ORIGIN];
+        match fail {
+            0 => getters.extend([DEST, ORIGIN]),
+            2 => getters.push(ORIGIN),
+            _ => getters.extend([ORIGIN, DEST]),
+        }
+        let mut expected: Vec<_> = getters
+            .into_iter()
+            .zip(0..)
+            .map(|(addr, i)| (addr, vec![next + i * 0xb0]))
+            .collect();
+        if fail != 0 {
+            expected.push((INCOMPLETE, vec![solution, 1]));
+        }
+        seen.expect(e, expected);
+        e.register_double(0x0073_cb80, move |e, _| {
+            e.mem.set_u32(this, next);
+            ret(0)
+        });
+        for (addr, answer) in [(FIELD, 7), (DEST, request + 0x34), (ORIGIN, request + 0xc)] {
+            seen.stand_in(e, addr, move |e, _| {
+                let current = e.mem.u32(this);
+                e.mem.set_u32(this, current + 0xb0);
+                ret(answer)
+            });
+        }
+        let mut call = 0;
+        e.register_double(BUILD_IN_SPACE, move |e, _| {
+            call += 1;
+            if call == fail {
+                e.mem.set_u32(this + 4, solution);
+            }
+            low(u32::from(call != fail))
+        });
+        seen.stand_in(e, INCOMPLETE, |_, _| ret(7));
+        vec![this]
+    })
+    .run();
+    reached.check();
+    report.assert_same();
+}

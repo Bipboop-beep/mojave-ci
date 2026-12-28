@@ -348,9 +348,12 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
             crate::interface::caravan_menu::fn_0073cb80(e, crate::word_as(req))
         ) != 0)
         {
+            let req = request(e, this);
             request_5c = typed_call!(FAMILY, 0x006c_9900, super::search::at_5c(e, req));
         }
+        let req = request(e, this);
         let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, Ptr::new(req)));
+        let req = request(e, this);
         let origin = e.call(REQUEST_ORIGIN, &args![req]).u32();
         let found = e
             .call(
@@ -367,7 +370,6 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
                 ],
             )
             .bool();
-        let sol = solution(e, this);
         if array_size(e, path) <= 1 {
             if found {
                 let space = typed_call!(
@@ -375,9 +377,11 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
                     0x006a_1440,
                     super::navmesh::entry_12(e, Ptr::<SimpleArray>::new(path), 0)
                 );
+                let req = request(e, this);
                 let destination =
                     typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, Ptr::new(req)));
                 let goal_point = location_point(e, destination, f.at(-0x2148));
+                let req = request(e, this);
                 let origin = e.call(REQUEST_ORIGIN, &args![req]).u32();
                 let start_point = location_point(e, origin, f.at(-0x2154));
                 if !typed_call!(
@@ -390,6 +394,7 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
             }
             return finish_teleport_path(e, search, path, found);
         }
+        let req = request(e, this);
         let origin = e.call(REQUEST_ORIGIN, &args![req]).u32();
         location_point(e, origin, f.at(-0x2120));
         let link = e.call(FIRST_LINK_ELEMENT, &args![doors]).u32();
@@ -466,6 +471,7 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
                     next_door
                 )
             ) {
+                let sol = solution(e, this);
                 typed_call!(
                     FAMILY,
                     0x006c_9fa0,
@@ -481,6 +487,7 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
             super::builder_arrays::last_link(e, Ptr::<SimpleArray>::new(doors))
         );
         copy_point(e, f.at(-0x2120), last + 4);
+        let req = request(e, this);
         let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, Ptr::new(req)));
         let goal_point = location_point(e, destination, f.at(-0x2164));
         copy_point(e, f.at(-0x2114), goal_point);
@@ -494,6 +501,7 @@ pub fn build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuilder>) -> bool 
             0x006c_e8b0,
             build_nav_mesh_info_path_in_space(e, this, f.at(-0x2120), f.at(-0x2114), space, 0)
         ) {
+            let sol = solution(e, this);
             typed_call!(
                 FAMILY,
                 0x006c_9fa0,

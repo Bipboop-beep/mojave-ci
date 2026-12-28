@@ -821,9 +821,12 @@ pub fn path_builder_build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuild
         let req = request(e, this);
         let mut request_5c = 0;
         if !call_bool(e, REQUEST_BYTE_98, &[req]) {
+            let req = request(e, this);
             request_5c = e.call(0x006c_9900, &args![req]).u32();
         }
+        let req = request(e, this);
         let destination = call_u32(e, REQUEST_DESTINATION, &[req]);
+        let req = request(e, this);
         let origin = call_u32(e, REQUEST_ORIGIN, &[req]);
         let found = call_bool(
             e,
@@ -839,12 +842,13 @@ pub fn path_builder_build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuild
                 0,
             ],
         );
-        let sol = solution(e, this);
         if array_size(e, path) <= 1 {
             if found {
                 let space = call_u32(e, SPACE_ELEMENT, &[path, 0]);
+                let req = request(e, this);
                 let destination = call_u32(e, REQUEST_DESTINATION, &[req]);
                 let goal_point = location_point(e, destination, f.at(-0x2148));
+                let req = request(e, this);
                 let origin = call_u32(e, REQUEST_ORIGIN, &[req]);
                 let start_point = location_point(e, origin, f.at(-0x2154));
                 if !e
@@ -856,6 +860,7 @@ pub fn path_builder_build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuild
             }
             return finish_teleport_path(e, search, path, found);
         }
+        let req = request(e, this);
         let origin = call_u32(e, REQUEST_ORIGIN, &[req]);
         location_point(e, origin, f.at(-0x2120));
         let link = call_u32(e, FIRST_LINK_ELEMENT, &[doors]);
@@ -892,6 +897,7 @@ pub fn path_builder_build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuild
                 )
                 .bool()
             {
+                let sol = solution(e, this);
                 e.call(0x006c_9fa0, &args![sol, 1u8]);
                 return finish_teleport_path(e, search, path, false);
             }
@@ -899,6 +905,7 @@ pub fn path_builder_build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuild
         }
         let last = e.call(0x006cedb0, &args![doors]).u32();
         copy_point(e, f.at(-0x2120), last + 4);
+        let req = request(e, this);
         let destination = call_u32(e, REQUEST_DESTINATION, &[req]);
         let goal_point = location_point(e, destination, f.at(-0x2164));
         copy_point(e, f.at(-0x2114), goal_point);
@@ -910,6 +917,7 @@ pub fn path_builder_build_teleport_door_path(e: &mut Engine, this: Ptr<PathBuild
             )
             .bool()
         {
+            let sol = solution(e, this);
             e.call(0x006c_9fa0, &args![sol, 1u8]);
             return finish_teleport_path(e, search, path, false);
         }
