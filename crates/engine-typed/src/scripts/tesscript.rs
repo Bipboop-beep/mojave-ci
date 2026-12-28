@@ -415,20 +415,20 @@ pub fn fn_005a9460(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 005a9480
 /// Whether one of the master script's referenced objects has the variable id `variable_id`.
 pub fn fn_005a9480(e: &mut Engine, this: Ptr<ScriptLocals>, variable_id: u32) -> bool {
-    let master = e.get(this, ScriptLocals::m_pMasterScript);
-    if master == 0 {
+    if e.get(this, ScriptLocals::m_pMasterScript) == 0 {
         return false;
     }
+    let master = e.get(this, ScriptLocals::m_pMasterScript);
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
         crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(master))
     );
     while node != 0 {
-        let object = list_item(e, node);
-        if object == 0 {
+        if list_item(e, node) == 0 {
             break;
         }
+        let object = list_item(e, node);
         if e.mem.u32(object + 0xc) == variable_id {
             return true;
         }
