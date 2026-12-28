@@ -765,6 +765,11 @@ fn old_load_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
 
 // Typed from 005a9d00
 pub fn fn_005a9d00(e: &mut Engine, this: Ptr<ScriptLocals>) {
+    reset_locals(e, this);
+}
+
+// Both reset entries call the cleanup routines directly. Neither dispatches the other.
+fn reset_locals(e: &mut Engine, this: Ptr<ScriptLocals>) {
     typed_call!(FAMILY, 0x005a_8c90, fn_005a8c90(e, this));
     typed_call!(
         crate::scripts::FAMILY,
@@ -1098,7 +1103,7 @@ pub fn script_locals_load_game(e: &mut Engine, this: Ptr<ScriptLocals>, buffer: 
 
 // Typed from 005aa090
 pub fn fn_005aa090(e: &mut Engine, this: Ptr<ScriptLocals>, _unused_0: u32) {
-    typed_call!(FAMILY, 0x005a_9d00, fn_005a9d00(e, this));
+    reset_locals(e, this);
 }
 
 // ---- Second half of the unit: the Script form, its lists, loading and running ------------------

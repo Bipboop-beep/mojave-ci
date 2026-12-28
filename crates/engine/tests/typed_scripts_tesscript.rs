@@ -2638,3 +2638,15 @@ fn variable_lookup_reloads_the_reference_slot() {
     e.register(0x0072_6070, |_, _| ret(0));
     assert!(tesscript::fn_005a9480(&mut e, Ptr::new(CONFIG), 42));
 }
+
+#[test]
+fn reset_with_argument_does_not_dispatch_the_other_reset() {
+    let mut e = Engine::new();
+    locals_world(&mut e);
+    let this = locals_raw(&mut e, 0, 0, CONFIG + 0x80);
+    e.register(0x005a_9d00, |_, _| panic!("unexpected reset dispatch"));
+    e.register(0x005a_8c90, |_, _| ret(0));
+    e.register(0x005a_8ea0, |_, _| ret(0));
+    tesscript::fn_005aa090(&mut e, Ptr::new(this), 1);
+    assert_eq!(e.mem.u32(this + 0x10), 0);
+}
