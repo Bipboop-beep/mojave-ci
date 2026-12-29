@@ -1718,7 +1718,7 @@ fn cross_stub(e: &mut Engine, x: &mut Ctx, s: &Site, i: u32) {
             ret
         }
         Do::Zero => Ret {
-            eax: refuse::unanswered(e, &t.name, back),
+            eax: refuse::unanswered(e, &t.name, esp, back),
             ..Ret::default()
         },
         Do::Missing => panic!(

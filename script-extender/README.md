@@ -168,12 +168,18 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
 ## Not safe or not known yet
 
 - A plugin is a program with the player's rights. Nothing here confines it.
-- A plugin's own error can end the game. A Windows call that is not provided gets the failure that the function's
-  documentation names (`src/bridge/refuse.rs`), and the game goes on. The log has a line for each function, argument
-  and DLL, again at the 10th, 100th, ... call, and the totals at a normal end:
-  `script extender: unsupported call | DLL | FUNCTION | ARGUMENT | answer 0x0 error 120 | count 1`.
-  Calls without a safe failure still end the game. `NV_SE_STRICT=1` ends it at every argument the engine does not
-  provide, as for the game's own calls.
+- A plugin's own error can end the game.
+- Not every Windows function is provided. Those that the measured list's plugins and the C runtime import, and a few
+  more, have a row in `src/bridge/refuse.rs`: they get the failure that the function's documentation names, and the
+  game goes on. Every other one gets 0, which some functions mean as success, and the log says `not in the table`.
+  The log has a line for each function, argument and DLL, again at the 10th, 100th, ... call, and the totals at a
+  normal end: `script extender: unsupported call | DLL | FUNCTION | ARGUMENT | answer 0x0 error 120 | count 1`.
+- Calls without a safe failure still end the game. So do some that Windows carries out: `FindNextFile` after a name
+  was made or deleted in the folder or a file still to come was written, a search that meets a folder or a
+  `CopyFile` copy made in this run, the file `NUL`, and a settings file (the `PrivateProfile` functions) on
+  another machine or a device. `GetFullPathName` fails for a device's path or one on
+  another machine if a name in it is empty or ends in a dot or a space. `NV_SE_STRICT=1` ends the game at every
+  argument the engine does not provide, as for the game's own calls.
 - Memory from `VirtualAlloc` that plugins give back is used again. What their heap gives back is used
   again for blocks of the same size class only, so a long session may still run out. The longest
   tried was 34 minutes, with at most 2.0 GB in use.

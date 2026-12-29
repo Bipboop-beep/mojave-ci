@@ -8,6 +8,7 @@
 use super::counts::{self, Failure};
 use super::jit;
 use super::memory;
+use super::refuse;
 use super::waits::WAITS;
 use super::x86::{
     self, engine_function, import, modules, note, pop_of, put, run, stub, text, Call, Do, HostFn,
@@ -933,9 +934,70 @@ fn handler(name: &str) -> Option<HostFn> {
             as_a(e, "DeleteFileA", vec![w[1]], &[0]);
             as_a(e, "MoveFileA", w, &[0, 1])
         },
+        // The engine makes names full in its own drive, by rules measured on Windows. Another
+        // drive's name goes the same way under that drive's letter; its current folder is its root.
+        "GetFullPathNameA" => |e, c| {
+            let mut w = args(e, c, 4);
+            let (room, to, part) = (w[1], w[2], w[3]);
+            let mut t = e.mem.cstr(w[0]);
+            t.iter_mut()
+                .filter(|b| **b == b'/')
+                .for_each(|b| *b = b'\\');
+            if t.starts_with(br"\\") {
+                let n = t.len() as u32;
+                if n >= room {
+                    return n + 1;
+                }
+                if part != 0 {
+                    let text: String = t.iter().map(|&b| b as char).collect();
+                    let name = refuse::name_elsewhere(&text);
+                    e.mem.set_u32(part, name.map_or(0, |k| to + n - k as u32));
+                }
+                t.push(0);
+                e.mem.write(to, &t);
+                return n;
+            }
+            let (ours, theirs) = (
+                folder(e).bytes().next().unwrap_or(0),
+                t.first().copied().unwrap_or(0),
+            );
+            let other = theirs.is_ascii_alphabetic()
+                && !theirs.eq_ignore_ascii_case(&ours)
+                && t.get(1) == Some(&b':');
+            let n = if other {
+                t[0] = ours;
+                if t.get(2) != Some(&b'\\') {
+                    t.insert(2, b'\\');
+                }
+                t.push(0);
+                e.with_stack((t.len() as u32 + 3) & !3, |e, p| {
+                    w[0] = p.addr();
+                    e.mem.write(w[0], &t);
+                    eng(e, "GetFullPathNameA", &w)
+                })
+            } else {
+                eng(e, "GetFullPathNameA", &w)
+            };
+            if n == 0 {
+                let failed = last_error(e);
+                error(e, failed);
+            } else if other && n < room {
+                e.mem.set_u8(to, theirs);
+            }
+            n
+        },
         "GetFullPathNameW" => |e, c| {
             let (n, room, to, part) = (c.arg(e, 0), c.arg(e, 1), c.arg(e, 2), c.arg(e, 3));
             let t = wide(e, n).replace('/', "\\");
+            if t.starts_with(r"\\") {
+                let n = set_wide(e, to, room, &t);
+                if n < room && part != 0 {
+                    let name = refuse::name_elsewhere(&t);
+                    e.mem
+                        .set_u32(part, name.map_or(0, |k| to + 2 * (n - k as u32)));
+                }
+                return n;
+            }
             let t = if t.as_bytes().get(1) == Some(&b':') {
                 t
             } else {

@@ -11,7 +11,9 @@
 //!   only logged.
 //!
 //! Each row is from the function's own documentation. What has no failure to answer with is not
-//! here and stops the game as before.
+//! here and stops the game as before; the README names the calls that have one and still stop.
+//! A function without an answer and without a row gets 0, which some functions mean as success;
+//! the log says "not in the table".
 //!
 //! The log's line, once for a function, argument and DLL, and again at the 10th, 100th, ... call:
 //! `script extender: unsupported call | DLL | FUNCTION | ARGUMENT | answer 0x0 error 120 | count 1`
@@ -25,6 +27,7 @@ use engine_core::units::platform::KernelObject;
 use engine_platform::d3d9;
 use engine_platform::dinput;
 use engine_platform::files;
+use engine_platform::host_paths;
 use std::collections::BTreeMap;
 use std::string::String;
 use std::sync::atomic::{AtomicBool, Ordering::*};
@@ -36,8 +39,17 @@ const NOT_IMPLEMENTED: u32 = 120;
 const NO_ACCESS: u32 = 998;
 /// `ERROR_NO_MORE_FILES`: what the process list leaves at its end or without one.
 const NO_MORE_FILES: u32 = 18;
+/// `ERROR_NO_MORE_ITEMS`: the end of a list that is asked for by number.
+const NO_MORE_ITEMS: u32 = 259;
+const FILE_NOT_FOUND: u32 = 2;
+const INVALID_HANDLE: u32 = 6;
+const BAD_NETPATH: u32 = 53;
+/// `WSASYSNOTREADY`: there is no network.
+const NO_NETWORK: u32 = 10091;
 const E_NOTIMPL: u32 = 0x8000_4001;
+const E_FAIL: u32 = 0x8000_4005;
 const D3DERR_NOTAVAILABLE: u32 = 0x8876_086a;
+const D3DERR_INVALIDCALL: u32 = 0x8876_086c;
 const DXGI_ERROR_UNSUPPORTED: u32 = 0x887a_0004;
 /// `INVALID_HANDLE_VALUE`, `INVALID_FILE_SIZE`, `WAIT_FAILED`, `TIME_ZONE_ID_INVALID`, and -1.
 const MINUS_ONE: u32 = u32::MAX;
@@ -107,6 +119,14 @@ pub fn check(name: &str) -> Option<Check> {
             let name = narrow(e, w.at(e, 0));
             search(e, name)
         },
+        "FindNextFileA" | "FindNextFileW" => |e, w| {
+            let ours = is(e, w.at(e, 0), |o| matches!(o, KernelObject::FindFile(_)));
+            (!ours).then(|| Refusal {
+                what: "a handle that is no search".into(),
+                eax: 0,
+                error: Some(INVALID_HANDLE),
+            })
+        },
         "FindClose" => |e, w| {
             let h = w.at(e, 0);
             let ours = h == MINUS_ONE || is(e, h, |o| matches!(o, KernelObject::FindFile(_)));
@@ -117,12 +137,35 @@ pub fn check(name: &str) -> Option<Check> {
             })
         },
         "MoveFileExA" => |e, w| {
+            let elsewhere = not_here(e, w, &[0, 1], false, 0);
             let name = e.mem.cstr(w.at(e, 0));
-            move_folder(e, name)
+            elsewhere.or_else(|| move_folder(e, name))
         },
         "MoveFileExW" => |e, w| {
+            let elsewhere = not_here(e, w, &[0, 1], true, 0);
             let name = narrow(e, w.at(e, 0));
-            move_folder(e, name)
+            elsewhere.or_else(|| move_folder(e, name))
+        },
+        "CreateFileA" | "GetFileAttributesA" => |e, w| not_here(e, w, &[0], false, MINUS_ONE),
+        "CreateFileW" | "CreateFile2" | "GetFileAttributesW" => {
+            |e, w| not_here(e, w, &[0], true, MINUS_ONE)
+        }
+        "GetFileAttributesExA"
+        | "CreateDirectoryA"
+        | "DeleteFileA"
+        | "PathIsDirectoryA"
+        | "PathFileExistsA" => |e, w| not_here(e, w, &[0], false, 0),
+        "GetFileAttributesExW" | "CreateDirectoryW" | "DeleteFileW" => {
+            |e, w| not_here(e, w, &[0], true, 0)
+        }
+        "CopyFileA" | "MoveFileA" => |e, w| not_here(e, w, &[0, 1], false, 0),
+        "GetFullPathNameA" => |e, w| {
+            let name = e.mem.cstr(w.at(e, 0));
+            not_full(&name)
+        },
+        "GetFullPathNameW" => |e, w| {
+            let name = narrow(e, w.at(e, 0));
+            not_full(&name)
         },
         "ReadFile" | "WriteFile" => |e, w| {
             if w.at(e, 4) == 0 {
@@ -282,6 +325,53 @@ fn narrow(e: &Engine, at: u32) -> Vec<u8> {
     let byte = |c: char| u8::try_from(c as u32).unwrap_or(b'?');
     wide(e, at).chars().map(byte).collect()
 }
+/// The failure `answer` if one of the paths at the words `at` is a device's or on another machine:
+/// Windows gives it where there is no such device or machine.
+fn not_here(e: &Engine, w: &Words, at: &[u32], is_wide: bool, answer: u32) -> Option<Refusal> {
+    at.iter().find_map(|&i| match w.at(e, i) {
+        0 => None,
+        p if is_wide => elsewhere(&narrow(e, p), answer),
+        p => elsewhere(&e.mem.cstr(p), answer),
+    })
+}
+fn elsewhere(name: &[u8], answer: u32) -> Option<Refusal> {
+    let path = String::from_utf8_lossy(name).replace('/', "\\");
+    // One leading `/` or two are this system's own root.
+    if !name.starts_with(b"\\") || host_paths::unix_text(&path) != Err(host_paths::NotHere::Unc) {
+        return None;
+    }
+    let device = path.starts_with(r"\\.\")
+        || path.starts_with(r"\\?\") && !path.to_ascii_uppercase().starts_with(r"\\?\UNC\");
+    Some(Refusal {
+        eax: answer,
+        error: Some(if device { FILE_NOT_FOUND } else { BAD_NETPATH }),
+        what: path,
+    })
+}
+/// `GetFullPathName` of a device's path or one on another machine: it is full as it is, unless
+/// Windows would take something out of it.
+fn not_full(name: &[u8]) -> Option<Refusal> {
+    let path = String::from_utf8_lossy(name).replace('/', "\\");
+    let mut names = path.strip_prefix(r"\\")?.split('\\').skip(1).peekable();
+    while let Some(name) = names.next() {
+        if name.ends_with(['.', ' ']) || name.is_empty() && names.peek().is_some() {
+            return refusal(path, 0);
+        }
+    }
+    None
+}
+/// How long the file's name at the end of such a path is, in characters of a `W` call. None: the
+/// path ends in a separator, or is a machine's folder or a device's root itself.
+pub fn name_elsewhere(path: &str) -> Option<usize> {
+    let names: Vec<&str> = path.trim_start_matches('\\').split('\\').collect();
+    let root = match names[0] {
+        "." | "?" if names.get(1).is_some_and(|n| n.eq_ignore_ascii_case("UNC")) => 4,
+        "." | "?" => 1,
+        _ => 2,
+    };
+    let name = names[names.len() - 1];
+    (names.len() > root && !name.is_empty()).then(|| name.encode_utf16().count())
+}
 /// A folder that a plugin or the game made in this run: the engine has it, the disk has not.
 fn made_folder(e: &Engine, path: &[u8]) -> bool {
     files::attributes(e, path).is_some_and(|a| a & 0x10 != 0) && !files::host_path(path).is_dir()
@@ -289,6 +379,9 @@ fn made_folder(e: &Engine, path: &[u8]) -> bool {
 /// `FindFirstFile`: wildcards in a folder's name, a folder made in this run by its own name or with
 /// a pattern that finds its `.`, and a separator at the end.
 fn search(e: &mut Engine, name: Vec<u8>) -> Option<Refusal> {
+    if let Some(refused) = elsewhere(&name, MINUS_ONE) {
+        return Some(refused);
+    }
     let _guard = kernel_guard(e);
     let path = files::full_path(e, &name);
     let wild = |b: &u8| matches!(b, b'*' | b'?');
@@ -336,12 +429,14 @@ enum Fails {
     With(u32),
     /// This value, without one: a status, or a function that sets none.
     Status(u32),
+    /// The same, and 0 where the pointer at this word (from 0) leads: no path, nothing to free.
+    Cleared(u32, u32),
     /// It returns nothing, or has no failure: 0, as before there was this table.
     Nothing,
 }
-/// The functions without an answer that the DLLs of the measured list and Wine's C runtime import.
-/// 0 would mean success for those with `Status` other than 0 or `With`.
-const NOBODY: [(Fails, &str); 12] = [
+/// The functions without an answer that the DLLs of the measured list and Wine's C runtime import,
+/// and a few more. 0 would mean success for those with `Status` other than 0, `Cleared` or `With`.
+const NOBODY: [(Fails, &str); 17] = [
     (
         Fails::Zero,
         "OpenProcessToken EnumerateLoadedModules SymCleanup SymFromAddr SymFunctionTableAccess
@@ -367,22 +462,34 @@ const NOBODY: [(Fails, &str); 12] = [
     ),
     (Fails::Error(NO_MORE_FILES), "Process32First Process32Next"),
     (Fails::With(MINUS_ONE), "GetDynamicTimeZoneInformation"),
-    // Its answer is the error.
+    // Their answer is the error: an empty list, no such key or value, no network.
     (
-        Fails::Status(NOT_IMPLEMENTED),
+        Fails::Status(NO_MORE_ITEMS),
         "EnumDynamicTimeZoneInformation",
     ),
     (
+        Fails::Status(FILE_NOT_FOUND),
+        "RegOpenKeyExW RegQueryValueExW",
+    ),
+    (Fails::Status(NO_NETWORK), "WSAStartup"),
+    // The path is empty on a failure; the caller frees the other one's after a failure too.
+    (Fails::Cleared(E_FAIL, 4), "SHGetFolderPathW"),
+    (Fails::Cleared(E_FAIL, 3), "SHGetKnownFolderPath"),
+    (
         Fails::Status(D3DERR_NOTAVAILABLE),
         "D3DXCreateTextureFromFileInMemoryEx D3DXCreateCubeTextureFromFileInMemoryEx
-        D3DXCreateVolumeTextureFromFileInMemoryEx",
+        D3DXCreateVolumeTextureFromFileInMemoryEx D3DXCreateTexture",
     ),
-    (Fails::Status(DXGI_ERROR_UNSUPPORTED), "CreateDXGIFactory2"),
+    (Fails::Status(D3DERR_INVALIDCALL), "D3DXCreateFontA"),
+    (
+        Fails::Status(DXGI_ERROR_UNSUPPORTED),
+        "CreateDXGIFactory CreateDXGIFactory1 CreateDXGIFactory2",
+    ),
     (Fails::Status(E_NOTIMPL), "GetThreadDescription"),
     (
         Fails::Status(GDIP_NOT_IMPLEMENTED),
         "GdiplusStartup GdipCloneImage GdipCreateBitmapFromGdiDib GdipDisposeImage
-        GdipGetImageEncoders GdipGetImageEncodersSize GdipSaveImageToFile",
+        GdipGetImageEncoders GdipGetImageEncodersSize GdipLoadImageFromFile GdipSaveImageToFile",
     ),
     // FALSE, NULL, no key or an unknown drive, and no last error by their documentation.
     (
@@ -411,12 +518,19 @@ fn nobody(name: &str) -> Option<Fails> {
 }
 
 /// The answer to a call of `name` that nobody answers.
-pub fn unanswered(e: &mut Engine, name: &str, back: u32) -> u32 {
+pub fn unanswered(e: &mut Engine, name: &str, esp: u32, back: u32) -> u32 {
     let (what, eax, last) = match nobody(name) {
         Some(Fails::Zero) => ("-", 0, Some(NOT_IMPLEMENTED)),
         Some(Fails::Error(n)) => ("-", 0, Some(n)),
         Some(Fails::With(eax)) => ("-", eax, Some(NOT_IMPLEMENTED)),
         Some(Fails::Status(eax)) => ("-", eax, None),
+        Some(Fails::Cleared(eax, word)) => {
+            let to = Words(esp).at(e, word);
+            if to != 0 {
+                e.mem.set_u32(to, 0);
+            }
+            ("-", eax, None)
+        }
         Some(Fails::Nothing) => ("-", 0, None),
         None => ("not in the table", 0, None),
     };

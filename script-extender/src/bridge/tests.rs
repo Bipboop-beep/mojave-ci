@@ -315,6 +315,7 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     a_search_for_memory_below_the_game_finds_it(e, helper);
     released_memory_is_given_again(e);
     code_changed_before_a_flush_runs_as_it_is(e);
+    a_path_that_is_full_comes_back(e);
     a_call_that_is_not_provided_fails_as_documented(e, helper);
     a_thread_ends_itself(e, &imports);
     // Both are tried before one of them ends the test.
@@ -1004,6 +1005,60 @@ fn code_changed_before_a_flush_runs_as_it_is(e: &mut Engine) {
     }
 }
 
+/// `GetFullPathName`: a path on another machine or of a device is full, and one on another drive
+/// is made full on that drive.
+fn a_path_that_is_full_comes_back(e: &mut Engine) {
+    let to = x86::put(e, &[0; 0x80]);
+    let part = x86::put(e, &[0; 4]);
+    let was = std::mem::replace(&mut e.kernel.current_directory, br"Z:\games".to_vec());
+    for (name, full, last) in [
+        (r"\\.\pipe\se-none", r"\\.\pipe\se-none", "se-none"),
+        (r"\\se-none/share\a.txt", r"\\se-none\share\a.txt", "a.txt"),
+        (r"\\se-none\share", r"\\se-none\share", ""),
+        (r"\\?\UNC\se-none\share\a", r"\\?\UNC\se-none\share\a", "a"),
+        (r"\\se-none\share\a\", r"\\se-none\share\a\", ""),
+        (r"q:\x\..\a.txt", r"q:\a.txt", "a.txt"),
+        (r"q:a.txt", r"q:\a.txt", "a.txt"),
+        (r"a.txt", r"Z:\games\a.txt", "a.txt"),
+    ] {
+        let length = full.len() as u32;
+        for wide in [false, true] {
+            // The W call's own way with a drive's name is as it was.
+            if wide && !name.starts_with(r"\\") {
+                continue;
+            }
+            let bytes = |t: &str| -> Vec<u8> {
+                let unit = |c: u8| if wide { vec![c, 0] } else { vec![c] };
+                t.bytes().chain([0]).flat_map(unit).collect()
+            };
+            let call = ["GetFullPathNameA", "GetFullPathNameW"][usize::from(wide)];
+            let at = x86::put(e, &bytes(name));
+            e.mem.write(to, &[0xff; 0x80]);
+            let short = ask(e, call, &[at, length, to, part]);
+            assert_eq!(short, length + 1, "{call} {name}: the room it takes");
+            assert_eq!(e.mem.u8(to), 0xff, "{call} {name}: too little room");
+            assert_eq!(ask(e, call, &[at, 0x40, to, part]), length, "{call} {name}");
+            let text = bytes(full);
+            assert_eq!(e.mem.bytes(to, text.len() as u32), text, "{call} {name}");
+            let start = (length as usize - last.len()) * (1 + usize::from(wide));
+            let is = if last.is_empty() {
+                0
+            } else {
+                to + start as u32
+            };
+            assert_eq!(e.mem.u32(part), is, "{call} {name}: the last name");
+        }
+    }
+    e.kernel.current_directory = was;
+}
+
+/// The name of a pipe that is not there, as a `W` call takes it.
+fn pipe_name(e: &mut Engine) -> u32 {
+    let units = r"\\.\pipe\se-none".encode_utf16().chain([0]);
+    let bytes: Vec<u8> = units.flat_map(u16::to_le_bytes).collect();
+    x86::put(e, &bytes)
+}
+
 /// A DLL gets a failure of each kind where the engine would stop, unless the bridge is strict, as
 /// it is in tests. Faults stop in both.
 fn a_call_that_is_not_provided_fails_as_documented(e: &mut Engine, helper: &x86::Module) {
@@ -1030,12 +1085,25 @@ fn a_call_that_is_not_provided_fails_as_documented(e: &mut Engine, helper: &x86:
     refuse::answer(true);
     let info = x86::put(e, &[0; 0x48]);
     let image = [0; 15];
+    let pipe = put(e, r"\\.\pipe\se-none");
+    let pipe_w = pipe_name(e);
+    let share = put(e, r"\\se-none\share\*");
+    let up = put(e, r"\\se-none\share\..\x");
     // The function, its words, its answer, and the last error if it sets one.
-    let cases: [(&str, &[u32], u32, Option<u32>); 19] = [
+    let cases: [(&str, &[u32], u32, Option<u32>); 36] = [
         ("CreateEventA", &named, 0, Some(120)),
         ("FindFirstFileA", &[made, to], FAILS, Some(120)),
         ("FindFirstFileA", &[all, to], FAILS, Some(120)),
         ("FindClose", &[0x1234_5678], 0, Some(998)),
+        ("FindNextFileA", &[FAILS, to], 0, Some(6)),
+        // No such device, no such machine.
+        ("CreateFileA", &[pipe, 0, 0, 0, 3, 0, 0], FAILS, Some(2)),
+        ("CreateFileW", &[pipe_w, 0, 0, 0, 3, 0, 0], FAILS, Some(2)),
+        ("GetFileAttributesA", &[pipe], FAILS, Some(2)),
+        ("DeleteFileW", &[pipe_w], 0, Some(2)),
+        ("MoveFileA", &[made, share], 0, Some(53)),
+        ("FindFirstFileA", &[share, to], FAILS, Some(53)),
+        ("GetFullPathNameA", &[up, 0, 0, 0], 0, Some(120)),
         ("ReadFile", &[1, to, 4, 0, to], 0, Some(120)),
         ("GetWindowLongA", &[1, -12i32 as u32], 0, Some(120)),
         (
@@ -1065,8 +1133,27 @@ fn a_call_that_is_not_provided_fails_as_documented(e: &mut Engine, helper: &x86:
         ("K32EnumProcessModules", &[1, to, 4, to], 0, Some(120)),
         ("Process32First", &[1, to], 0, Some(18)),
         ("GdiplusStartup", &[to, info, 0], 6, None),
-        ("EnumDynamicTimeZoneInformation", &[0, to], 120, None),
+        ("EnumDynamicTimeZoneInformation", &[0, to], 259, None),
         ("GdipFree", &[0], 0, None),
+        ("RegOpenKeyExW", &[0, to, 0, 0, to], 2, None),
+        ("RegQueryValueExW", &[0, to, 0, 0, to, to], 2, None),
+        ("WSAStartup", &[0x202, to], 10091, None),
+        (
+            "SHGetFolderPathW",
+            &[0, 5, 0, 0, to + 16],
+            0x8000_4005,
+            None,
+        ),
+        (
+            "SHGetKnownFolderPath",
+            &[to, 0, 0, to + 24],
+            0x8000_4005,
+            None,
+        ),
+        ("CreateDXGIFactory", &[to, to], 0x887a_0004, None),
+        ("D3DXCreateTexture", &image[..8], 0x8876_086a, None),
+        ("D3DXCreateFontA", &image[..12], 0x8876_086c, None),
+        ("GdipLoadImageFromFile", &[to, to], 6, None),
     ];
     for (name, words, answer, last) in cases {
         win::error(e, 7);
@@ -1076,6 +1163,8 @@ fn a_call_that_is_not_provided_fails_as_documented(e: &mut Engine, helper: &x86:
     }
     assert_eq!(e.mem.u16(to), 0, "an empty list ends with two zeros");
     assert_eq!(e.mem.u8(to + 8), 0, "no path");
+    assert_eq!(e.mem.u16(to + 16), 0, "no path in the W call either");
+    assert_eq!(e.mem.u32(to + 24), 0, "nothing to free");
     assert_eq!(e.mem.u32(info + 0xc), 0x110, "why there is no sound file");
 
     // What the engine does provide still reaches it.
