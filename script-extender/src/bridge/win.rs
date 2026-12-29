@@ -185,23 +185,6 @@ fn last_error(e: &mut Engine) -> u32 {
     }
     e.kernel.last_error
 }
-/// `GetAsyncKeyState` for the keys plugins ask for beside the engine's Tab and Alt: down as in the
-/// keyboard state the game itself polled (`+0x18f8` of its controls, by scan code).
-fn key_state(e: &mut Engine, key: u32) -> u32 {
-    let codes: &[u32] = match key {
-        0x10 => &[0x2a, 0x36], // either Shift
-        0x53 => &[0x1f],       // S
-        0xa2 => &[0x1d],       // left Ctrl
-        _ => return eng(e, "GetAsyncKeyState", &[key]),
-    };
-    let controls = e.mem.u32(0x011f_35cc);
-    let down = |code: &u32| e.mem.u8(controls + 0x18f8 + code) & 0x80 != 0;
-    if controls != 0 && codes.iter().any(down) {
-        0x8000
-    } else {
-        0
-    }
-}
 /// Whether a `ShellExecuteA` opens a settings file, as nvse_stewie_tweaks does with its own when
 /// left Ctrl, Shift and S are held at the start. Anything else, a program above all, is the
 /// engine's to answer or to stop at.
@@ -1180,7 +1163,6 @@ fn handler(name: &str) -> Option<HostFn> {
             let _guard = engine_core::real_threads::kernel_guard(e);
             e.kernel.main_window
         },
-        "GetAsyncKeyState" => |e, c| key_state(e, c.arg(e, 0)),
         // Nothing is opened on the player's desktop: 31, no program for this kind of file.
         "ShellExecuteA" => |e, c| {
             let w = args(e, c, 6);
@@ -1235,22 +1217,6 @@ mod tests {
         e.mem.set_u32(main + 8, 0x94);
         e.mem.set_u32(0x011d_ea0c, main);
         assert_eq!(ask(&mut e, "GetForegroundWindow", &[]), 0x94);
-    }
-
-    /// With the game's window in front, nvse_stewie_tweaks asks for left Ctrl, Shift and S.
-    #[test]
-    fn a_plugin_sees_the_keys_the_game_polled() {
-        let mut e = Engine::new();
-        e.map(0x011f_3000, 0x1000);
-        assert_eq!(ask(&mut e, "GetAsyncKeyState", &[0xa2]), 0);
-        let controls = e.mem.alloc(0x1c00);
-        e.mem.set_u32(0x011f_35cc, controls);
-        for (key, code) in [(0xa2, 0x1d), (0x10, 0x2a), (0x10, 0x36), (0x53, 0x1f)] {
-            assert_eq!(ask(&mut e, "GetAsyncKeyState", &[key]), 0);
-            e.mem.set_u8(controls + 0x18f8 + code, 0x80);
-            assert_eq!(ask(&mut e, "GetAsyncKeyState", &[key]), 0x8000);
-            e.mem.set_u8(controls + 0x18f8 + code, 0);
-        }
     }
 
     /// As nvse_stewie_tweaks asks (`10074cef`): no verb, its settings file. It reads no answer.

@@ -323,10 +323,29 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     let files = catch_unwind(AssertUnwindSafe(|| a_dll_sees_the_files_of_this_run(e)));
     assert!(numbers.is_ok() && files.is_ok(), "see above");
     a_mapping_leaves_the_file_where_it_stands(e);
-    // Tab is the engine's to answer, as every key the bridge has no answer for.
-    assert_eq!(windows(e, "GetAsyncKeyState", &[0x09]) & 0x8000, 0);
-    engine_platform::dinput::key(e, 0x0f, true);
-    assert_eq!(windows(e, "GetAsyncKeyState", &[0x09]) & 0x8000, 0x8000);
+    // The keys are the engine's to answer: Tab, left Ctrl, S and either Shift, by virtual key and
+    // scan code. What the game polled, which a DLL may have changed, is not asked.
+    for (key, code) in [
+        (0x09, 0x0f),
+        (0xa2, 0x1d),
+        (0x53, 0x1f),
+        (0x10, 0x2a),
+        (0x10, 0x36),
+        (0xa0, 0x2a),
+        (0xa1, 0x36),
+    ] {
+        for down in [false, true, false] {
+            engine_platform::dinput::key(e, code, down);
+            let state = windows(e, "GetAsyncKeyState", &[key]) & 0x8000;
+            assert_eq!(state != 0, down, "key {key:#x}, code {code:#x}");
+        }
+    }
+    for (code, held, other) in [(0x2a, 0xa0, 0xa1), (0x36, 0xa1, 0xa0)] {
+        engine_platform::dinput::key(e, code, true);
+        let down = [held, other].map(|key| windows(e, "GetAsyncKeyState", &[key]) & 0x8000 != 0);
+        assert_eq!(down, [true, false], "one Shift key, code {code:#x}");
+        engine_platform::dinput::key(e, code, false);
+    }
     many_threads_run_a_dll_s_code(e, &imports);
 
     // The parts above run without the counting, as for every player; the rest with it.
