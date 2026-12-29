@@ -58,7 +58,7 @@ includes the game or its add-ons.
 
 ## Roadmap
 
-Updated 2026-12-28
+Updated 2026-12-29
 
 ### Project Purity: MCI 1.0
 
@@ -78,7 +78,7 @@ milestones from Foundations through Release lead to MCI 1.0.
 | Engine review | In progress | 25 of 84 | Review the converted code and split it into readable modules. Remove the script extender, its three plugins and unnecessary dependencies. Move game data beyond the 32-bit memory limit. |
 | Game testing | In progress | 1 of 39 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
 | Release | In progress | 1 of 9 | Test installation and recovery, check credits and licenses, then verify the MCI 1.0 downloads against the build we tested. |
-| After the first release | Planned | 0 of 5 | Add dedicated mod and NVSE support. How it will work is still open. Explore engine modules that players can install separately. |
+| After the first release | Planned | 0 of 6 | Add dedicated mod and NVSE support. How it will work is still open. Explore engine modules that players can install separately. |
 
 ### After MCI 1.0: mods and NVSE
 
