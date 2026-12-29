@@ -1724,12 +1724,15 @@ pub const ERROR_NO_MORE_FILES: u32 = 18;
 pub struct Search {
     pub rest: std::collections::VecDeque<Found>,
     /// A search of a folder with a wildcard: the folder's [`Disk`] key and the game's own
-    /// changes in it when the search began ([`folder_state`]). `FindNextFileA` stops the run
-    /// when they changed since: Windows then answers some later entries from the folder as it
-    /// is now and some from what it read before (measured 2026-11-03 on folders of 5 and 202
-    /// files changed after the first and after the third entry,
-    /// `build43-scratch/measure/review-findfile/run1.txt`, `run2.txt`), not modelled. No caller
-    /// read changes the folder inside its loop (`00851330`, `00851680`, `0085f900`).
+    /// changes in it when the search began or at the last `FindNextFileA` ([`folder_state`]).
+    /// A file written again that does not come any more changes nothing the search still answers:
+    /// it goes on ([`rest_stands`]; a plugin that lists its settings files writes each one back
+    /// before it asks for the next). `FindNextFileA` stops the run when a name was made or
+    /// deleted since, or a file changed that is still to come: Windows then answers some later
+    /// entries from the folder as it is now and some from what it read before (measured
+    /// 2026-11-03 on folders of 5 and 202 files changed after the first and after the third
+    /// entry, `build43-scratch/measure/review-findfile/run1.txt`, `run2.txt`), not modelled. No
+    /// caller read changes the folder inside its loop (`00851330`, `00851680`, `0085f900`).
     pub folder: Option<(Vec<u8>, FolderState)>,
 }
 
@@ -1747,6 +1750,38 @@ fn folder_state(disk: &Disk, folder: &[u8]) -> FolderState {
         .chain(deleted.map(|k| (1, k.clone(), None)))
         .chain(made.map(|k| (2, k.clone(), None)))
         .collect()
+}
+
+/// Whether what a search of `folder` has left (`rest`) stands although the game's changes there
+/// went from `seen` to `now`: only files that were there before changed, and none of them is still
+/// to come. A player's file written for the first time in the run is new in `now`, but not a new
+/// name: the disk has it.
+fn rest_stands(
+    rest: &std::collections::VecDeque<Found>,
+    folder: &[u8],
+    seen: &FolderState,
+    now: &FolderState,
+) -> bool {
+    let rows = |state: &FolderState| -> BTreeMap<(u8, Vec<u8>), Option<Entry>> {
+        let row =
+            |(kind, k, entry): &(u8, Vec<u8>, Option<Entry>)| ((*kind, k.clone()), entry.clone());
+        state.iter().map(row).collect()
+    };
+    let (seen, now) = (rows(seen), rows(now));
+    if seen.keys().any(|row| !now.contains_key(row)) {
+        return false;
+    }
+    let to_come: std::collections::BTreeSet<Vec<u8>> = rest
+        .iter()
+        .map(|item| key(&[folder, b"\\", &ansi_bytes(item.name())].concat()))
+        .collect();
+    now.iter()
+        .filter(|(row, entry)| seen.get(*row) != Some(*entry))
+        .all(|((kind, k), _)| {
+            let there_before = seen.contains_key(&(0, k.clone()))
+                || !seen.contains_key(&(1, k.clone())) && std::fs::metadata(real_path(k)).is_ok();
+            *kind == 0 && there_before && !to_come.contains(k)
+        })
 }
 
 /// Whether the [`Disk`] key `k` is directly in the folder with key `folder`.
@@ -2797,8 +2832,8 @@ mod ntdll {
 // Platform: replaces KERNEL32.DLL FindNextFileA (import)
 /// `FindNextFileA(handle, data)`: the search's next entry written as `FindFirstFileA` writes
 /// one, true; when none is left FALSE with `ERROR_NO_MORE_FILES` (measured). Another handle is
-/// not provided, nor a search of a folder the game changed since its `FindFirstFileA`
-/// ([`Search::folder`]).
+/// not provided, nor a search of a folder in which the game made or deleted a name since its
+/// `FindFirstFileA`, or changed a file still to come ([`Search::folder`]).
 pub fn find_next_file_a(e: &mut Engine, handle: u32, data: Ptr) -> u32 {
     // The kernel borrowed once: its platform state and its objects side by side.
     let kernel = &mut *e.kernel;
@@ -2808,13 +2843,16 @@ pub fn find_next_file_a(e: &mut Engine, handle: u32, data: Ptr) -> u32 {
             let search = search
                 .get_mut::<Search>()
                 .expect("a search handle holds a Search");
-            if let Some((folder, seen)) = &search.folder {
-                if folder_state(disk, folder) != *seen {
-                    panic!(
+            if let Some((folder, seen)) = &mut search.folder {
+                let now = folder_state(disk, folder);
+                if now != *seen {
+                    assert!(
+                        rest_stands(&search.rest, folder, seen, &now),
                         "FindNextFileA({handle:#x}): the game changed the folder \"{}\" since \
                          FindFirstFileA; not provided",
                         String::from_utf8_lossy(folder)
                     );
+                    *seen = now;
                 }
             }
             search.rest.pop_front()

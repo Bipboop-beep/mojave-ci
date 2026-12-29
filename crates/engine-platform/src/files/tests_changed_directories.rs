@@ -633,6 +633,76 @@ fn a_search_whose_folder_changed_since_it_began_stops() {
     find_next_file_a(&mut e, h, Ptr::new(data));
 }
 
+/// The search of three files `a.ini`, `b.ini` and `c.ini`, the first answered: the engine, the
+/// folder, the search's handle and its data.
+fn begun(test: &str) -> (Engine, String, u32, u32) {
+    let dir = scratch(test, &[("a.ini", 5), ("b.ini", 5), ("c.ini", 5)]);
+    let mut e = Engine::new();
+    let name = text(&mut e, &format!("{dir}\\*.ini"));
+    let data = e.mem.alloc(0x140);
+    let h = find_first_file_a(&mut e, name, Ptr::new(data));
+    assert_ne!(h, INVALID_HANDLE_VALUE);
+    assert_eq!(read_entry(&e, data).0, "a.ini");
+    (e, dir, h, data)
+}
+
+/// Removes the folder at the end of a test that stops. A search asks the disk what was there, so
+/// it stays until then.
+struct Remove(String);
+impl Drop for Remove {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn rewrite(e: &mut Engine, path: &str) {
+    tick(e);
+    let h = open(e, path, GENERIC_WRITE, CREATE_ALWAYS);
+    write(e, h, 9);
+    tick(e);
+    close(e, h);
+}
+
+/// A caller that writes each file back before it asks for the next gets every name, also when it
+/// writes one a second time.
+#[test]
+fn a_search_goes_on_when_answered_files_are_rewritten() {
+    let (mut e, dir, h, data) = begun("rewritten");
+    let mut names = vec![];
+    loop {
+        let name = read_entry(&e, data).0;
+        rewrite(&mut e, &format!("{dir}\\{name}"));
+        rewrite(&mut e, &format!("{dir}\\a.ini"));
+        names.push(name);
+        if find_next_file_a(&mut e, h, Ptr::new(data)) == 0 {
+            break;
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(names, ["a.ini", "b.ini", "c.ini"]);
+    assert_eq!(e.kernel.last_error, ERROR_NO_MORE_FILES);
+}
+
+/// A file that is still to come would be answered with its old size or its new one: a stop.
+#[test]
+#[should_panic(expected = "since FindFirstFileA; not provided")]
+fn a_search_stops_when_a_file_still_to_come_is_rewritten() {
+    let (mut e, dir, h, data) = begun("rewritten-early");
+    rewrite(&mut e, &format!("{dir}\\c.ini"));
+    let _remove = Remove(dir);
+    find_next_file_a(&mut e, h, Ptr::new(data));
+}
+
+/// An answered file deleted: names went, a stop as for one that came.
+#[test]
+#[should_panic(expected = "since FindFirstFileA; not provided")]
+fn a_search_stops_when_an_answered_file_is_deleted() {
+    let (mut e, dir, h, data) = begun("deleted");
+    assert_eq!(delete(&mut e, &format!("{dir}\\a.ini")), 1);
+    let _remove = Remove(dir);
+    find_next_file_a(&mut e, h, Ptr::new(data));
+}
+
 /// `.` of a directory the game changed is not listed as Windows would (its times move with
 /// the changes, not modelled): the run stops. Windows only: elsewhere the folder's times
 /// on the disk are answered (`saves_made_in_the_run_are_listed_without_short_names_here`).
