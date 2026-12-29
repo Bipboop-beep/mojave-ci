@@ -511,6 +511,17 @@ fn section_call(e: &mut Engine, c: &Call, name: &str) -> u32 {
     eng(e, name, &[section])
 }
 
+/// A DLL may have changed the code in this range: it runs as it is now. An address of 0 stands for
+/// all memory (`FlushInstructionCache`).
+fn code_changed(e: &mut Engine, at: u32, size: u32) {
+    let end = if at == 0 {
+        u32::MAX
+    } else {
+        at.saturating_add(size)
+    };
+    x86::take_patches_in(e, at..end);
+}
+
 fn handler(name: &str) -> Option<HostFn> {
     Some(match name {
         // --- nt.dll's own questions ---
@@ -679,7 +690,7 @@ fn handler(name: &str) -> Option<HostFn> {
             set_text(e, to, n, &t)
         },
         "VirtualProtect" => |e, c| {
-            x86::take_patches(e);
+            code_changed(e, c.arg(e, 0), c.arg(e, 1));
             let old = c.arg(e, 3);
             if old != 0 {
                 e.mem.set_u32(old, 0x40);
@@ -687,7 +698,7 @@ fn handler(name: &str) -> Option<HostFn> {
             1
         },
         "VirtualProtectEx" => |e, c| {
-            x86::take_patches(e);
+            code_changed(e, c.arg(e, 1), c.arg(e, 2));
             let old = c.arg(e, 4);
             if old != 0 {
                 e.mem.set_u32(old, 0x40);
@@ -706,6 +717,10 @@ fn handler(name: &str) -> Option<HostFn> {
                 error(e, failed);
             }
             done
+        },
+        "FlushInstructionCache" => |e, c| {
+            code_changed(e, c.arg(e, 1), c.arg(e, 2));
+            1
         },
         "WriteProcessMemory" => |e, c| {
             let (to, from, n) = (c.arg(e, 1), c.arg(e, 2), c.arg(e, 3));

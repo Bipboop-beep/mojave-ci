@@ -314,6 +314,7 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     a_plugin_s_function_in_the_import_place_is_called(e);
     a_search_for_memory_below_the_game_finds_it(e, helper);
     released_memory_is_given_again(e);
+    code_changed_before_a_flush_runs_as_it_is(e);
     a_call_that_is_not_provided_fails_as_documented(e, helper);
     a_thread_ends_itself(e, &imports);
     // Both are tried before one of them ends the test.
@@ -960,6 +961,47 @@ fn released_memory_is_given_again(e: &mut Engine) {
     assert_eq!(region(e, at), is, "one thread's stack");
     let second = x86::TEBS + x86::TEB;
     assert_eq!(region(e, second), [second, second, x86::TEB, COMMIT]);
+}
+
+/// Code that ran is changed, flushed or given its protection, and run again by code that calls
+/// nothing else.
+fn code_changed_before_a_flush_runs_as_it_is(e: &mut Engine) {
+    let (caller, code) = (INPUT_CODE + 0x6300, INPUT_CODE + 0x7000);
+    e.mem.write(code, &[0xb8, 0, 0, 0, 0, 0xc3]); // `mov eax, 0; ret`
+    e.mem.write(
+        caller,
+        &[
+            0x55, 0x8b, 0xec, // push ebp; mov ebp, esp
+            0x8b, 0x45, 0x08, 0x8b, 0x4d, 0x0c, // mov eax, [ebp+8]; mov ecx, [ebp+c]
+            0x89, 0x48, 0x01, // mov [eax+1], ecx
+            0x6a, 6, 0x50, 0x6a, 0xff, 0xff, 0x55, 0x10, // flush(-1, eax, 6)
+            0xff, 0x55, 0x08, 0x5d, 0xc3, // call [ebp+8]; pop ebp; ret
+        ],
+    );
+    let flush = win::resolve(e, "kernel32.dll", "FlushInstructionCache");
+    for n in 1..=ROUNDS {
+        let now = run(e, caller, &[code, n, flush]);
+        assert_eq!(now, n, "the code as it is after a flush");
+    }
+
+    let (caller, code) = (caller + 0x40, code + 0x2000);
+    e.mem.write(code, &[0xb8, 0, 0, 0, 0, 0xc3]);
+    e.mem.write(
+        caller,
+        &[
+            0x55, 0x8b, 0xec, // push ebp; mov ebp, esp
+            0x8b, 0x45, 0x08, 0x8b, 0x4d, 0x0c, // mov eax, [ebp+8]; mov ecx, [ebp+c]
+            0x89, 0x48, 0x01, // mov [eax+1], ecx
+            0xff, 0x75, 0x14, 0x6a, 0x40, 0x6a, 6, // protect(eax, 6, 40, [ebp+14])
+            0x50, 0xff, 0x55, 0x10, 0xff, 0x55, 0x08, 0x5d,
+            0xc3, // call [ebp+8]; pop ebp; ret
+        ],
+    );
+    let protect = win::resolve(e, "kernel32.dll", "VirtualProtect");
+    for n in 1..=ROUNDS {
+        let now = run(e, caller, &[code, n, protect, INPUT_WORDS + 0x200]);
+        assert_eq!(now, n, "the code as it is after VirtualProtect");
+    }
 }
 
 /// A DLL gets a failure of each kind where the engine would stop, unless the bridge is strict, as
