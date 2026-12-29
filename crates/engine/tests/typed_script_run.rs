@@ -10,6 +10,10 @@
 //! queue, the runner's line loop and the action list's run (by address in play too), the log, the
 //! save game's loading test and form, the form lookup, the cast and the names.
 
+#[path = "support/script_engine.rs"]
+mod script_engine;
+use script_engine::script_engine;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -660,8 +664,7 @@ fn scripts_float_at_c() {
         .assert_same();
 }
 
-fn changing_action_slot() -> Engine {
-    let mut e = Engine::new();
+fn changing_action_slot(e: &mut Engine) {
     e.map(CONFIG, 0x1000);
     e.mem.set_u32(CONFIG + 8, CONFIG + 0x20);
     e.mem.set_u32(CONFIG + 0x20, CONFIG + 0x40);
@@ -679,33 +682,40 @@ fn changing_action_slot() -> Engine {
         }
     });
     e.register(0x0072_6070, |_, _| Ret::default());
-    e
 }
 
 #[test]
 fn clear_flags_reloads_the_action_slot() {
-    let mut e = changing_action_slot();
-    run::clear_action_flags(&mut e, Ptr::new(CONFIG));
-    assert_eq!(e.mem.u32(CONFIG + 0x44), 1);
-    assert_eq!(e.mem.u32(CONFIG + 0x54), 0);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        changing_action_slot(&mut e);
+        e.call(0x005a_8ea0, &[CONFIG]);
+        assert_eq!(e.mem.u32(CONFIG + 0x44), 1);
+        assert_eq!(e.mem.u32(CONFIG + 0x54), 0);
+    }
 }
 
 #[test]
 fn find_action_reloads_the_action_slot() {
-    let mut e = changing_action_slot();
-    let action = run::find_action(&mut e, Ptr::new(CONFIG), 42, false);
-    assert_eq!(action.addr(), CONFIG + 0x50);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        changing_action_slot(&mut e);
+        let action = e.call(0x005a_90b0, &[CONFIG, 42, 0]).u32();
+        assert_eq!(action, CONFIG + 0x50);
+    }
 }
 
 #[test]
 fn update_quiets_delta_before_manager_run() {
-    let mut e = Engine::new();
-    e.map(CONFIG, 4);
-    e.register(0x005e_24d0, |_, _| Ret::default());
-    e.register(0x005e_2590, |e, args| {
-        e.mem.set_u32(CONFIG, args[8]);
-        Ret::default()
-    });
-    run::run_effect_update(&mut e, Ptr::new(CONFIG), 0, 0, f32::from_bits(0xff80_1234));
-    assert_eq!(e.mem.u32(CONFIG), 0xffc0_1234);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        e.map(CONFIG, 4);
+        e.register(0x005e_24d0, |_, _| Ret::default());
+        e.register(0x005e_2590, |e, args| {
+            e.mem.set_u32(CONFIG, args[8]);
+            Ret::default()
+        });
+        e.call(0x005a_c3c0, &[CONFIG, 0, 0, 0xff80_1234]);
+        assert_eq!(e.mem.u32(CONFIG), 0xffc0_1234);
+    }
 }

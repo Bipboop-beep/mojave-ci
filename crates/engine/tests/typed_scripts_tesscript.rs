@@ -7,6 +7,10 @@
 //! What stands in: the game's list, save/load stream, buffer and form helpers (by address), and
 //! the virtual slots the code calls.
 
+#[path = "support/script_engine.rs"]
+mod script_engine;
+use script_engine::script_engine;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -2561,291 +2565,321 @@ fn scripts_locals_load_game() {
 
 #[test]
 fn free_lists_reload_the_head_and_item_before_pop() {
-    const FIRST: u32 = CONFIG + 0x40;
-    const SECOND: u32 = CONFIG + 0x50;
-    const LAST: u32 = CONFIG + 0x60;
-    for field in [8, 12] {
-        let mut e = Engine::new();
-        e.map(CONFIG, 0x100);
-        e.mem.set_u32(CONFIG + field, FIRST);
-        e.mem.set_u32(FIRST, 1);
-        e.mem.set_u32(SECOND, 2);
-        // Each accessor can replace the list before the next call.
-        e.register_double(0x0068_15c0, move |e, args| {
-            let next = if args[0] == FIRST { SECOND } else { LAST };
-            e.mem.set_u32(CONFIG + field, next);
-            ret(args[0])
-        });
-        e.register(0x0063_f7b0, |e, args| {
-            e.mem.set_u32(CONFIG + 0x20, args[0]);
-            e.mem.set_u32(args[0], 0);
-            ret(0)
-        });
-        e.register(0x0040_1030, |e, args| {
-            e.mem.set_u32(CONFIG + 0x24, args[0]);
-            ret(0)
-        });
-        e.register(0x0047_02f0, |_, _| ret(0));
-        if field == 8 {
-            tesscript::fn_005a8c00(&mut e, Ptr::new(CONFIG));
-        } else {
-            tesscript::fn_005a8c90(&mut e, Ptr::new(CONFIG));
+    for typed in [false, true] {
+        const FIRST: u32 = CONFIG + 0x40;
+        const SECOND: u32 = CONFIG + 0x50;
+        const LAST: u32 = CONFIG + 0x60;
+        for field in [8, 12] {
+            let mut e = script_engine(typed);
+            e.map(CONFIG, 0x100);
+            e.mem.set_u32(CONFIG + field, FIRST);
+            e.mem.set_u32(FIRST, 1);
+            e.mem.set_u32(SECOND, 2);
+            // Each accessor can replace the list before the next call.
+            e.register_double(0x0068_15c0, move |e, args| {
+                let next = if args[0] == FIRST { SECOND } else { LAST };
+                e.mem.set_u32(CONFIG + field, next);
+                ret(args[0])
+            });
+            e.register(0x0063_f7b0, |e, args| {
+                e.mem.set_u32(CONFIG + 0x20, args[0]);
+                e.mem.set_u32(args[0], 0);
+                ret(0)
+            });
+            e.register(0x0040_1030, |e, args| {
+                e.mem.set_u32(CONFIG + 0x24, args[0]);
+                ret(0)
+            });
+            e.register(0x0047_02f0, |_, _| ret(0));
+            if field == 8 {
+                e.call(0x005a_8c00, &[CONFIG]);
+            } else {
+                e.call(0x005a_8c90, &[CONFIG]);
+            }
+            assert_eq!(e.mem.u32(CONFIG + 0x20), LAST);
+            assert_eq!(e.mem.u32(CONFIG + 0x24), 2);
+            assert_eq!(e.mem.u32(CONFIG + field), 0);
         }
-        assert_eq!(e.mem.u32(CONFIG + 0x20), LAST);
-        assert_eq!(e.mem.u32(CONFIG + 0x24), 2);
-        assert_eq!(e.mem.u32(CONFIG + field), 0);
     }
 }
 
 #[test]
 fn copying_actions_reloads_the_source_slot() {
-    let mut e = Engine::new();
-    locals_world(&mut e);
-    let this = locals_raw(&mut e, 0, 0, 0);
-    let source = locals_raw(&mut e, CONFIG + 0x40, 0, 0);
-    e.mem.set_u32(CONFIG + 0x40, CONFIG + 0x60);
-    e.mem.set_u32(CONFIG + 0x50, CONFIG + 0x70);
-    e.mem.set_u32(CONFIG + 0x70, 42);
-    e.register(0x0044_ddc0, |e, a| ret(e.mem.u32(a[0] + 8)));
-    e.register(0x0082_56d0, |_, _| ret(0));
-    e.register(0x0068_15c0, |e, args| {
-        let offset = e.mem.u32(CONFIG);
-        e.mem.set_u32(CONFIG, 0x10);
-        ret(args[0] + offset)
-    });
-    e.register(0x0072_6070, |_, _| ret(0));
-    tesscript::fn_005a8f40(&mut e, Ptr::new(this), source);
-    let head = e.mem.u32(this + 8);
-    let item = e.mem.u32(head);
-    assert_eq!(e.mem.u32(item), 42);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        locals_world(&mut e);
+        let this = locals_raw(&mut e, 0, 0, 0);
+        let source = locals_raw(&mut e, CONFIG + 0x40, 0, 0);
+        e.mem.set_u32(CONFIG + 0x40, CONFIG + 0x60);
+        e.mem.set_u32(CONFIG + 0x50, CONFIG + 0x70);
+        e.mem.set_u32(CONFIG + 0x70, 42);
+        e.register(0x0044_ddc0, |e, a| ret(e.mem.u32(a[0] + 8)));
+        e.register(0x0082_56d0, |_, _| ret(0));
+        e.register(0x0068_15c0, |e, args| {
+            let offset = e.mem.u32(CONFIG);
+            e.mem.set_u32(CONFIG, 0x10);
+            ret(args[0] + offset)
+        });
+        e.register(0x0072_6070, |_, _| ret(0));
+        e.call(0x005a_8f40, &[this, source]);
+        let head = e.mem.u32(this + 8);
+        let item = e.mem.u32(head);
+        assert_eq!(e.mem.u32(item), 42);
+    }
 }
 
 #[test]
 fn variable_lookup_reloads_the_reference_slot() {
-    let mut e = Engine::new();
-    locals_world(&mut e);
-    e.mem.set_u32(CONFIG, CONFIG + 0x100);
-    e.mem.set_u32(CONFIG + 0x40, CONFIG + 0x60);
-    e.mem.set_u32(CONFIG + 0x50, CONFIG + 0x70);
-    e.mem.set_u32(CONFIG + 0x7c, 42);
-    e.register(0x005d_43c0, |_, _| ret(CONFIG + 0x40));
-    let mut second = false;
-    e.register_double(0x0068_15c0, move |_, args| {
-        let offset = if second { 0x10 } else { 0 };
-        second = true;
-        ret(args[0] + offset)
-    });
-    e.register(0x0072_6070, |_, _| ret(0));
-    assert!(tesscript::fn_005a9480(&mut e, Ptr::new(CONFIG), 42));
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        locals_world(&mut e);
+        e.mem.set_u32(CONFIG, CONFIG + 0x100);
+        e.mem.set_u32(CONFIG + 0x40, CONFIG + 0x60);
+        e.mem.set_u32(CONFIG + 0x50, CONFIG + 0x70);
+        e.mem.set_u32(CONFIG + 0x7c, 42);
+        e.register(0x005d_43c0, |_, _| ret(CONFIG + 0x40));
+        let mut second = false;
+        e.register_double(0x0068_15c0, move |_, args| {
+            let offset = if second { 0x10 } else { 0 };
+            second = true;
+            ret(args[0] + offset)
+        });
+        e.register(0x0072_6070, |_, _| ret(0));
+        assert!(e.call(0x005a_9480, &[CONFIG, 42]).bool());
+    }
 }
 
 #[test]
 fn reset_with_argument_does_not_dispatch_the_other_reset() {
-    let mut e = Engine::new();
-    locals_world(&mut e);
-    let this = locals_raw(&mut e, 0, 0, CONFIG + 0x80);
-    e.register(0x005a_9d00, |_, _| panic!("unexpected reset dispatch"));
-    e.register(0x005a_8c90, |_, _| ret(0));
-    e.register(0x005a_8ea0, |_, _| ret(0));
-    tesscript::fn_005aa090(&mut e, Ptr::new(this), 1);
-    assert_eq!(e.mem.u32(this + 0x10), 0);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        locals_world(&mut e);
+        let this = locals_raw(&mut e, 0, 0, CONFIG + 0x80);
+        e.register(0x005a_9d00, |_, _| panic!("unexpected reset dispatch"));
+        e.register_double(0x005a_8c90, move |e, a| {
+            assert_eq!(a[0], this);
+            assert_eq!(e.mem.u32(CONFIG), 0);
+            e.mem.set_u32(CONFIG, 1);
+            ret(0)
+        });
+        e.register_double(0x005a_8ea0, move |e, a| {
+            assert_eq!(a[0], this);
+            assert_eq!(e.mem.u32(CONFIG), 1);
+            e.mem.set_u32(CONFIG, 2);
+            ret(0)
+        });
+        e.call(0x005a_a090, &[this, 1]);
+        assert_eq!(e.mem.u32(CONFIG), 2);
+        assert_eq!(e.mem.u32(this + 0x10), 0);
+    }
 }
 
 #[test]
 fn save_size_log_reloads_header_after_name_lookup() {
-    let mut e = Engine::new();
-    locals_world(&mut e);
-    e.mem.set_u8(CONFIG + 4, 1);
-    e.mem.set_u32(CONFIG + 0x40, 17);
-    e.register(0x0086_2110, |_, _| ret(0));
-    e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
-    e.register(0x004f_d3e0, |_, _| ret(CONFIG + 0x40));
-    let form = form_with_name(&mut e, 0x11);
-    e.register_double(0x0048_39c0, move |_, a| {
-        assert_eq!(a[0], 17);
-        ret(form)
-    });
-    e.register(NAME_SLOT_FN, |e, _| {
-        e.mem.set_u32(CONFIG + 0x40, 42);
-        ret(0)
-    });
-    e.register(0x0040_fbe0, |e, a| {
-        e.mem.set_u32(CONFIG + 0x60, a[2]);
-        ret(0)
-    });
-    let this = locals_raw(&mut e, 0, 0, 0);
-    assert_eq!(tesscript::fn_005a94f0(&mut e, Ptr::new(this)), 3);
-    assert_eq!(e.mem.u32(CONFIG + 0x60), 42);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        locals_world(&mut e);
+        e.mem.set_u8(CONFIG + 4, 1);
+        e.mem.set_u32(CONFIG + 0x40, 17);
+        e.register(0x0086_2110, |_, _| ret(0));
+        e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
+        e.register(0x004f_d3e0, |_, _| ret(CONFIG + 0x40));
+        let form = form_with_name(&mut e, 0x11);
+        e.register_double(0x0048_39c0, move |_, a| {
+            assert_eq!(a[0], 17);
+            ret(form)
+        });
+        e.register(NAME_SLOT_FN, |e, _| {
+            e.mem.set_u32(CONFIG + 0x40, 42);
+            ret(0)
+        });
+        e.register(0x0040_fbe0, |e, a| {
+            e.mem.set_u32(CONFIG + 0x60, a[2]);
+            ret(0)
+        });
+        let this = locals_raw(&mut e, 0, 0, 0);
+        assert_eq!(e.call(0x005a_94f0, &[this]).u16(), 3);
+        assert_eq!(e.mem.u32(CONFIG + 0x60), 42);
+    }
 }
 
 #[test]
 fn old_save_rechecks_effect_flag_and_pointer() {
-    for keep in [false, true] {
-        let mut e = Engine::new();
-        locals_world(&mut e);
-        let this = locals_raw(&mut e, 0, 0, CONFIG + 0x80);
-        e.register(0x0086_2110, |_, _| ret(0));
-        e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
-        e.register(0x0082_5c00, |_, _| ret(CONFIG + 0x40));
-        e.register_double(0x0085_79b0, move |e, a| {
-            if a[2] == 1 {
-                e.mem.set_u8(a[1], u8::from(keep));
-                e.mem.set_u32(this + 0x10, CONFIG + 0x90);
-            } else if a[2] == 8 {
-                e.mem.set_u32(CONFIG + 0x60, a[1]);
-            }
-            ret(0)
-        });
-        tesscript::fn_005a9670(&mut e, Ptr::new(this));
-        assert_eq!(
-            e.mem.u32(CONFIG + 0x60),
-            if keep { CONFIG + 0x90 } else { 0 }
-        );
+    for typed in [false, true] {
+        for keep in [false, true] {
+            let mut e = script_engine(typed);
+            locals_world(&mut e);
+            let this = locals_raw(&mut e, 0, 0, CONFIG + 0x80);
+            e.register(0x0086_2110, |_, _| ret(0));
+            e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
+            e.register(0x0082_5c00, |_, _| ret(CONFIG + 0x40));
+            e.register_double(0x0085_79b0, move |e, a| {
+                if a[2] == 1 {
+                    e.mem.set_u8(a[1], u8::from(keep));
+                    e.mem.set_u32(this + 0x10, CONFIG + 0x90);
+                } else if a[2] == 8 {
+                    e.mem.set_u32(CONFIG + 0x60, a[1]);
+                }
+                ret(0)
+            });
+            e.call(0x005a_9670, &[this]);
+            assert_eq!(
+                e.mem.u32(CONFIG + 0x60),
+                if keep { CONFIG + 0x90 } else { 0 }
+            );
+        }
     }
 }
 
 #[test]
 fn old_save_reloads_id_after_conversion() {
-    let mut e = Engine::new();
-    locals_world(&mut e);
-    let var = variable(&mut e, 17, 1.0, 0);
-    let vars = list(&mut e, &[var]);
-    let this = locals_raw(&mut e, 0, vars, 0);
-    e.register(0x0086_2110, |_, _| ret(0));
-    e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
-    e.register(0x0082_5c00, |_, _| ret(CONFIG + 0x40));
-    e.register(0x0068_15c0, |_, a| ret(a[0]));
-    e.register(0x0072_6070, |_, _| ret(0));
-    e.register(0x005a_9480, |_, _| ret(1));
-    e.register(0x005a_cc90, |e, a| {
-        e.mem.set_u32(a[1] - 8, 42);
-        ret(0)
-    });
-    e.register(0x0085_79b0, |e, a| {
-        if a[2] == 4 {
-            e.mem.set_u32(CONFIG + 0x60, e.mem.u32(a[1]));
-        }
-        ret(0)
-    });
-    e.register(0x0085_7a10, |_, _| ret(0));
-    tesscript::fn_005a9670(&mut e, Ptr::new(this));
-    assert_eq!(e.mem.u32(CONFIG + 0x60), 0x8000_002a);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        locals_world(&mut e);
+        let var = variable(&mut e, 17, 1.0, 0);
+        let vars = list(&mut e, &[var]);
+        let this = locals_raw(&mut e, 0, vars, 0);
+        e.register(0x0086_2110, |_, _| ret(0));
+        e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
+        e.register(0x0082_5c00, |_, _| ret(CONFIG + 0x40));
+        e.register(0x0068_15c0, |_, a| ret(a[0]));
+        e.register(0x0072_6070, |_, _| ret(0));
+        e.register(0x005a_9480, |_, _| ret(1));
+        e.register(0x005a_cc90, |e, a| {
+            e.mem.set_u32(a[1] - 8, 42);
+            ret(0)
+        });
+        e.register(0x0085_79b0, |e, a| {
+            if a[2] == 4 {
+                e.mem.set_u32(CONFIG + 0x60, e.mem.u32(a[1]));
+            }
+            ret(0)
+        });
+        e.register(0x0085_7a10, |_, _| ret(0));
+        e.call(0x005a_9670, &[this]);
+        assert_eq!(e.mem.u32(CONFIG + 0x60), 0x8000_002a);
+    }
 }
 
 #[test]
 fn failed_copy_allocation_skips_the_source_item_lookup() {
-    for copy in [tesscript::fn_005ab7f0, tesscript::fn_005ab930] {
-        let mut e = Engine::new();
-        locals_world(&mut e);
-        e.register(0x0082_56d0, |_, _| ret(0));
-        e.register(0x0040_1000, |_, _| ret(0));
-        e.register(0x0068_15c0, |_, _| {
-            panic!("read item after failed allocation")
-        });
-        e.register(0x0090_5820, |e, a| {
-            assert_eq!(e.mem.u32(a[1]), 0);
-            e.mem.set_u32(CONFIG, a[0]);
-            ret(0)
-        });
-        e.register(0x0072_6070, |_, _| ret(0));
-        copy(&mut e, CONFIG + 0x40, CONFIG + 0x60, 0);
-        assert_eq!(e.mem.u32(CONFIG), CONFIG + 0x60);
+    for typed in [false, true] {
+        for copy in [0x005a_b7f0, 0x005a_b930] {
+            let mut e = script_engine(typed);
+            locals_world(&mut e);
+            e.register(0x0082_56d0, |_, _| ret(0));
+            e.register(0x0040_1000, |_, _| ret(0));
+            e.register(0x0068_15c0, |_, _| {
+                panic!("read item after failed allocation")
+            });
+            e.register(0x0090_5820, |e, a| {
+                assert_eq!(e.mem.u32(a[1]), 0);
+                e.mem.set_u32(CONFIG, a[0]);
+                ret(0)
+            });
+            e.register(0x0072_6070, |_, _| ret(0));
+            e.call(copy, &[CONFIG + 0x40, CONFIG + 0x60, 0]);
+            assert_eq!(e.mem.u32(CONFIG), CONFIG + 0x60);
+        }
     }
 }
 
 #[test]
 fn load_game_quiets_the_value_and_reads_master_after_the_buffer_call() {
-    let mut e = Engine::new();
-    locals_world(&mut e);
-    let this = locals_raw(&mut e, 0, 0, 0);
-    e.mem.set_u32(CONFIG, CONFIG + 0x40);
-    e.mem.set_u32(CONFIG + 0x40, 0x00ff_1110);
-    e.mem.set_u32(CONFIG + 0x48, 0x00ff_1120);
-    e.register(0x00ff_1110, |_, _| ret(0x14));
-    e.register_double(0x00ff_1120, move |e, _| {
-        e.mem.set_u32(this, 42);
-        ret(0)
-    });
-    e.register(0x0086_4a60, |_, _| ret(1));
-    e.register(0x0086_4980, |e, a| {
-        if a[2] == 8 {
-            e.mem.set_f64(a[1], f64::from_bits(0xfff0_0000_0000_1234));
-        }
-        ret(0)
-    });
-    e.register(0x005a_9290, |e, a| {
-        e.mem.set_u32(CONFIG + 8, a[2]);
-        e.mem.set_u32(CONFIG + 12, a[3]);
-        ret(0)
-    });
-    e.register(0x005e_24d0, |_, _| ret(0));
-    e.register(0x005e_2730, |e, a| {
-        e.mem.set_u32(CONFIG + 16, a[1]);
-        ret(0)
-    });
-    tesscript::script_locals_load_game(&mut e, Ptr::new(this), Ptr::new(CONFIG));
-    assert_eq!(e.mem.f64(CONFIG + 8).to_bits(), 0xfff8_0000_0000_1234);
-    assert_eq!(e.mem.u32(CONFIG + 16), 42);
-}
-
-#[test]
-fn old_load_quiets_the_value_before_set_variable() {
-    for version in [0x74, 0x75] {
-        let mut e = Engine::new();
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
         locals_world(&mut e);
         let this = locals_raw(&mut e, 0, 0, 0);
-        e.register(0x0086_2110, |_, _| ret(0));
-        e.register_double(0x008d_f040, move |_, _| ret(version));
-        e.register(0x0085_79e0, |e, a| {
-            match a[2] {
-                1 => e.mem.set_u8(a[1], 0),
-                2 => e.mem.set_u16(a[1], 1),
-                4 => e.mem.set_u32(a[1], 17),
-                8 => e.mem.set_f64(a[1], f64::from_bits(0x7ff0_0000_0000_1234)),
-                _ => panic!("unexpected field size"),
+        e.mem.set_u32(CONFIG, CONFIG + 0x40);
+        e.mem.set_u32(CONFIG + 0x40, 0x00ff_1110);
+        e.mem.set_u32(CONFIG + 0x48, 0x00ff_1120);
+        e.register(0x00ff_1110, |_, _| ret(0x14));
+        e.register_double(0x00ff_1120, move |e, _| {
+            e.mem.set_u32(this, 42);
+            ret(0)
+        });
+        e.register(0x0086_4a60, |_, _| ret(1));
+        e.register(0x0086_4980, |e, a| {
+            if a[2] == 8 {
+                e.mem.set_f64(a[1], f64::from_bits(0xfff0_0000_0000_1234));
             }
             ret(0)
         });
         e.register(0x005a_9290, |e, a| {
-            assert_eq!(a[1], 17);
             e.mem.set_u32(CONFIG + 8, a[2]);
             e.mem.set_u32(CONFIG + 12, a[3]);
             ret(0)
         });
-        tesscript::fn_005a9950(&mut e, Ptr::new(this));
-        assert_eq!(e.mem.f64(CONFIG + 8).to_bits(), 0x7ff8_0000_0000_1234);
+        e.register(0x005e_24d0, |_, _| ret(0));
+        e.register(0x005e_2730, |e, a| {
+            e.mem.set_u32(CONFIG + 16, a[1]);
+            ret(0)
+        });
+        e.call(0x005a_9f20, &[this, CONFIG]);
+        assert_eq!(e.mem.f64(CONFIG + 8).to_bits(), 0xfff8_0000_0000_1234);
+        assert_eq!(e.mem.u32(CONFIG + 16), 42);
+    }
+}
+
+#[test]
+fn old_load_quiets_the_value_before_set_variable() {
+    for typed in [false, true] {
+        for version in [0x74, 0x75] {
+            let mut e = script_engine(typed);
+            locals_world(&mut e);
+            let this = locals_raw(&mut e, 0, 0, 0);
+            e.register(0x0086_2110, |_, _| ret(0));
+            e.register_double(0x008d_f040, move |_, _| ret(version));
+            e.register(0x0085_79e0, |e, a| {
+                match a[2] {
+                    1 => e.mem.set_u8(a[1], 0),
+                    2 => e.mem.set_u16(a[1], 1),
+                    4 => e.mem.set_u32(a[1], 17),
+                    8 => e.mem.set_f64(a[1], f64::from_bits(0x7ff0_0000_0000_1234)),
+                    _ => panic!("unexpected field size"),
+                }
+                ret(0)
+            });
+            e.register(0x005a_9290, |e, a| {
+                assert_eq!(a[1], 17);
+                e.mem.set_u32(CONFIG + 8, a[2]);
+                e.mem.set_u32(CONFIG + 12, a[3]);
+                ret(0)
+            });
+            e.call(0x005a_9950, &[this]);
+            assert_eq!(e.mem.f64(CONFIG + 8).to_bits(), 0x7ff8_0000_0000_1234);
+        }
     }
 }
 
 #[test]
 fn init_item_quiets_the_final_delay_setting() {
-    let mut e = Engine::new();
-    init_item_world(&mut e);
-    let this = script_with_vtable(&mut e, &[]);
-    e.mem.set_u8(this + 0x28, 1);
-    e.mem.set_u32(0x011c_ad40, 0x100);
-    e.mem.set_f32(CONFIG + 0x600, 5.0);
-    e.mem.set_u32(CONFIG + 0x604, 0xff80_1234);
-    e.register(0x0040_13e0, |_, _| ret(0));
-    e.register(0x0040_77c0, |_, _| ret(0));
-    e.register(0x005d_43c0, |_, _| ret(0));
-    e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
-    let mut calls = 0;
-    e.register_double(0x0040_3e20, move |_, _| {
-        calls += 1;
-        ret(CONFIG + if calls == 3 { 0x604 } else { 0x600 })
-    });
-    tesscript::script_init_item(&mut e, Ptr::new(this), Ptr::new(this));
-    assert_eq!(e.mem.u32(this + 0x38), 0xffc0_1234);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        init_item_world(&mut e);
+        let this = script_with_vtable(&mut e, &[]);
+        e.mem.set_u8(this + 0x28, 1);
+        e.mem.set_u32(0x011c_ad40, 0x100);
+        e.mem.set_f32(CONFIG + 0x600, 5.0);
+        e.mem.set_u32(CONFIG + 0x604, 0xff80_1234);
+        e.register(0x0040_13e0, |_, _| ret(0));
+        e.register(0x0040_77c0, |_, _| ret(0));
+        e.register(0x005d_43c0, |_, _| ret(0));
+        e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
+        let mut calls = 0;
+        e.register_double(0x0040_3e20, move |_, _| {
+            calls += 1;
+            ret(CONFIG + if calls == 3 { 0x604 } else { 0x600 })
+        });
+        e.call(0x005a_b400, &[this, this]);
+        assert_eq!(e.mem.u32(this + 0x38), 0xffc0_1234);
+    }
 }
 
 #[test]
 fn compile_data_reloads_the_size_after_allocation() {
     for typed in [false, true] {
-        let mut e = Engine::new_untyped_for_test();
-        if typed {
-            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
-        }
+        let mut e = script_engine(typed);
         locals_world(&mut e);
         let script = e.mem.alloc(0x54);
         let data = e.mem.alloc(4);
@@ -2858,7 +2892,20 @@ fn compile_data_reloads_the_size_after_allocation() {
             ret(block)
         });
         e.register(0x0040_1460, copy_bytes);
+        // The allocator can change the size. The original also reads the
+        // destination again after storing the new block (005aaec7).
+        e.mem.read_audit_begin();
         e.call(0x005a_ae70, &[script, 4, data]);
+        let reads: Vec<_> = e
+            .mem
+            .read_audit_end()
+            .into_iter()
+            .filter(|&(at, _)| at == script + 0x20 || at == script + 0x30)
+            .collect();
+        assert!(
+            reads.ends_with(&[(script + 0x20, 4), (script + 0x30, 4)]),
+            "typed={typed} {reads:?}"
+        );
         let block = e.mem.u32(script + 0x30);
         assert_eq!(e.mem.u32(block), 0x2211, "typed={typed}");
     }

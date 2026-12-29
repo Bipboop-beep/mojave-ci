@@ -12,6 +12,10 @@
 //! what the operand reader calls by address (the form lookups, the locals' owners, the inventory,
 //! the command table and a command's handler, the parameter parser).
 
+#[path = "support/script_engine.rs"]
+mod script_engine;
+use script_engine::script_engine;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -6830,72 +6834,74 @@ mod stores;
 
 #[test]
 fn cached_variable_load_quiets_signaling_nan() {
-    let mut e = Engine::new();
-    world(&mut e);
-    let w = script_world(&mut e, 0);
-    let v = variable(&mut e, 1, f64::from_bits(0xfff0_0000_0000_1234));
-    let tls = e.tls();
-    e.mem.set_u32(tls + 0x278, w.locals);
-    e.mem.set_u32(tls + 0x274, 1);
-    e.mem.set_u32(tls + 0x270, v);
-    let result = value::get_variable(&mut e, Ptr::new(w.locals), 1, Ptr::NULL);
-    assert_eq!(result.to_bits(), 0xfff8_0000_0000_1234);
-    assert_eq!(e.mem.f64(v + 8).to_bits(), 0xfff0_0000_0000_1234);
+    for typed in [false, true] {
+        let mut e = script_engine(typed);
+        world(&mut e);
+        let w = script_world(&mut e, 0);
+        let v = variable(&mut e, 1, f64::from_bits(0xfff0_0000_0000_1234));
+        let tls = e.tls();
+        e.mem.set_u32(tls + 0x278, w.locals);
+        e.mem.set_u32(tls + 0x274, 1);
+        e.mem.set_u32(tls + 0x270, v);
+        let result = e.call(0x005a_9140, &[w.locals, 1, 0]).f64();
+        assert_eq!(result.to_bits(), 0xfff8_0000_0000_1234);
+        assert_eq!(e.mem.f64(v + 8).to_bits(), 0xfff0_0000_0000_1234);
+    }
 }
 
 #[test]
 fn operand_pop_copies_forward_then_reloads_the_index() {
-    const STACK: u32 = 0x0300_0000;
-    for offset in [4, 0x200] {
-        let mut e = Engine::new();
-        e.map(STACK, 0x210);
-        for i in 0..4 {
-            e.mem.set_u32(STACK + 4 * i, 7 + i);
-        }
-        e.mem.set_u32(STACK + 0x200, 0);
-        let out = Ptr::new(STACK + offset);
-        assert_eq!(
-            expression::operand_pop(&mut e, Ptr::new(STACK), out).addr(),
-            out.addr()
-        );
-        if offset == 4 {
-            for i in 1..=4 {
-                assert_eq!(e.mem.u32(STACK + 4 * i), 7);
+    for typed in [false, true] {
+        const STACK: u32 = 0x0300_0000;
+        for offset in [4, 0x200] {
+            let mut e = script_engine(typed);
+            e.map(STACK, 0x210);
+            for i in 0..4 {
+                e.mem.set_u32(STACK + 4 * i, 7 + i);
             }
-            assert_eq!(e.mem.u32(STACK + 0x200), u32::MAX);
-        } else {
-            assert_eq!(e.mem.u32(STACK + 0x200), 6);
+            e.mem.set_u32(STACK + 0x200, 0);
+            let out = STACK + offset;
+            assert_eq!(e.call(0x0059_4cd0, &[STACK, out]).u32(), out);
+            if offset == 4 {
+                for i in 1..=4 {
+                    assert_eq!(e.mem.u32(STACK + 4 * i), 7);
+                }
+                assert_eq!(e.mem.u32(STACK + 0x200), u32::MAX);
+            } else {
+                assert_eq!(e.mem.u32(STACK + 0x200), 6);
+            }
         }
     }
 }
 
 #[test]
 fn immediate_operands_advance_the_offset_after_writing_the_result() {
-    const OUT: u32 = 0x0300_0000;
-    const CODE: u32 = OUT + 0x20;
-    for (marker, expected) in [(b'n', 4), (b'z', 15)] {
-        let mut e = Engine::new();
-        e.map(OUT, 0x100);
-        e.mem.set_u8(CODE, marker);
-        e.mem.set_u32(CODE + 1, 7);
-        e.register(0x0040_1460, |e, a| {
-            let bits = e.mem.u64(a[1]);
-            e.mem.set_u64(a[0], bits);
-            Ret::default()
-        });
-        // The output aliases the offset. The low word becomes 0 for 7.0 or 7 for a raw copy.
-        assert!(value::read_operand(&mut e, OUT, CODE, OUT, 0, 0, 0, OUT, 0));
-        assert_eq!(e.mem.u32(OUT), expected);
+    for typed in [false, true] {
+        const OUT: u32 = 0x0300_0000;
+        const CODE: u32 = OUT + 0x20;
+        for (marker, expected) in [(b'n', 4), (b'z', 15)] {
+            let mut e = script_engine(typed);
+            e.map(OUT, 0x100);
+            e.mem.set_u8(CODE, marker);
+            e.mem.set_u32(CODE + 1, 7);
+            e.register(0x0040_1460, |e, a| {
+                let bits = e.mem.u64(a[1]);
+                e.mem.set_u64(a[0], bits);
+                Ret::default()
+            });
+            // The output aliases the offset. The low word becomes 0 for 7.0 or 7 for a raw copy.
+            assert!(e
+                .call(0x005a_c7a0, &[OUT, CODE, OUT, 0, 0, 0, OUT, 0])
+                .bool());
+            assert_eq!(e.mem.u32(OUT), expected);
+        }
     }
 }
 
 #[test]
 fn expression_stacks_reload_indices_at_each_use() {
     for typed in [false, true] {
-        let mut e = Engine::new_untyped_for_test();
-        if typed {
-            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
-        }
+        let mut e = script_engine(typed);
         let stack = e.mem.alloc(0x204);
         let op = stack + 0x100;
         let operand = stack + 0x200;
@@ -6931,10 +6937,7 @@ fn expression_stacks_reload_indices_at_each_use() {
 #[test]
 fn token_reads_the_opcode_before_testing_the_marker() {
     for typed in [false, true] {
-        let mut e = Engine::new_untyped_for_test();
-        if typed {
-            e.typed_apply_for_test(&[&scripts::SCRIPTS], "scripts");
-        }
+        let mut e = script_engine(typed);
         world(&mut e);
         let this = new_expression(&mut e);
         let text = e.mem.alloc(4);
