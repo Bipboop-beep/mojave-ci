@@ -374,8 +374,9 @@ pub fn fn_00647ac0(e: &mut Engine, this: Ptr) -> u8 {
 /// `float`), truncated (`_ftol2`) and at least 0 (`00647b70`).
 pub fn fn_00647ae0(e: &mut Engine, value: f32) -> i32 {
     let base = x87_quiet_bits(setting_bits(e, 0x011c_ee24));
-    let offset = setting_bits(e, 0x011c_f314);
+    let offset_pointer = e.call(SETTING_VALUE, &args![0x011c_f314u32]).u32();
     let factor = setting_bits(e, 0x011c_ed28);
+    let offset = e.mem.u32(offset_pointer);
     let scaled = x87_store32(x87_add(
         x87_mul(x87_load32(value.to_bits()), x87_m32(factor)),
         x87_m32(offset),

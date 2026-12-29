@@ -1331,7 +1331,7 @@ pub fn tes_object_weap_get_attack_speed(e: &mut Engine, this: Ptr, with_mod: boo
         let base = e.mem.f32(this.addr() + WEAPON_FIELD_130);
         x87_add(base as f64, mod_value) as f32
     } else {
-        e.mem.f32(this.addr() + WEAPON_FIELD_130)
+        x87_quiet(e.mem.f32(this.addr() + WEAPON_FIELD_130))
     }
 }
 

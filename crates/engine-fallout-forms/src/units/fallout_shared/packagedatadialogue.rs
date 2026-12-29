@@ -434,11 +434,13 @@ pub fn tes_dialogue_package_data_save_game(
     e.call(SAVE_FORM_ID, &args![buffer, topic, 0]);
     let location = e.get(this, TESDialoguePackageData::pTargetLocation);
     let has_location = !location.is_null();
-    e.with_stack(1, |e, flag| {
+    let save_location = e.with_stack(1, |e, flag| {
         e.mem.set_u8(flag.addr(), has_location as u8);
         e.call(SAVE_RAW, &args![buffer, flag, 1, 0]);
+        e.mem.u8(flag.addr()) != 0
     });
-    if has_location {
+    if save_location {
+        let location = e.get(this, TESDialoguePackageData::pTargetLocation);
         e.call(PACKAGE_LOCATION_SAVE_GAME, &args![location, buffer]);
     }
 }

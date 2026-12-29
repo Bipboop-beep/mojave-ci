@@ -1113,16 +1113,17 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
     if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this)) != PLAYER_BASE_FORM_ID {
         return e.call(0x0094_4300, &args![this]).f32();
     }
-    let zero: f64 = e.global(ZERO_DOUBLE);
     let weight = e.get(this, TESNPC::fWeight);
-    if weight as f64 == zero && e.call(NPC_GET_RACE, &args![this]).u32() != 0 {
+    if weight as f64 == e.global::<f64>(ZERO_DOUBLE)
+        && e.call(NPC_GET_RACE, &args![this]).u32() != 0
+    {
         let sex = e.call(GET_SEX, &args![this]).i32();
         let race = e.call(NPC_GET_RACE, &args![this]).u32();
         return e
             .call(0x0060_42d0, &engine_core::args![Ptr::<()>::new(race), sex])
             .f32();
     }
-    weight
+    x87_quiet(e.get(this, TESNPC::fWeight))
 }
 
 // Translated from 006042d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1253,10 +1254,10 @@ pub fn fn_006044c0(e: &mut Engine, this: Ptr<TESNPC>) -> Ptr<TESNPC> {
 /// `004568c0`) from the path `fn_00604310` builds, null when it fails.
 pub fn fn_006044e0(e: &mut Engine, this: Ptr<TESNPC>, index: i32, slot: Ptr) {
     let setting = e.call(GET_BOOL_SETTING_VALUE, &args![0x011d_5adcu32]).u32();
-    let player = e.global::<u32>(PLAYER_SINGLETON);
-    if e.mem.u8(setting) != 0
-        || this.addr() == typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player))
-    {
+    if e.mem.u8(setting) != 0 || {
+        let player = e.global::<u32>(PLAYER_SINGLETON);
+        this.addr() == typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player))
+    } {
         e.call(NI_POINTER_ASSIGN, &args![slot, 0u32]);
         return;
     }

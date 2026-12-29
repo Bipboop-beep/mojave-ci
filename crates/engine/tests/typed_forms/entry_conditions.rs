@@ -171,6 +171,9 @@ impl BranchDiff for Diff {
     }
 }
 
+use engine_fallout_forms::units::fallout_shared::{
+    combatformulas, gameplayformulas, packagedatadialogue, run_00647960, tesnpc,
+};
 use engine_typed::forms::{entry_conditions, FORMS};
 
 #[test]
@@ -3233,12 +3236,17 @@ fn tes_idle_form_check_idle_file_paths() {
 
 #[test]
 fn tesnpc_copy_quiets_signaling_nans() {
-    let mut e = Engine::new();
-    let args = world(&mut e, NPC_COPY, 0);
-    e.register(0x0060_3790, |_, _| Ret::default());
-    entry_conditions::tesnpc_copy(&mut e, Ptr::new(args[0]), Ptr::new(args[1]));
-    assert_eq!(e.mem.u32(args[0] + 0x1f4), 0x7fc0_1234);
-    assert_eq!(e.mem.u32(args[0] + 0x1f8), 0xffc0_5678);
+    fn check<T>(run: fn(&mut Engine, Ptr<T>, Ptr<T>)) {
+        let mut e = Engine::new();
+        let args = world(&mut e, NPC_COPY, 0);
+        e.register(0x0060_3790, |_, _| Ret::default());
+        run(&mut e, Ptr::new(args[0]), Ptr::new(args[1]));
+        assert_eq!(e.mem.u32(args[0] + 0x1f4), 0x7fc0_1234);
+        assert_eq!(e.mem.u32(args[0] + 0x1f8), 0xffc0_5678);
+    }
+
+    check(entry_conditions::tesnpc_copy);
+    check(tesnpc::tesnpc_copy);
 }
 
 const NPC_COPY: &[Setup] = &[
@@ -3597,174 +3605,253 @@ fn tes_weight_form_initialize_data_component_paths() {
 
 #[test]
 fn random_float_reads_factor_before_offset() {
-    let mut e = Engine::new();
-    const BASE: u32 = 0x011c_ee28;
-    const OFFSET: u32 = 0x011c_f318;
-    const FACTOR: u32 = 0x011c_ed2c;
-    const RANGE: u32 = 0x011c_eb3c;
-    e.map(0x011c_e000, 0x2000);
-    e.register(0x0040_3e20, |_, args| Ret {
-        eax: args[0] + 4,
-        ..Ret::default()
-    });
-    for address in [0x0047_6b70, 0x00ec_62c0, 0x0064_7b70] {
-        e.register(address, |_, _| Ret::default());
+    fn check(run: fn(&mut Engine, f32) -> i32) {
+        let mut e = Engine::new();
+        const BASE: u32 = 0x011c_ee24;
+        const OFFSET: u32 = 0x011c_f314;
+        const FACTOR: u32 = 0x011c_ed28;
+        const RANGE: u32 = 0x011c_eb38;
+        e.map(0x011c_e000, 0x2000);
+        e.register(0x0040_3e20, |e, args| {
+            // Mark lookups with byte reads so the audit orders them with float loads.
+            e.mem.u8(args[0]);
+            Ret {
+                eax: args[0] + 4,
+                ..Ret::default()
+            }
+        });
+        for address in [0x0047_6b70, 0x00ec_62c0, 0x0064_7b70] {
+            e.register(address, |_, _| Ret::default());
+        }
+
+        e.mem.read_audit_begin();
+        run(&mut e, 1.0);
+        let reads: Vec<_> = e
+            .mem
+            .read_audit_end()
+            .into_iter()
+            .filter(|(at, _)| (0x011c_e000..0x011d_0000).contains(at))
+            .collect();
+        assert_eq!(
+            reads,
+            [
+                (BASE, 1),
+                (BASE + 4, 4),
+                (OFFSET, 1),
+                (FACTOR, 1),
+                (FACTOR + 4, 4),
+                (OFFSET + 4, 4),
+                (RANGE, 1),
+                (RANGE + 4, 4),
+                (RANGE, 1),
+                (RANGE + 4, 4),
+            ]
+        );
     }
 
-    e.mem.read_audit_begin();
-    entry_conditions::query_random_float(&mut e, 1.0);
-    let reads: Vec<_> = e
-        .mem
-        .read_audit_end()
-        .into_iter()
-        .filter(|(at, _)| [BASE, OFFSET, FACTOR, RANGE].contains(at))
-        .collect();
-    assert_eq!(
-        reads,
-        [(BASE, 4), (FACTOR, 4), (OFFSET, 4), (RANGE, 4), (RANGE, 4)]
-    );
+    check(entry_conditions::query_random_float);
+    check(run_00647960::fn_00647ae0);
 }
 
 #[test]
 fn interpolation_reads_high_before_both_low_values() {
-    let mut e = Engine::new();
-    const LIMIT: u32 = 0x011d_1120;
-    const LOW: u32 = 0x011d_0620;
-    const HIGH: u32 = 0x011d_08a8;
-    e.map(0x011d_0000, 0x2000);
-    e.mem.set_f32(LIMIT, 2.0);
-    e.register(0x0040_3e20, |_, args| Ret {
-        eax: args[0] + 4,
-        ..Ret::default()
-    });
+    fn check(run: fn(&mut Engine, f32) -> f32) {
+        let mut e = Engine::new();
+        const LIMIT: u32 = 0x011d_111c;
+        const LOW: u32 = 0x011d_061c;
+        const HIGH: u32 = 0x011d_08a4;
+        const FIRST_LOW: u32 = LOW + 4;
+        const SECOND_LOW: u32 = DATA;
+        e.map(0x011d_0000, 0x2000);
+        e.map(SECOND_LOW, WORD);
+        e.mem.set_f32(LIMIT + 4, 2.0);
+        e.mem.set_f32(FIRST_LOW, 3.0);
+        e.mem.set_f32(SECOND_LOW, 6.0);
+        e.mem.set_f32(HIGH + 4, 10.0);
+        let mut lows = [FIRST_LOW, SECOND_LOW].into_iter();
+        e.register_double(0x0040_3e20, move |e, args| {
+            // Each byte read marks a lookup, before the caller reads the returned pointer.
+            e.mem.u8(args[0]);
+            let eax = if args[0] == LOW {
+                lows.next().unwrap()
+            } else {
+                args[0] + 4
+            };
+            Ret {
+                eax,
+                ..Ret::default()
+            }
+        });
 
-    e.mem.read_audit_begin();
-    entry_conditions::gameplayformulas_query_record_2(&mut e, 1.0);
-    let reads: Vec<_> = e
-        .mem
-        .read_audit_end()
-        .into_iter()
-        .filter(|(at, _)| [LIMIT, LOW, HIGH].contains(at))
-        .collect();
-    assert_eq!(
-        reads,
-        [(LIMIT, 4), (LIMIT, 4), (HIGH, 4), (LOW, 4), (LOW, 4)]
-    );
+        e.mem.read_audit_begin();
+        let result = run(&mut e, 1.0);
+        let reads: Vec<_> = e
+            .mem
+            .read_audit_end()
+            .into_iter()
+            .filter(|(at, _)| (0x011d_0000..0x011d_2000).contains(at) || *at == SECOND_LOW)
+            .collect();
+        assert_eq!(
+            reads,
+            [
+                (LIMIT, 1),
+                (LIMIT + 4, 4),
+                (LIMIT, 1),
+                (LIMIT + 4, 4),
+                (LOW, 1),
+                (HIGH, 1),
+                (LOW, 1),
+                (HIGH + 4, 4),
+                (SECOND_LOW, 4),
+                (FIRST_LOW, 4),
+            ]
+        );
+        assert_eq!(result, 5.0);
+    }
+
+    check(entry_conditions::gameplayformulas_query_record_2);
+    check(gameplayformulas::fn_00648a80);
 }
 
 #[test]
 fn dialogue_save_rechecks_the_flag_and_location_after_saving_the_flag() {
-    const PACKAGE: u32 = DATA;
-    const LOCATION: u32 = PACKAGE + 0xc;
-    const BUFFER: u32 = DATA + 0x100;
-    const REPLACEMENT: u32 = DATA + 0x200;
-    for keep_flag in [true, false] {
-        let mut e = Engine::new();
-        e.map(DATA, REGION_SIZE);
-        e.mem.set_u32(LOCATION, DATA + 0x300);
-        e.register(0x0086_5df0, |_, _| Ret::default());
-        e.register_double(0x0086_5e50, move |e, args| {
-            // The presence byte is the only byte saved from outside the package.
-            if !(PACKAGE..PACKAGE + 0x20).contains(&args[1]) {
-                assert_eq!(e.mem.u8(args[1]), 1);
-                e.mem.set_u8(args[1], u8::from(keep_flag));
-                e.mem.set_u32(LOCATION, REPLACEMENT);
-            }
-            Ret::default()
-        });
-        e.register(0x0067_fb60, |e, args| {
-            e.mem.set_u32(args[1], args[0]);
-            Ret::default()
-        });
+    fn check<T>(run: fn(&mut Engine, Ptr<T>, Ptr)) {
+        const PACKAGE: u32 = DATA;
+        const LOCATION: u32 = PACKAGE + 0xc;
+        const BUFFER: u32 = DATA + 0x100;
+        const REPLACEMENT: u32 = DATA + 0x200;
+        for keep_flag in [true, false] {
+            let mut e = Engine::new();
+            e.map(DATA, REGION_SIZE);
+            e.mem.set_u32(LOCATION, DATA + 0x300);
+            e.register(0x0086_5df0, |_, _| Ret::default());
+            e.register_double(0x0086_5e50, move |e, args| {
+                // The presence byte is the only byte saved from outside the package.
+                if !(PACKAGE..PACKAGE + 0x20).contains(&args[1]) {
+                    assert_eq!(e.mem.u8(args[1]), 1);
+                    e.mem.set_u8(args[1], u8::from(keep_flag));
+                    e.mem.set_u32(LOCATION, REPLACEMENT);
+                }
+                Ret::default()
+            });
+            e.register(0x0067_fb60, |e, args| {
+                e.mem.set_u32(args[1], args[0]);
+                Ret::default()
+            });
 
-        entry_conditions::tes_dialogue_package_data_save_game(
-            &mut e,
-            Ptr::new(PACKAGE),
-            Ptr::new(BUFFER),
-        );
-        assert_eq!(e.mem.u32(LOCATION), REPLACEMENT);
-        assert_eq!(e.mem.u32(BUFFER), if keep_flag { REPLACEMENT } else { 0 });
+            e.mem.read_audit_begin();
+            run(&mut e, Ptr::new(PACKAGE), Ptr::new(BUFFER));
+            let location_reads = e
+                .mem
+                .read_audit_end()
+                .into_iter()
+                .filter(|&(at, _)| at == LOCATION)
+                .count();
+            assert_eq!(location_reads, if keep_flag { 2 } else { 1 });
+            assert_eq!(e.mem.u32(LOCATION), REPLACEMENT);
+            assert_eq!(e.mem.u32(BUFFER), if keep_flag { REPLACEMENT } else { 0 });
+        }
     }
+
+    check(entry_conditions::tes_dialogue_package_data_save_game);
+    check(packagedatadialogue::tes_dialogue_package_data_save_game);
 }
 
 #[test]
 fn enabled_texture_setting_skips_the_player_read() {
-    const SETTING: u32 = 0x011d_5ae0;
-    const PLAYER: u32 = 0x011d_ea3c;
-    let mut e = Engine::new();
-    e.map(SETTING, 1);
-    e.map(PLAYER, 4);
-    e.mem.set_u8(SETTING, 1);
-    e.register(0x0040_8d60, |_, args| Ret {
-        eax: args[0] + 4,
-        ..Ret::default()
-    });
-    e.register(0x0066_b0d0, |e, args| {
-        e.mem.set_u32(args[0], args[1]);
-        Ret::default()
-    });
-    e.map(DATA, WORD);
-    e.mem.set_u32(DATA, 1);
-    e.mem.read_audit_begin();
-    entry_conditions::ni_pointer_invoke_get_bool_setting_value(
-        &mut e,
-        Ptr::new(DATA + 4),
-        0,
-        Ptr::new(DATA),
-    );
-    let reads = e.mem.read_audit_end();
-    assert_eq!(e.mem.u32(DATA), 0);
-    assert!(reads.contains(&(SETTING, 1)));
-    assert!(!reads.contains(&(PLAYER, WORD)));
+    fn check<T>(run: fn(&mut Engine, Ptr<T>, i32, Ptr)) {
+        const SETTING: u32 = 0x011d_5ae0;
+        const PLAYER: u32 = 0x011d_ea3c;
+        let mut e = Engine::new();
+        e.map(SETTING, 1);
+        e.map(PLAYER, 4);
+        e.mem.set_u8(SETTING, 1);
+        e.register(0x0040_8d60, |_, args| Ret {
+            eax: args[0] + 4,
+            ..Ret::default()
+        });
+        e.register(0x0066_b0d0, |e, args| {
+            e.mem.set_u32(args[0], args[1]);
+            Ret::default()
+        });
+        e.map(DATA, WORD);
+        e.mem.set_u32(DATA, 1);
+        e.mem.read_audit_begin();
+        run(&mut e, Ptr::new(DATA + 4), 0, Ptr::new(DATA));
+        let reads = e.mem.read_audit_end();
+        assert_eq!(e.mem.u32(DATA), 0);
+        assert!(reads.contains(&(SETTING, 1)));
+        assert!(!reads.contains(&(PLAYER, WORD)));
+    }
+
+    check(entry_conditions::ni_pointer_invoke_get_bool_setting_value);
+    check(tesnpc::fn_006044e0);
 }
 
 #[test]
 fn player_weight_reloads_after_a_missing_race() {
-    const WEIGHT: u32 = DATA + 0x1f8;
-    let mut e = Engine::new();
-    e.map(DATA, 0x200);
-    e.map(0x0101_2060, 8);
-    e.mem.set_f64(0x0101_2060, 0.0);
-    e.mem.set_f32(WEIGHT, 0.0);
-    e.register(0x0084_e3a0, |_, _| Ret {
-        eax: 7,
-        ..Ret::default()
-    });
-    e.register(0x004a_c110, |_, _| Ret::default());
-    for (bits, expected) in [
-        (0x3f80_0000, 0x3f80_0000),
-        (0x8000_0000, 0x8000_0000),
-        (0x7fc0_5678, 0x7fc0_5678),
-        (0x7f80_1234, 0x7fc0_1234),
-        (0xff80_5678, 0xffc0_5678),
-    ] {
-        e.mem.set_u32(WEIGHT, bits);
-        let weight = entry_conditions::tesnpc_get_weight(&mut e, Ptr::new(DATA));
-        assert_eq!(weight.to_bits(), expected);
+    fn check<T>(run: fn(&mut Engine, Ptr<T>) -> f32) {
+        const WEIGHT: u32 = DATA + 0x1f8;
+        let mut e = Engine::new();
+        e.map(DATA, 0x200);
+        e.map(0x0101_2060, 8);
+        e.mem.set_f64(0x0101_2060, 0.0);
+        e.mem.set_f32(WEIGHT, 0.0);
+        e.register(0x0084_e3a0, |_, _| Ret {
+            eax: 7,
+            ..Ret::default()
+        });
+        e.register(0x004a_c110, |_, _| Ret::default());
+        for (bits, expected) in [
+            (0x3f80_0000, 0x3f80_0000),
+            (0x8000_0000, 0x8000_0000),
+            (0x7fc0_5678, 0x7fc0_5678),
+            (0x7f80_1234, 0x7fc0_1234),
+            (0xff80_5678, 0xffc0_5678),
+        ] {
+            e.mem.set_u32(WEIGHT, bits);
+            let weight = run(&mut e, Ptr::new(DATA));
+            assert_eq!(weight.to_bits(), expected);
+        }
+        e.mem.set_f32(WEIGHT, 0.0);
+        e.register(0x004a_c110, |e, _| {
+            e.mem.set_f32(WEIGHT, 1.25);
+            Ret::default()
+        });
+        e.mem.read_audit_begin();
+        let weight = run(&mut e, Ptr::new(DATA));
+        let reads: Vec<_> = e
+            .mem
+            .read_audit_end()
+            .into_iter()
+            .filter(|(at, _)| *at == WEIGHT || *at == 0x0101_2060)
+            .collect();
+        assert_eq!(reads, [(WEIGHT, 4), (0x0101_2060, 8), (WEIGHT, 4)]);
+        assert_eq!(weight.to_bits(), 1.25_f32.to_bits());
     }
-    e.mem.set_f32(WEIGHT, 0.0);
-    e.register(0x004a_c110, |e, _| {
-        e.mem.set_f32(WEIGHT, 1.25);
-        Ret::default()
-    });
-    let weight = entry_conditions::tesnpc_get_weight(&mut e, Ptr::new(DATA));
-    assert_eq!(weight.to_bits(), 1.25_f32.to_bits());
+
+    check(entry_conditions::tesnpc_get_weight);
+    check(tesnpc::tesnpc_get_weight);
 }
 
 #[test]
 fn unmodified_attack_speed_quiets_signaling_nan() {
-    let mut e = Engine::new();
-    e.map(DATA, 0x134);
-    for (bits, expected) in [
-        (0x3f80_0000, 0x3f80_0000),
-        (0x8000_0000, 0x8000_0000),
-        (0x7fc0_5678, 0x7fc0_5678),
-        (0x7f80_1234, 0x7fc0_1234),
-        (0xff80_5678, 0xffc0_5678),
-    ] {
-        e.mem.set_u32(DATA + 0x130, bits);
-        let speed =
-            entry_conditions::tes_object_weap_get_attack_speed(&mut e, Ptr::new(DATA), false);
-        assert_eq!(speed.to_bits(), expected);
+    fn check(run: fn(&mut Engine, Ptr, bool) -> f32) {
+        let mut e = Engine::new();
+        e.map(DATA, 0x134);
+        for (bits, expected) in [
+            (0x3f80_0000, 0x3f80_0000),
+            (0x8000_0000, 0x8000_0000),
+            (0x7fc0_5678, 0x7fc0_5678),
+            (0x7f80_1234, 0x7fc0_1234),
+            (0xff80_5678, 0xffc0_5678),
+        ] {
+            e.mem.set_u32(DATA + 0x130, bits);
+            let speed = run(&mut e, Ptr::new(DATA), false);
+            assert_eq!(speed.to_bits(), expected);
+        }
     }
+
+    check(entry_conditions::tes_object_weap_get_attack_speed);
+    check(combatformulas::tes_object_weap_get_attack_speed);
 }

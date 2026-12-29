@@ -572,9 +572,12 @@ pub fn fn_00648a80(e: &mut Engine, value: f32) -> f32 {
     let share = x87_div(x87_load32(value.to_bits()), x87_m32(limit));
     // FLD1; FSUBRP (DE E1): one minus the share.
     let rest = x87_store32(x87_sub(1.0, share));
-    let low = setting_bits(e, 0x011d_061c);
-    let high = setting_bits(e, 0x011d_08a4);
-    let low_again = setting_bits(e, 0x011d_061c);
+    let first_low = e.call(FLOAT_SETTING_VALUE, &args![0x011d_061cu32]).u32();
+    let high_pointer = e.call(FLOAT_SETTING_VALUE, &args![0x011d_08a4u32]).u32();
+    let second_low = e.call(FLOAT_SETTING_VALUE, &args![0x011d_061cu32]).u32();
+    let high = e.mem.u32(high_pointer);
+    let low_again = e.mem.u32(second_low);
+    let low = e.mem.u32(first_low);
     let span = x87_sub(x87_load32(high), x87_m32(low_again));
     let result = x87_add(x87_mul(span, x87_m32(rest)), x87_m32(low));
     f32::from_bits(x87_quiet_bits(x87_store32(result)))
