@@ -76,7 +76,7 @@ milestones from Foundations through Release lead to MCI 1.0.
 | Foundations | In progress | 4 of 6 | Agree on what to preserve, how the engine fits together and how people can contribute. |
 | Baseline | In progress | 12 of 16 | Bring in the nv-rs code, map its limits and dependencies, and set up repeatable comparisons with the original game. |
 | Engine review | In progress | 25 of 84 | Review the converted code and split it into readable modules. Remove the script extender, its three plugins and unnecessary dependencies. Move game data beyond the 32-bit memory limit. |
-| Game testing | In progress | 1 of 43 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
+| Game testing | In progress | 1 of 44 | Play through the game, load old saves, try mods that need no script extender, and check for stutter on the same hardware. |
 | Release | In progress | 1 of 9 | Test installation and recovery, check credits and licenses, then verify the MCI 1.0 downloads against the build we tested. |
 | After the first release | Planned | 0 of 6 | Add dedicated mod and NVSE support. How it will work is still open. Explore engine modules that players can install separately. |
 
