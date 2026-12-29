@@ -4,7 +4,7 @@ typedef unsigned int u32; typedef unsigned short u16; typedef unsigned char u8; 
 #define X __declspec(dllexport)
 #define W __stdcall
 #define H __declspec(dllimport)
-H void hSleep(u32); H void hNap(u32); H u32 hTid(void); H u32 hSlot(void); H u32 hPages(u32); H void hUnhandled(void*, void*); H void hNote(const char*);
+H void hSleep(u32); H void hNap(u32); H u32 hTid(void); H u32 hSlot(void); H u32 hPages(u32); H u32 hPagesAt(void*,u32,u32); H void hUnhandled(void*, void*); H void hNote(const char*);
 void* memset(void*d,int c,u32 n){u8*p=d;while(n--)*p++=c;return d;} void* memcpy(void*d,const void*s,u32 n){u8*p=d;const u8*q=s;while(n--)*p++=*q++;return d;}
 // ---- exceptions ----
 typedef struct Rec{u32 code,flags;struct Rec*next;void*at;u32 n;u32 info[15];}Rec;
@@ -58,7 +58,7 @@ X u32 W GetProcessHeap(void){return 0x1234;} X u32 W HeapCreate(u32 a,u32 b,u32 
 X void*W HeapReAlloc(u32 h,u32 f,void*p,u32 n){if(!p)return al(n,f&8);u32 o=((u32*)p)[-4],sz;if(cls(n,&sz)==((u32*)p)[-1]){((u32*)p)[-4]=n;if((f&8)&&n>o)memset((u8*)p+o,0,n-o);return p;}if(f&16)return 0;u8*q=al(n,f&8);if(q){memcpy(q,p,o<n?o:n);fr(p);}return q;}
 X u32 W HeapValidate(u32 h,u32 f,void*p){return 1;} X u32 W HeapCompact(u32 h,u32 f){return 0x100000;} X u32 W HeapQueryInformation(u32 h,u32 c,void*p,u32 n,u32*r){return 0;} X u32 W HeapSetInformation(u32 h,u32 c,void*p,u32 n){return 1;}
 X void*W GlobalAlloc(u32 f,u32 n){return al(n,f&0x40);} X void*W GlobalFree(void*p){fr(p);return 0;} X void*W GlobalLock(void*p){return p;} X u32 W GlobalUnlock(void*p){return 1;} X void*W LocalAlloc(u32 f,u32 n){return al(n,f&0x40);} X void*W LocalFree(void*p){fr(p);return 0;}
-X void*W VirtualAlloc(void*a,u32 n,u32 t,u32 p){if(a)return a;return(void*)hPages(n);} X u32 W VirtualFree(void*a,u32 n,u32 t){return 1;}
+X void*W VirtualAlloc(void*a,u32 n,u32 t,u32 p){if(a){u32 r=hPagesAt(a,n,t);if(!r)SetLastError(487);return(void*)r;}return(void*)hPages(n);}
 X void*__cdecl nt_alloc(u32 n){return al(n,1);}
 // ---- text (Latin-1 and UTF-8, as code page 1252 for plain text) ----
 X u32 W GetACP(void){return 1252;} X u32 W GetOEMCP(void){return 437;} X u32 W IsValidCodePage(u32 c){return c==1252||c==65001||c==437;} X u32 W AreFileApisANSI(void){return 1;} X u32 W GetConsoleCP(void){return 437;} X u32 W GetConsoleOutputCP(void){return 437;}

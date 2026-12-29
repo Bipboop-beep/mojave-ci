@@ -255,6 +255,21 @@ fn worker(e: &mut Engine, _: &[u32]) -> Ret {
             run(e, free, &[0, 0, at]);
         }
     }
+    // Pages that go back and forth between the threads: zeroed, and one thread's at a time.
+    for k in 0..TURNS / 10 {
+        let size = 0x1000 * (1 + any(40));
+        let at = windows(e, "VirtualAlloc", &[0, size, RESERVE | COMMIT, 4]);
+        assert_ne!(at, 0);
+        for word in [at, at + size - 4] {
+            assert_eq!(e.mem.u32(word), 0, "new pages at {at:08x}");
+            e.mem.set_u32(word, n << 24 | k | 1);
+        }
+        std::thread::yield_now();
+        for word in [at, at + size - 4] {
+            assert_eq!(e.mem.u32(word), n << 24 | k | 1, "another thread's too");
+        }
+        assert_eq!(windows(e, "VirtualFree", &[at, 0, RELEASE]), 1);
+    }
     // Game functions changed while other threads run what lies on the same page: a thread sees its
     // own change in its next call, and another thread's once it was told of it. The first change of
     // a function counts for the others from their next call into a DLL on.
@@ -297,6 +312,8 @@ fn the_mods_code_runs_on_several_threads_at_once() {
     assert_eq!(methods_get_their_words(e), METHODS.len());
     an_untouched_import_place_leads_to_the_engine(e);
     a_plugin_s_function_in_the_import_place_is_called(e);
+    a_search_for_memory_below_the_game_finds_it(e, helper);
+    released_memory_is_given_again(e);
     a_call_that_is_not_provided_fails_as_documented(e, helper);
     a_thread_ends_itself(e, &imports);
     // Both are tried before one of them ends the test.
@@ -719,10 +736,230 @@ fn a_plugin_s_function_in_the_import_place_is_called(e: &mut Engine) {
     assert_ne!(direct_input(e), object, "the engine's own again");
 }
 
+/// `search(target, VirtualQuery, VirtualAlloc)`: how Microsoft's Detours looks for 64 KB below a
+/// function it changes. From one 64 KB step below the target down to 0x80000: where the memory is
+/// free and large enough it asks for it, else it goes on one step below the allocation's base. 0
+/// if there is none, and here after a thousand steps too, where Detours would go on for ever.
+const SEARCH: [u8; 0x7d] = [
+    0x55, 0x89, 0xe5, 0x53, 0x56, 0x83, 0xec, 0x1c, // push ebp, ebx, esi; 28 bytes
+    0xbe, 0xe8, 0x03, 0, 0, 0x8b, 0x5d, 0x08, // mov esi, 1000; mov ebx, [ebp+8]
+    0x81, 0xeb, 0, 0, 1, 0, 0x81, 0xe3, 0, 0, 0xff, 0xff, // sub ebx, 10000; and ebx, ffff0000
+    0x4e, 0x74, 0x55, // again: dec esi; je fail
+    0x81, 0xfb, 0, 0, 8, 0, 0x76, 0x4d, // cmp ebx, 80000; jbe fail
+    0x6a, 0x1c, 0x8d, 0x45, 0xdc, 0x50, 0x53, 0xff, 0x55, 0x0c, // query(ebx, [ebp-24], 28)
+    0x85, 0xc0, 0x74, 0x3f, // test eax, eax; je fail
+    0x81, 0x7d, 0xec, 0, 0, 1, 0, 0x75, 0x25, // cmp State, MEM_FREE; jne step
+    0x81, 0x7d, 0xe8, 0, 0, 1, 0, 0x72, 0x1c, // cmp RegionSize, 10000; jb step
+    0x6a, 0x40, 0x68, 0, 0x30, 0, 0, 0x68, 0, 0, 1, 0, 0x53, 0xff, 0x55,
+    0x10, // alloc(ebx, 10000, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE)
+    0x85, 0xc0, 0x75, 0x1b, // test eax, eax; jne done
+    0x81, 0xeb, 0, 0, 1, 0, 0xeb, 0xb9, // sub ebx, 10000; jmp again
+    0x8b, 0x5d, 0xe0, // step: mov ebx, AllocationBase
+    0x81, 0xeb, 0, 0, 1, 0, 0x81, 0xe3, 0, 0, 0xff, 0xff, 0xeb, 0xa8, // as above; jmp again
+    0x31, 0xc0, // fail: xor eax, eax
+    0x8d, 0x65, 0xf8, 0x5e, 0x5b, 0x5d, 0xc3, // done: pop esi, ebx, ebp; ret
+];
+
+const COMMIT: u32 = 0x1000;
+const RESERVE: u32 = 0x2000;
+const DECOMMIT: u32 = 0x4000;
+const RELEASE: u32 = 0x8000;
+const FREE: u32 = 0x1_0000;
+/// More than a page is written to before it is no longer watched (`jit::protect`).
+const ROUNDS: u32 = 50;
+
+/// `VirtualQuery`: base, allocation's base, size and state of the region at an address.
+fn region(e: &mut Engine, at: u32) -> [u32; 4] {
+    let to = INPUT_WORDS + 0x200;
+    assert_eq!(windows(e, "VirtualQuery", &[at, to, 28]), 28, "{at:08x}");
+    [0, 4, 12, 16].map(|o| e.mem.u32(to + o))
+}
+
+/// The search finds the next place below the game, and what it finds is the caller's own: code
+/// written there runs, also after it was changed.
+fn a_search_for_memory_below_the_game_finds_it(e: &mut Engine, helper: &x86::Module) {
+    let search = INPUT_CODE + 0x6000;
+    e.mem.write(search, &SEARCH);
+    let [query, alloc] =
+        ["VirtualQuery", "VirtualAlloc"].map(|name| win::resolve(e, "kernel32.dll", name));
+    let words = [CHANGED[0], query, alloc];
+    let game = x86::TEXT.start;
+    for n in 1..=2 {
+        let at = run(e, search, &words);
+        assert_eq!(at, game - 0x1_0000 * n, "the next place below the game");
+        assert_eq!(e.mem.bytes(at, 0x1_0000), [0; 0x1_0000]);
+        for more in [5u8, 9] {
+            // `mov eax, [esp+4]; add eax, more; ret`
+            e.mem
+                .write(at + 0x20, &[0x8b, 0x44, 0x24, 4, 0x83, 0xc0, more, 0xc3]);
+            // As a DLL does after a change; what was translated before is dropped there.
+            let words = [at, 0x1000, 0x20, INPUT_WORDS + 0x200];
+            assert_eq!(windows(e, "VirtualProtect", &words), 1);
+            assert_eq!(run(e, at + 0x20, &[100]), 100 + u32::from(more));
+        }
+    }
+
+    let (committed, reserved, free) = (COMMIT, RESERVE, FREE);
+    let low = game - 0x1_0000;
+    let is = [low + 0x1000, low, 0xf000, committed];
+    assert_eq!(region(e, low + 0x1234), is, "what the search was given");
+    let is = [0x1_0000, game - 0x3_0000, free];
+    let got = region(e, 0x1_0000);
+    assert_eq!([got[0], got[2], got[3]], is, "free up to it");
+    let [_, base, size, state] = region(e, CHANGED[0]);
+    assert_eq!((base, state), (game, committed), "the game's image");
+    assert!(size > 0x1000, "the pages behind it too");
+    let at = helper.base + 0x1000;
+    let is = [at, helper.base, helper.end - at, committed];
+    assert_eq!(region(e, at + 1), is, "a DLL");
+    // Each region leads on to the next, to the end of what a process has.
+    let (mut at, mut regions) = (0u32, 0);
+    while at < 0xffff_0000 {
+        let [base, _, size, _] = region(e, at);
+        assert!(base == at && size != 0, "{at:08x}: {base:08x} {size:#x}");
+        (at, regions) = (at + size, regions + 1);
+        assert!(regions < 0x1_0000, "too many regions");
+    }
+    let words = [at, INPUT_WORDS + 0x200, 28];
+    assert_eq!(windows(e, "VirtualQuery", &words), 0, "the end");
+    assert_eq!(run(e, nt("GetLastError"), &[]), 87);
+
+    // Reserved first, a page of it committed later; and never where something is.
+    let (at, all) = (game - 0x10_0000, 0x2_0000);
+    assert_eq!(windows(e, "VirtualAlloc", &[at, all, reserved, 4]), at);
+    assert_eq!(region(e, at), [at, at, all, reserved]);
+    let page = at + 0x3000;
+    assert_eq!(
+        windows(e, "VirtualAlloc", &[page + 8, 8, committed, 4]),
+        page
+    );
+    assert_eq!(region(e, page), [page, at, 0x1000, committed]);
+    e.mem.set_u32(page, 7);
+    for taken in [at, game, helper.base] {
+        let words = [taken, 0x1000, reserved | committed, 0x40];
+        assert_eq!(windows(e, "VirtualAlloc", &words), 0, "{taken:08x}");
+        assert_eq!(run(e, nt("GetLastError"), &[]), 487);
+    }
+    // Memory from a call without an address may be committed again.
+    let any = windows(e, "VirtualAlloc", &[0, 0x2000, reserved | committed, 4]);
+    let words = [any + 0x1000, 0x1000, committed, 4];
+    assert_eq!(windows(e, "VirtualAlloc", &words), any + 0x1000);
+}
+
 /// Calls the Windows function `name` from x86 code.
 fn ask(e: &mut Engine, name: &str, words: &[u32]) -> u32 {
     let at = win::resolve(e, "kernel32.dll", name);
     from_x86(e, at, words)
+}
+
+/// `VirtualFree` gives memory back: it is free, whoever asks next gets it, with zeros and without
+/// what was translated from it, and a wrong call changes nothing.
+fn released_memory_is_given_again(e: &mut Engine) {
+    let alloc = |e: &mut Engine, at: u32, size: u32| {
+        windows(e, "VirtualAlloc", &[at, size, RESERVE | COMMIT, 0x40])
+    };
+    let free = |e: &mut Engine, at: u32, size: u32, kind: u32| {
+        win::error(e, 7);
+        let done = windows(e, "VirtualFree", &[at, size, kind]);
+        (done, run(e, nt("GetLastError"), &[]))
+    };
+    let (done, wrong, nowhere) = ((1, 7), (0, 87), (0, 487));
+    // `mov eax, n; ret`
+    let code = |n: u8| [0xb8, n, 0, 0, 0, 0xc3];
+
+    // A large range goes back and a part of it is asked for: how memory with a larger alignment is
+    // got. Then the same at a place of the caller's own choice, which the engine gives.
+    let large = alloc(e, 0, 0x30_0000);
+    let chosen = x86::TEXT.start - 0x20_0000;
+    assert_eq!(alloc(e, chosen, 0x3_0000), chosen);
+    for (all, size, part) in [
+        (large, 0x30_0000, large + 0x10_0000),
+        (chosen, 0x3_0000, chosen + 0x1_0000),
+    ] {
+        assert_ne!(all, 0);
+        let inside = [all + 0x1000, all, size - 0x1000, COMMIT];
+        assert_eq!(region(e, all + 0x1234), inside, "the caller's own");
+        e.mem.write(part, &code(1));
+        assert_eq!(run(e, part, &[]), 1);
+        assert_eq!(free(e, all + 0x1000, 0, RELEASE), nowhere, "not its start");
+        assert_eq!(free(e, all, size, RELEASE), wrong, "a size");
+        assert_eq!(free(e, all, 0, 0), wrong, "no type");
+        assert_eq!(region(e, all), [all, all, size, COMMIT], "still there");
+        assert_eq!(free(e, all, 0, RELEASE), done);
+        let [base, none, room, state] = region(e, all);
+        assert_eq!((base, none, state), (all, 0, FREE));
+        assert!(room >= size, "free: {room:#x}");
+        assert_eq!(free(e, all, 0, RELEASE), nowhere, "twice");
+        assert_eq!(windows(e, "VirtualAlloc", &[part, 0x1000, COMMIT, 4]), 0);
+
+        assert_eq!(alloc(e, part, 0x5000), part, "a part of it");
+        assert_eq!(region(e, part), [part, part, 0x5000, COMMIT]);
+        assert_eq!(e.mem.bytes(part, 0x5000), [0; 0x5000]);
+        e.mem.write(part, &code(2));
+        assert_eq!(run(e, part, &[]), 2, "the new code");
+        assert_eq!(free(e, part, 0, RELEASE), done);
+    }
+
+    // Decommitted pages: whole ones, and zero when they are committed again.
+    let at = alloc(e, 0, 0x4000);
+    for page in 0..4 {
+        e.mem.set_u32(at + 0x1000 * page, 9);
+    }
+    assert_eq!(free(e, at + 0x1ffe, 4, DECOMMIT), done, "two pages");
+    assert_eq!(free(e, at + 0x3000, 0x1001, DECOMMIT), nowhere, "too far");
+    assert_eq!(free(e, at + 0x1000, 0, DECOMMIT), nowhere, "not its start");
+    let words = [at, 0x4000, COMMIT, 4];
+    assert_eq!(windows(e, "VirtualAlloc", &words), at);
+    let left = [0, 1, 2, 3].map(|page| e.mem.u32(at + 0x1000 * page));
+    assert_eq!(left, [9, 0, 0, 9]);
+    assert_eq!(free(e, at, 0, DECOMMIT), done);
+    assert_eq!(e.mem.u32(at), 0);
+    assert_eq!(free(e, at, 0, RELEASE), done);
+
+    // Tried until it fits: twelve times 16 MB is more than all of the DLLs' room.
+    for _ in 0..12 {
+        let more = alloc(e, 0, 0x100_0000);
+        assert_ne!(more, 0, "the room is used up");
+        let fits = more.next_multiple_of(0x40_0000);
+        assert_eq!(free(e, more, 0, RELEASE), done);
+        assert_eq!(alloc(e, fits, 0x40_0000), fits);
+        assert_eq!(free(e, fits, 0, RELEASE), done);
+    }
+
+    // A DLL's code that gives its page back, gets it again, writes `mov eax, n; ret` there and
+    // calls it, with nothing else in between.
+    let again = INPUT_CODE + 0x6400;
+    e.mem.write(
+        again,
+        &[
+            0x55, 0x8b, 0xec, // push ebp; mov ebp, esp
+            0x68, 0, 0x80, 0, 0, 0x6a, 0, 0xff, 0x75, 0x08, 0xff, 0x55, 0x10, // free
+            0x6a, 0x40, 0x68, 0, 0x30, 0, 0, 0x68, 0, 0x10, 0,
+            0, // alloc(code, 1000, 3000, 40)
+            0xff, 0x75, 0x08, 0xff, 0x55, 0x14, // eax: the page
+            0x8b, 0x4d, 0x0c, 0xc6, 0x00, 0xb8, 0x89, 0x48, 0x01, 0xc6, 0x40, 0x05, 0xc3, 0xff,
+            0xd0, 0x5d, 0xc3, // call eax; pop ebp; ret
+        ],
+    );
+    let [give, take] =
+        ["VirtualFree", "VirtualAlloc"].map(|name| win::resolve(e, "kernel32.dll", name));
+    for at in [alloc(e, 0, 0x1000), alloc(e, chosen, 0x1000)] {
+        for n in 1..=ROUNDS {
+            assert_eq!(run(e, again, &[at, n, give, take]), n, "at {at:08x}");
+        }
+        assert_eq!(free(e, at, 0, RELEASE), done);
+    }
+
+    // The thread's own stack: `mov eax, esp; ret`.
+    let stack = INPUT_CODE + 0x6200;
+    e.mem.write(stack, &[0x89, 0xe0, 0xc3]);
+    let at = run(e, stack, &[]);
+    let start = at - (at - x86::STACKS) % x86::STACK;
+    let page = at & !0xfff;
+    let is = [page, start, start + x86::STACK - page, COMMIT];
+    assert_eq!(region(e, at), is, "one thread's stack");
+    let second = x86::TEBS + x86::TEB;
+    assert_eq!(region(e, second), [second, second, x86::TEB, COMMIT]);
 }
 
 /// A DLL gets a failure of each kind where the engine would stop, unless the bridge is strict, as

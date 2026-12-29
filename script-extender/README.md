@@ -174,8 +174,12 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
   `script extender: unsupported call | DLL | FUNCTION | ARGUMENT | answer 0x0 error 120 | count 1`.
   Calls without a safe failure still end the game. `NV_SE_STRICT=1` ends it at every argument the engine does not
   provide, as for the game's own calls.
-- Memory that plugins give back is not used again. A long session may run out of it. The longest
+- Memory from `VirtualAlloc` that plugins give back is used again. What their heap gives back is used
+  again for blocks of the same size class only, so a long session may still run out. The longest
   tried was 34 minutes, with at most 2.0 GB in use.
+- Memory that a plugin decommits can still be read: zeros, or the old bytes at an address that the plugin chose.
+  Memory below the game that was opened for a plugin stays open after its release, so a null pointer with a large
+  offset can go unnoticed there.
 - 256 threads in one session at most, the ones that ended included.
 - `NV_HALF_LOADED_MOVE` guards seven functions. nvse_stewie_tweaks changes one of them (`00881d30`, an actor's move to
   the high process level), and that one then runs as in the original: a load on another thread can meet it. It is
@@ -197,7 +201,7 @@ a changed jump or call to a DLL. This estimate can mistake data for a transfer i
 
 - `src/checks.rs`, `src/play.rs`: what a start needs, and the frame loop.
 - `src/bridge`: `x86.rs` loads the DLLs and passes calls in both directions, `jit.rs` translates,
-  `win.rs` answers Windows calls, `listing.rs` asks objdump.
+  `win.rs` answers Windows calls, `memory.rs` those about the address space, `listing.rs` asks objdump.
 - `nt/nt.c`: a small 32-bit helper DLL. `build.rs` builds it with `i686-w64-mingw32-gcc`.
 - `src/tables`: how the game's functions take their arguments. `conv.txt` comes from
   [fnv_decomp](https://github.com/momusdigital/fnv_decomp) (CC0); the names are left out. `code_pops.txt` comes from the game's

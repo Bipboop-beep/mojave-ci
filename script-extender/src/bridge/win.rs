@@ -6,10 +6,12 @@
 //! Several threads may be in here at once. What the handlers keep for themselves has a lock of its
 //! own, never held across a call of the engine or of a DLL.
 use super::counts::{self, Failure};
+use super::jit;
+use super::memory;
 use super::waits::WAITS;
 use super::x86::{
-    self, engine_function, import, modules, note, pages, pop_of, put, run, stub, text, Call, Do,
-    HostFn, TEXT,
+    self, engine_function, import, modules, note, pop_of, put, run, stub, text, Call, Do, HostFn,
+    TEXT,
 };
 use engine_core::prelude::*;
 use std::collections::HashMap;
@@ -539,7 +541,22 @@ fn handler(name: &str) -> Option<HostFn> {
             let w = args(e, c, 1);
             eng(e, "GetSystemTimeAsFileTime", &w)
         },
-        "hPages" => |e, c| pages(c.arg(e, 0)),
+        "hPages" => |e, c| memory::pages(c.arg(e, 0)),
+        // `VirtualAlloc(address, size, type)` with an address: the engine's own gives a place only
+        // where nothing is. The protection stays in nt.c: the engine takes the game's alone
+        // (`PAGE_READWRITE`), and code runs in any memory here.
+        "hPagesAt" => |e, c| {
+            let w = args(e, c, 3);
+            if let Some(answer) = memory::without_the_engine(e, w[0], w[1], w[2]) {
+                return answer;
+            }
+            let kind = w[2] & (memory::COMMIT | memory::RESERVE);
+            let got = eng(e, "VirtualAlloc", &[w[0], w[1], kind, 4]);
+            if got != 0 && kind & memory::RESERVE != 0 {
+                jit::open_low(got, w[0] + w[1]);
+            }
+            got
+        },
         "hNote" => |e, c| {
             note(format!("nt.dll: {}", text(e, c.arg(e, 0))));
             0
@@ -677,27 +694,18 @@ fn handler(name: &str) -> Option<HostFn> {
             }
             1
         },
-        "VirtualQuery" => |e, c| {
-            let (at, to) = (c.arg(e, 0), c.arg(e, 1));
-            let p = at & !0xfff;
-            let on = TEXT.contains(&at) || e.mem.is_mapped(at);
-            let m = x86::module_at(at)
-                .map_or(if at < 0x0127_4000 { 0x0040_0000 } else { p }, |m| m.base);
-            for (i, v) in [
-                p,
-                m,
-                0x40,
-                0x1000,
-                if on { 0x1000 } else { 0x1_0000 },
-                if on { 0x40 } else { 1 },
-                0x2_0000,
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                e.mem.set_u32(to + 4 * i as u32, v);
+        "VirtualQuery" => memory::query,
+        "VirtualFree" => |e, c| {
+            let w = args(e, c, 3);
+            let (done, failed) = match memory::free(e, w[0], w[1], w[2]) {
+                Ok(true) => (1, 0),
+                Ok(false) => (eng(e, "VirtualFree", &w), 487),
+                Err(failed) => (0, failed),
+            };
+            if done == 0 {
+                error(e, failed);
             }
-            28
+            done
         },
         "WriteProcessMemory" => |e, c| {
             let (to, from, n) = (c.arg(e, 1), c.arg(e, 2), c.arg(e, 3));
@@ -943,7 +951,7 @@ fn handler(name: &str) -> Option<HostFn> {
                 if size == 0 {
                     return 0;
                 }
-                let at = pages(size + 16);
+                let at = memory::pages(size + 16);
                 if at == 0 {
                     return 0;
                 }
@@ -986,7 +994,7 @@ fn handler(name: &str) -> Option<HostFn> {
                 note(format!("MapAndLoad: no {t}"));
                 return 0;
             };
-            let at = pages(b.len() as u32 + 16);
+            let at = memory::pages(b.len() as u32 + 16);
             if at == 0 {
                 return 0;
             }

@@ -17,6 +17,7 @@
 use super::counts::{self, Failure, Work};
 use super::jit::{self, Ctx, Jit, CTX};
 use super::listing::Lister;
+use super::memory;
 use super::refuse;
 use engine_core::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -30,15 +31,27 @@ pub const TEXT: std::ops::Range<u32> = 0x0040_0000..0x00fd_f000;
 /// Threads in a session: none gets the place of one that ended. The stacks reach to `BIG`, the
 /// thread blocks from `DATA` to `STUBS`.
 pub const THREADS: u32 = 256;
-const STACKS: u32 = 0x0800_0000; // 256 KB for each game thread
-const TEBS: u32 = 0x0790_0000; // 8 KB for each: the thread block, then its TLS array
+pub const STACKS: u32 = 0x0800_0000;
+pub const STACK: u32 = 0x4_0000; // 256 KB for each game thread
+pub const TEBS: u32 = 0x0790_0000;
+pub const TEB: u32 = 0x2000; // 8 KB for each: the thread block, then its TLS array
 const DATA: u32 = 0x0780_0000;
 pub const STUBS: u32 = 0x07b0_0000; // stubs of eight `hlt`s
 pub const DLLS: std::ops::Range<u32> = 0x0380_0000..0x0780_0000;
-// what may hold code: small allocations
-const PAGES: std::ops::Range<u32> = 0x0140_0000..0x0380_0000;
+// what may hold code: small allocations (`memory.rs` hands out this room and the next)
+pub const PAGES: std::ops::Range<u32> = 0x0140_0000..0x0380_0000;
 // the DLLs' heaps and other large allocations
-const BIG: std::ops::Range<u32> = 0x0c00_0000..0x1000_0000;
+pub const BIG: std::ops::Range<u32> = 0x0c00_0000..0x1000_0000;
+/// All that the bridge takes at its start.
+pub const OWN: [std::ops::Range<u32>; 7] = [
+    PAGES,
+    DLLS,
+    DATA..DATA + 0x10_0000,
+    TEBS..TEBS + TEB * THREADS,
+    STUBS..STUBS + 0x2_0000,
+    STACKS..STACKS + STACK * THREADS,
+    BIG,
+];
 
 pub type HostFn = fn(&mut Engine, &Call) -> u32;
 #[derive(Clone, Copy)]
@@ -116,8 +129,6 @@ pub struct State {
     by_name: HashMap<String, u32>,
     tebs: BTreeSet<usize>,
     data_top: u32,
-    page_top: u32,
-    big_top: u32,
     dll_top: u32,
     modules: usize,
     tls: Vec<(u32, Vec<u8>, u32)>,
@@ -184,13 +195,9 @@ pub fn note(s: String) {
 
 /// `code`: the exe's code as it lies in memory from [`TEXT`]'s start.
 pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
-    e.map(STACKS, 0x4_0000 * THREADS);
-    e.map(TEBS, 0x2000 * THREADS);
-    e.map(DATA, 0x10_0000);
-    e.map(STUBS, 0x2_0000);
-    e.map(DLLS.start, DLLS.end - DLLS.start);
-    e.map(PAGES.start, PAGES.end - PAGES.start);
-    e.map(BIG.start, BIG.end - BIG.start);
+    for own in OWN {
+        e.map(own.start, own.end - own.start);
+    }
     e.mem.write(STUBS, &vec![0xf4; 0x2_0000]);
     let host = e.mem.atomic_u32(STUBS).expect("mapped") as *const _ as usize - STUBS as usize;
     let base = host as *mut u8;
@@ -345,8 +352,6 @@ pub fn start(e: &mut Engine, code: Vec<u8>, exe: &[u8], lister: Lister) {
         by_name: HashMap::new(),
         tebs: BTreeSet::new(),
         data_top: DATA + 0x1000,
-        page_top: PAGES.start,
-        big_top: BIG.start,
         dll_top: DLLS.start,
         modules: 0,
         tls: vec![],
@@ -468,40 +473,6 @@ pub fn put(e: &mut Engine, b: &[u8]) -> u32 {
     };
     e.mem.write(at, b);
     at
-}
-/// New zeroed pages, 0 when there is no room for them (as Windows answers).
-pub fn pages(n: u32) -> u32 {
-    state().pages(n)
-}
-impl State {
-    fn pages(&mut self, n: u32) -> u32 {
-        let Some(n) = n.checked_add(0xffff).map(|n| n & !0xffff) else {
-            return 0;
-        };
-        let mut take = |big: bool| {
-            let (top, end) = if big {
-                (&mut self.big_top, BIG.end)
-            } else {
-                (&mut self.page_top, PAGES.end)
-            };
-            let at = *top;
-            if n > end - at {
-                return 0;
-            }
-            *top += n;
-            at
-        };
-        let big = n >= 0x10_0000;
-        let at = take(big);
-        if at != 0 {
-            return at;
-        }
-        let at = take(!big);
-        if at == 0 {
-            note(format!("no room for {n:#x} bytes"));
-        }
-        at
-    }
 }
 pub fn text(e: &Engine, at: u32) -> String {
     if at == 0 {
@@ -690,7 +661,7 @@ pub fn is_pe32(f: &[u8]) -> bool {
 impl State {
     fn thread_storage(&mut self, e: &mut Engine, k: usize, i: usize) {
         let (idx, b, zeros) = self.tls[i].clone();
-        let at = self.pages(b.len() as u32 + zeros + 16);
+        let at = memory::pages(b.len() as u32 + zeros + 16);
         assert!(at != 0, "no room for a plugin's thread storage");
         e.mem.write(at, &b);
         e.mem
@@ -1172,6 +1143,17 @@ fn catch_up(e: &mut Engine) {
     if e.real.is_some() && harmless != 0 {
         e.call(harmless, &[]);
     }
+}
+/// Drops what was translated from these pages, as a write to them does.
+pub fn drop_code(e: &mut Engine, pages: std::ops::Range<u32>) {
+    jit::touch(pages.clone());
+    take_patches_in(e, pages);
+}
+/// [`take_patches`], and what was written in this range without a note counts too: a DLL says that
+/// it changed code there.
+pub fn take_patches_in(e: &mut Engine, r: std::ops::Range<u32>) {
+    take_patches(e);
+    state().jit.forget_open(r);
 }
 #[cold]
 #[inline(never)]

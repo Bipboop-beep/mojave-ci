@@ -296,6 +296,17 @@ pub fn news() -> bool {
     NEWS.load(Acquire) != 0
 }
 
+/// Guest memory below the game is closed, so that a null pointer faults in translated code too.
+const LOW: u32 = 0x40_0000;
+/// Opens what a DLL was given there.
+pub fn open_low(at: u32, end: u32) {
+    if at < LOW {
+        let n = (end - at) as usize;
+        let opened = unsafe { mprotect(base().add(at as usize), n, 3) };
+        assert!(opened == 0, "no access to a plugin's memory at {at:08x}");
+    }
+}
+
 /// Starts the translator over the guest memory at `base`. Once in a process.
 pub fn start(base: *mut u8) -> Jit {
     unsafe {
@@ -310,7 +321,7 @@ pub fn start(base: *mut u8) -> Jit {
         let table = cache.add(CACHE).cast::<AtomicU32>();
         (BASE, CACHE_AT) = (base, cache);
         madvise(cache, CACHE + (0x1000_0000usize << 2), 14); // large pages
-        mprotect(base, 0x40_0000, 0);
+        mprotect(base, LOW as usize, 0);
         let a = Action {
             f: fault as *const () as usize,
             mask: [0; 16],
@@ -433,6 +444,14 @@ fn wrote(addr: usize) -> bool {
     NEWS.fetch_or(1, SeqCst);
     NEWS.fetch_sub(4, SeqCst);
     true
+}
+/// Takes these pages as written to where code was translated from them.
+pub fn touch(pages: std::ops::Range<u32>) {
+    for p in pages.start >> 12..pages.end.div_ceil(4096) {
+        if PROT[p as usize].load(SeqCst) == HELD {
+            wrote(base() as usize + ((p as usize) << 12));
+        }
+    }
 }
 unsafe extern "C" fn fault(sig: i32, info: *mut u8, uc: *mut u8) {
     let addr = unsafe { *info.add(16).cast::<usize>() };
@@ -716,6 +735,18 @@ impl Jit {
                     self.set(a, 0);
                 }
             }
+        }
+    }
+    /// Drops what was translated from the pages of this range that are not held: a write to them
+    /// made no note ([`protect`]).
+    pub fn forget_open(&mut self, r: std::ops::Range<u32>) {
+        let mut open: Vec<u32> = self.pages.keys().copied().collect();
+        open.retain(|&p| {
+            let at = p << 12;
+            at < r.end && r.start <= at + 0xfff && PROT[p as usize].load(SeqCst) != HELD
+        });
+        for p in open {
+            self.forget(p << 12, (p + 1) << 12);
         }
     }
     fn code(&mut self, v: &[I]) -> (u32, Vec<u32>, u32) {

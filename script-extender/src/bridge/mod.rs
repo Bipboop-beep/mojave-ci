@@ -18,6 +18,7 @@ mod jit;
 pub mod listing;
 #[cfg(test)]
 mod lookups;
+mod memory;
 mod refuse;
 #[cfg(test)]
 mod tests;
