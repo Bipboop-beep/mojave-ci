@@ -72,8 +72,10 @@ Files under `measure/` and `build43-scratch/` were never in the repository.
 1. **Agree on the work.** [The marks](#who-does-what) say what needs a claim.
    Link the issue or original nv-rs submission. For
    [function checks](research/function-checks/README.md), use a batch claim,
-   even if you expect only one fix. Start with one batch to get a feel for
-   the work. Up to three active claims are allowed.
+   even if you expect only one fix. Work on **one batch at a time**.
+   Leave a short claim and one result comment when you finish. Edit that
+   comment for corrections. Wait for the claim to close or hand it back
+   before you take another batch.
 2. **Fork and branch from current `main`.** Bundle related fixes, one
    commit per fix. Keep unrelated work separate. The [architecture](ARCHITECTURE.md)
    explains where code belongs. [Build MCI](#build-mci) if you need to run it.

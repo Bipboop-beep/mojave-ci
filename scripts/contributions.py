@@ -351,9 +351,9 @@ def queue_errors(number, items, now, read=pages, find=lookup):
     batch = names[0].strip()
     active = claims(issues, now, read)
     mine = sorted(info for info in active.values() if info[2] == author(pr))
-    if batch not in active or active[batch] not in mine[:LIMIT]:
-        errors.append(f"Check the first open 'Check: {batch}' issue, your three active "
-                      "claims and the 30-day progress rule in research/function-checks.")
+    if batch not in active or active[batch] not in mine[:1]:
+        errors.append(f"Check the first open 'Check: {batch}' issue. Only your oldest "
+                      "active batch counts. See the 30-day rule in research/function-checks.")
     else:
         claim = active[batch][1]
         if not re.search(rf"^Closes #{claim}[.]?[ \t]*$", body, re.I | re.M):

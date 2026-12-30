@@ -305,6 +305,16 @@ class Queue(unittest.TestCase):
         self.assertTrue(self.check(pr, claim, *(self.item(i, title=f"Check: menus-0{i}")
                                               for i in range(2, 5))))
 
+    def test_one_active_batch_does_not_limit_unrelated_prs(self):
+        claim = self.item(200)
+        other = self.item(199, title="Check: menus-02")
+        pr = self.batch(201)
+        self.assertIn("oldest", self.check(pr, claim, other)[0])
+        self.assertEqual([], self.check(pr, claim, self.item(202, title="Check: menus-02")))
+        self.assertEqual([], self.check(self.pull(203), claim, other, pr))
+        other["user"]["id"] = 2
+        self.assertEqual([], self.check(pr, claim, other))
+
     def test_claim_expiry_and_takeover(self):
         issue = self.item(200, created_at="2027-01-02T00:00:00Z", comments=1)
         early = self.item(1, owner=2, created_at="2027-01-31T23:59:59Z")

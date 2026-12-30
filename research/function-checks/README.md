@@ -11,13 +11,17 @@ instead.
 1. Pick a topic [below](#batches). Click its ID to check **open and closed**
    issues. Skip completed batches. For an active claim, coordinate on its issue.
 2. If free, click **Claim** and submit the prefilled issue. Keep its title,
-   for example `Check: menus-01`. The first claim wins. Keep at most three
-   active claims at once.
-3. Post progress as comments on your claim. After 30 days without a comment
-   from the claimant, someone else can take over by commenting exactly
-   `Claiming this` on the existing issue. Use that issue number in your PR.
-   Opening another issue won't transfer the claim. If you stop early,
-   leave your partial report so the next person can continue.
+   for example `Check: menus-01`. The short opening message is your claim.
+   The first claim wins. Keep **one active batch** until the issue closes
+   or you hand it back.
+3. Keep working notes in your local report. Post **one result comment**
+   when you finish and edit it if anything changes. Each new comment sends
+   another notification to everyone following the issue.
+4. After 30 days without a comment from the claimant, you can take over by
+   commenting exactly `Claiming this` on the existing issue. Use that issue
+   number in your PR. Editing a comment does not reset the 30 days. If you
+   stop early, leave your partial report as your result and tell us you
+   are handing the batch back.
 
 Work from current `main`. Maintainers may change these functions while you work.
 
@@ -72,10 +76,11 @@ report, including its `Batch:` line, into the description. Leave #40 open.
 Follow the [comparison rules](../../CONTRIBUTING.md#changes-to-the-games-behavior)
 and say what you couldn't run. Update that PR with any corrections.
 
-With no fixes, post the report on the claim issue. A maintainer checks the
+Link the PR in your result comment. With no fixes, put the report in
+that comment instead. A maintainer checks the
 report and closes the issue when complete. Leave the catalog out of your PR.
 
-List any `unchecked` addresses and reasons on the claim issue. Before merging
+Include any `unchecked` addresses and reasons in the same comment. Before merging
 or closing the claim, a maintainer links a follow-up issue there for these
 addresses. To pick up remaining work, use that follow-up issue instead of
 claiming the whole batch again.
