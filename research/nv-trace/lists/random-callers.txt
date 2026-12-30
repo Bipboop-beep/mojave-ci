@@ -215,5 +215,5 @@
 00c62470 thiscall pwww            void GetAPoint
 00c625f0 thiscall pwww            void GetAPoint
 00e90560 thiscall pw              ptr  run_00e8f190
-00b2af80 cdecl    f               void CTreeEngine::Compute
+00b2af80 thiscall pf              void CTreeEngine::Compute
 007cb7d0 cdecl    bb              u8   StartMenu::Create
