@@ -63,21 +63,18 @@
 //! `AIThread2TaskFunc` ([`ThreadOp::Call`]'s `lead`).
 //!
 //! The disassembly is the source for every call site and branch named
-//! here. The thread functions, `0096c7c0` and `004ba9a0` have no
-//! translation in the engine crate; for the others its tests drive the
-//! translation and check its calls against this model ([`follows`]).
+//! here. Engine tests check call logs against this model ([`follows`]).
 //!
 //! The viewer orders the AI stage's systems by these sets
 //! (the removed `viewer/src/frame_order.rs`, Phase 1 PR 6).
 
 // AILinearTaskThreadManager's thread functions 008c7bd0, 008c7da0, 008c7f50:
-// their calls read from the disassembly (FalloutNV.exe 1.4.0.525); no
-// translation in the engine crate.
+// their calls read from the disassembly (FalloutNV.exe 1.4.0.525).
 // Translated from 0086fc60 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 00453550 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 004537c0 (decompiled, FalloutNV.exe 1.4.0.525)
 // GridCellArray::UpdateManagedNodes (004ba9a0) and ProcessLists::RunActorUpdates
-// (0096c7c0): read from the disassembly; no translation in the engine crate.
+// (0096c7c0): read from the disassembly.
 // Translated from 00554780 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 00551890 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 00888b50 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -12,11 +12,10 @@
 //! twice; slot +0x2f8, `PlayerCharacter::Update`). Each has its
 //! [`CallGate`], read from the branches of `0086f940`.
 //!
-//! [`UPDATE`] holds the sub-steps of `PlayerCharacter::Update`: not each of
-//! its 886 call instructions (most are queries: the controls' states,
-//! settings, getters, vector arithmetic, sound handles), but the calls that
-//! do the player's work, in the order of their call sites, each with its
-//! [`UpdateGate`] (the paths through the function and the modes on them)
+//! [`UPDATE`] holds the calls that do the player's work in
+//! `PlayerCharacter::Update`, in call-site order. It leaves out most
+//! queries (controls, settings, getters, sound handles). Each call has
+//! its [`UpdateGate`] (the paths through the function and the modes on them)
 //! and, where the call depends on its own block's further tests (a control
 //! pressed, a timer run out, the weapon's state), those tests' branches as
 //! [`UpdateStep::own_tests`]. A step without own tests is called whenever

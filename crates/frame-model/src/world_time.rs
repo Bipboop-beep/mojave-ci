@@ -41,10 +41,8 @@
 //! is not a direct call and so not in `STEPS`: [`SCENE_GRAPH_UPDATE`].
 //!
 //! The model takes one value of each input for the whole stage. The
-//! disassembly is the source for every branch and call site named here;
-//! where the engine crate has a translation (all but `006652e0`), its tests
-//! drive it and check its calls against this model (`world` is a
-//! dev-dependency of the engine crate).
+//! disassembly is the source for every branch and call site named here.
+//! Engine tests check call logs against this model ([`follows`]).
 //!
 //! The viewer orders the stage's systems by these sets
 //! (the removed `viewer/src/frame_order.rs`, Phase 1 PR 5).
@@ -59,7 +57,7 @@
 // Translated from 00868850 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 00868d10 (decompiled, FalloutNV.exe 1.4.0.525)
 // BSTreeManager::Update (006652e0): its control flow read from the disassembly
-// (FalloutNV.exe 1.4.0.525); the engine crate has no translation of it yet.
+// (FalloutNV.exe 1.4.0.525).
 // Translated from 0086fbe0 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 00452580 (decompiled, FalloutNV.exe 1.4.0.525)
 
@@ -1291,11 +1289,10 @@ pub const CLEAR_TEMP_EFFECTS: [SubStep; 4] = [
     sub(Direct(0x0086_7f80), &[0x0086_8d59], None, G::TempEffects, &[], Open),
 ];
 
-/// `BSTreeManager::Update(camera, stopped)` (`006652e0`; not translated in
-/// the engine crate, read from the disassembly): SpeedTree's clock
-/// (`[011d5dd4]` plus the frame time, `00b07060`), the camera, the wind's
-/// speed (the sky's +0xcc, 0 indoors) and direction from the sky, the wind
-/// update (`006658b0`), then the canopy shadow settings
+/// `BSTreeManager::Update(camera, stopped)` (`006652e0`): SpeedTree's clock
+/// (`[011d5dd4]` plus the frame time, `00b07060`), the camera, the wind
+/// speed (the sky's +0xcc, 0 indoors), the billboard material's colour
+/// from the sky, the wind update (`006658b0`), then the canopy shadow settings
 /// (`iCanopyShadowScale:SpeedTree`, `011d5d98`;
 /// `fCanopyShadowGrassMult:SpeedTree`, `011d5d4c`, kept to 0-1).
 pub const TREE_MANAGER_UPDATE: [SubStep; 7] = [

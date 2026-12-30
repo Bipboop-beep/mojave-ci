@@ -56,9 +56,8 @@
 //! `00711ea0` is `InterfaceManager::PostIdleStuff` by its place only (the
 //! third call of the interface idle, as on the Xbox), a lead. Every call
 //! site and branch named is from the disassembly of FalloutNV.exe 1.4.0.525
-//! (the read-only Ghidra server). `00711ea0` has no translation in the
-//! engine crate; for the others its tests drive the translation and check
-//! its calls against this model ([`follows`]).
+//! (the read-only Ghidra server). Engine tests check call logs against
+//! this model ([`follows`]).
 //!
 //! The viewer wires post-swap audio and process-list work to these sets,
 //! the controls' poll to `Controls::Poll`'s sub-step, and runs its menus at
@@ -74,7 +73,7 @@
 // Translated from 0070c4a0 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 00702840 (decompiled, FalloutNV.exe 1.4.0.525)
 // InterfaceManager::PostIdleStuff (00711ea0, a lead): its calls read from the
-// disassembly (FalloutNV.exe 1.4.0.525); no translation in the engine crate.
+// disassembly (FalloutNV.exe 1.4.0.525).
 // Translated from 007058e0 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 00713c70 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translated from 007056f0 (decompiled, FalloutNV.exe 1.4.0.525)
