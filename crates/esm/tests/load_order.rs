@@ -380,3 +380,26 @@ fn names_the_plugin_that_failed_to_load() {
         "{err}"
     );
 }
+
+#[test]
+fn the_editor_id_search_reports_a_truncated_field_before_a_match() {
+    let mut patch = tes4(0, &["Base.esm"], "t");
+    let weapon = record(b"WEAP", 0x0100_0803, 0, b"EDID\x08\x00x");
+    patch.extend(group(*b"WEAP", 0, &weapon));
+    let order = LoadOrder::from_plugins(vec![
+        ("Base.esm".into(), None, p(base())),
+        ("Patch.esp".into(), None, p(patch)),
+    ])
+    .unwrap();
+    let Err(Error::InRecord { source, .. }) = order.find_by_editor_id("BaseGun", None) else {
+        panic!("expected an error in the patch's weapon");
+    };
+    assert!(matches!(
+        *source,
+        Error::UnexpectedEof {
+            needed: 8,
+            available: 1,
+            ..
+        }
+    ));
+}

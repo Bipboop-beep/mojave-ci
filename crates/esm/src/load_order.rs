@@ -503,8 +503,9 @@ impl LoadOrder {
 
     /// The winning record with an editor ID (case-insensitive), from an
     /// index of every record built the first time it's asked (a few
-    /// seconds for the whole game). When two records share an editor ID,
-    /// the later-loaded one wins.
+    /// seconds for the whole game). Later plugins win. Within one plugin
+    /// the index keeps the last match. It skips records whose editor ID
+    /// cannot be read. Use [`Self::find_by_editor_id`] to report read errors.
     pub fn form_by_editor_id(&self, editor_id: &str) -> Option<FormId> {
         let index = self.by_editor_id.get_or_init(|| {
             let mut index = HashMap::new();
@@ -525,7 +526,8 @@ impl LoadOrder {
     }
 
     /// Finds the winning record with an editor ID (case-insensitive),
-    /// optionally of one type. Later plugins are searched first.
+    /// optionally of one type. Later plugins are searched first, in file
+    /// order within each plugin. Returns the first match or read error.
     pub fn find_by_editor_id(
         &self,
         editor_id: &str,
