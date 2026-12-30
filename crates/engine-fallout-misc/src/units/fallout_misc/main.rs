@@ -8573,21 +8573,11 @@ mod tests {
         /// the menu change's background, the faders' loading screen, the threads' release.
         #[test]
         fn swap_0086ff70_follows_the_frame_model() {
-            use frame_model::interface::InterfaceState;
+            use frame_model::interface::{mode, InterfaceState};
             let game = InterfaceState::default();
             let cases = [
                 game,
                 InterfaceState { threads: 1, ..game },
-                InterfaceState {
-                    background_held: true,
-                    menus_on_screen: true,
-                    menu_flag: true,
-                    ..game
-                },
-                InterfaceState {
-                    background_held: true,
-                    ..game
-                },
                 InterfaceState {
                     menu_changed: true,
                     ..game
@@ -8597,7 +8587,18 @@ mod tests {
                     ..game
                 },
             ];
-            for s in cases {
+            let held = (0..8).map(|bits| InterfaceState {
+                background_held: true,
+                rendered_menu: bits & 1 != 0,
+                mode: if bits & 2 != 0 {
+                    mode::MENUS
+                } else {
+                    mode::GAME
+                },
+                menu_1013_visible: bits & 4 != 0,
+                ..game
+            });
+            for s in cases.into_iter().chain(held) {
                 let mut e = idle_engine();
                 let main = main_object(&mut e);
                 set_processors(&mut e, s.threads as u32);
@@ -8606,8 +8607,13 @@ mod tests {
                 let table = e.mem.u32(player);
                 e.mem.set_u32(table + 0x1d0, YES);
                 e.set_global(SCENE_FLAG_29, u8::from(s.background_held));
-                let menus = s.menus_on_screen;
-                e.register_double(IS_IN_MENU_MODE, move |_, _| u32::from(menus).into_ret());
+                e.register_double(0x0070_79b0, move |_, _| s.rendered_menu.into_ret());
+                e.register_double(IS_IN_MENU_MODE, move |_, _| {
+                    (s.mode != mode::GAME).into_ret()
+                });
+                e.register_double(0x0070_2680, move |_, a| {
+                    (s.menu_1013_visible && a[0] == 1013).into_ret()
+                });
                 e.set_global(0x011d_890a, u8::from(s.menu_changed));
                 // The background's own drawing is checked on its own.
                 e.register(0x0087_1dc0, |_, _| Ret::default());
@@ -8615,6 +8621,12 @@ mod tests {
                 e.register_double(0x0070_1450, move |_, a| (faders && a[1] == 1).into_ret());
                 e.call_log = Some(vec![]);
                 e.call(0x0086_ff70, &args![main]);
+                if s.rendered_menu && !s.menu_1013_visible {
+                    assert_eq!(
+                        calls_to(e.call_log.as_ref().unwrap(), 0x0087_06b0),
+                        vec![vec![main.addr(), 0, 1, 0]]
+                    );
+                }
                 let log = logged(&mut e);
                 check(0x0086_ff70, &s, &log);
             }

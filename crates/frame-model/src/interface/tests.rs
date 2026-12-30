@@ -337,13 +337,13 @@ fn swap_draws_the_world_or_the_menus() {
     assert!(r.contains(&0x0087_05aa) && !r.contains(&0x0087_000f));
     let held = InterfaceState {
         background_held: true,
-        menus_on_screen: true,
+        mode: mode::MENUS,
         ..game
     };
     let r = reached(f, &held);
     assert!(!r.contains(&0x0087_0244) && r.contains(&0x0087_02f7));
     let under = InterfaceState {
-        menus_on_screen: false,
+        rendered_menu: true,
         ..held
     };
     assert!(reached(f, &under).contains(&0x0087_02a9));

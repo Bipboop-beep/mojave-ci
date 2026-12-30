@@ -237,8 +237,8 @@ pub enum SubGate {
     /// `00870190`), the start menu not up (`008701a0`), the player's 3D
     /// (`008701be`), fader 1 not covering (`00701400`, `008701d6`).
     WorldDrawn,
-    /// Else, in a rendered menu (`007079b0`, `00870258`), in menu mode
-    /// (`00870264`) or with menu 1013 shown (`0087027a`): the menus drawn.
+    /// Else, menu mode (`00870264`) outside a rendered menu (`00870258`),
+    /// or menu 1013 shown (`0087027a`).
     MenusDrawn,
     /// Else the world with the interface over it (`008702a9`).
     WorldUnderInterface,
@@ -329,8 +329,10 @@ pub struct InterfaceState {
     pub start_menu_up: bool,
     /// Fader 1 covering (`00701400`).
     pub fader_1_covering: bool,
-    /// In a rendered menu, in menu mode, or menu 1013 shown.
-    pub menus_on_screen: bool,
+    /// `Interface::IsInRenderedMenu` (`007079b0`).
+    pub rendered_menu: bool,
+    /// Menu 1013 shown (`00702680`).
+    pub menu_1013_visible: bool,
     /// Menu mode, `[011dea2b]`.
     pub menu_flag: bool,
     /// Fader 1 visible, `[011dea2d]`.
@@ -383,7 +385,8 @@ impl Default for InterfaceState {
             background_held: false,
             start_menu_up: false,
             fader_1_covering: false,
-            menus_on_screen: false,
+            rendered_menu: false,
+            menu_1013_visible: false,
             menu_flag: false,
             fader_visible: false,
             console_visible: false,
@@ -407,6 +410,12 @@ impl InterfaceState {
     /// [`super::FrameState::process_lists`].
     pub fn lists_run(&self) -> bool {
         (!self.menu_flag || self.fader_visible) && !self.console_visible && !self.world_frozen
+    }
+
+    /// Which path `Main::Swap` takes when it skips the normal world draw.
+    fn offscreen_menu(&self) -> bool {
+        let menu_mode = self.manager_ready && self.mode != mode::GAME;
+        (!self.rendered_menu && menu_mode) || self.menu_1013_visible
     }
 
     /// `Main::Swap` draws the world.
@@ -445,8 +454,8 @@ impl SubGate {
             SubGate::DisplayReset => s.display_reset,
             SubGate::FadersUp => s.faders_up,
             SubGate::WorldDrawn => s.world_drawn(),
-            SubGate::MenusDrawn => !s.world_drawn() && s.menus_on_screen,
-            SubGate::WorldUnderInterface => !s.world_drawn() && !s.menus_on_screen,
+            SubGate::MenusDrawn => !s.world_drawn() && s.offscreen_menu(),
+            SubGate::WorldUnderInterface => !s.world_drawn() && !s.offscreen_menu(),
             SubGate::SwapThreads | SubGate::PostSwapThreads => s.threads > 1,
             SubGate::ListsOneThread => one,
             SubGate::ListsRun => s.lists_run(),
