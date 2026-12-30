@@ -63,7 +63,8 @@
 //! `AIThread2TaskFunc` ([`ThreadOp::Call`]'s `lead`).
 //!
 //! The disassembly is the source for every call site and branch named
-//! here. Engine tests check call logs against this model ([`follows`]).
+//! here. Engine tests check the call logs of `0086fc60`, `00453550`,
+//! `004537c0` and `00888b50` against this model ([`follows`]), not the others.
 //!
 //! The viewer orders the AI stage's systems by these sets
 //! (the removed `viewer/src/frame_order.rs`, Phase 1 PR 6).

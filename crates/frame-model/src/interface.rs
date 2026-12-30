@@ -57,7 +57,7 @@
 //! third call of the interface idle, as on the Xbox), a lead. Every call
 //! site and branch named is from the disassembly of FalloutNV.exe 1.4.0.525
 //! (the read-only Ghidra server). Engine tests check call logs against
-//! this model ([`follows`]).
+//! this model ([`follows`]) for all but `00711ea0` and `0086f640`.
 //!
 //! The viewer wires post-swap audio and process-list work to these sets,
 //! the controls' poll to `Controls::Poll`'s sub-step, and runs its menus at

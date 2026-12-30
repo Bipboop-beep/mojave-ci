@@ -347,6 +347,11 @@ fn swap_draws_the_world_or_the_menus() {
         ..held
     };
     assert!(reached(f, &under).contains(&0x0087_02a9));
+    let not_ready = InterfaceState {
+        manager_ready: false,
+        ..held
+    };
+    assert!(reached(f, &not_ready).contains(&0x0087_02a9));
     let changed = InterfaceState {
         menu_changed: true,
         faders_up: true,

@@ -42,7 +42,8 @@
 //!
 //! The model takes one value of each input for the whole stage. The
 //! disassembly is the source for every branch and call site named here.
-//! Engine tests check call logs against this model ([`follows`]).
+//! Engine tests check call logs against this model ([`follows`]) for all but
+//! `006652e0`.
 //!
 //! The viewer orders the stage's systems by these sets
 //! (the removed `viewer/src/frame_order.rs`, Phase 1 PR 5).
@@ -264,7 +265,8 @@ pub enum Garbage {
 }
 
 /// The lists searched in one turn of `TES::TestAllCells`. Only the last
-/// world space can run straight into the interior list (`00455c8e`).
+/// world space can run straight into the interior list (`00455c8e`), and no
+/// exterior call follows then. [`follows`] doesn't check such repeats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TestWalk {
     Interiors,
