@@ -19,7 +19,7 @@ pub fn line_for(source: &str, addr: u32) -> Option<String> {
     let mut words = String::new();
     let mut first_this = false;
     for (i, (name, ty)) in params.iter().enumerate() {
-        if ty.contains("Engine") {
+        if ty.starts_with('&') && ty.rsplit(['&', ' ', ':']).next() == Some("Engine") {
             continue;
         }
         if words.is_empty() && (name == "this" || name.starts_with("this_")) && i <= 1 {
@@ -209,5 +209,15 @@ pub fn fn_00ba3aa0(e: &mut Engine, this: Ptr, index: u32, value: Ptr<NiTArray<u3
             "00ba3aa0 thiscall pwp u8 00ba3aa0 (no label)"
         );
         assert!(line_for(SRC, 0x0040_1000).is_none());
+    }
+
+    #[test]
+    fn the_tree_engine_is_the_receiver() {
+        let source = "// Translated from 00b2ac80\npub fn f(e: &mut Engine, this: Ptr<CTreeEngine>, geometry: u32) -> Ptr<CTreeEngine> {";
+        let line = line_for(source, 0x00b2_ac80).unwrap();
+        let parsed = list::parse(&line).unwrap();
+        assert_eq!(parsed[0].conv.reg_words(), 1);
+        assert_eq!(parsed[0].stack_words(), 1);
+        assert!(parsed[0].line().starts_with("00b2ac80 thiscall pw ptr"));
     }
 }
