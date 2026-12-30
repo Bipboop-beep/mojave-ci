@@ -124,10 +124,10 @@ pub enum SubGate {
     /// (`00455a2c`), a world space list node `[011c3eec]` (`00455a39`) and a
     /// world space found whose name doesn't start with "test" (`00455ab1`).
     TestEnterWorldSpace,
-    /// The exterior walk: not entering (`00455ba3`) and a world space node
-    /// (`00455bbc`).
+    /// A world space node remains (`00455bbc`). Entry clears the flag
+    /// at `00455b7f` before the walk tests it (`00455ba3`).
     TestExteriorWalk,
-    /// The interior walk: not entering, no world space node (`00455bbc`).
+    /// No node remains (`00455bbc`), possibly after the loop back at `00455d55`.
     TestInteriorWalk,
     /// A cell was found (`00455d5e`, `00455d66`; the region filter at
     /// `00455d7f`-`00455da1`) and is visited (`00455dd7`).
@@ -265,6 +265,15 @@ pub enum Garbage {
     NavMeshesClear,
 }
 
+/// The lists searched in one turn of `TES::TestAllCells`. Only the last
+/// world space can run straight into the interior list (`00455c8e`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TestWalk {
+    Interiors,
+    Exterior { entering: bool },
+    ExteriorThenInteriors { entering: bool },
+}
+
 /// Where the position `TES::UpdateCurrentGridCell` follows is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GridMove {
@@ -295,10 +304,7 @@ pub struct WorldState {
     pub cell_tests: bool,
     /// `TES` +0x34, the loaded interior cell (`005f36f0`).
     pub interior_loaded: bool,
-    /// `TestAllCells`: the next world space is to be entered.
-    pub test_enter_world_space: bool,
-    /// `TestAllCells`: walking a world space's cells (else the interiors).
-    pub test_exterior_walk: bool,
+    pub test_walk: TestWalk,
     /// `TestAllCells`: a cell with references that passes the region
     /// filter was found.
     pub test_cell_found: bool,
@@ -353,8 +359,7 @@ impl Default for WorldState {
             new_game_loading: false,
             cell_tests: false,
             interior_loaded: false,
-            test_enter_world_space: false,
-            test_exterior_walk: false,
+            test_walk: TestWalk::Interiors,
             test_cell_found: false,
             test_cell_interior: false,
             test_logging: false,
@@ -390,9 +395,13 @@ impl SubGate {
         let locked = s.model_loader_free;
         match self {
             SubGate::Always => true,
-            SubGate::TestEnterWorldSpace => s.test_enter_world_space,
-            SubGate::TestExteriorWalk => !s.test_enter_world_space && s.test_exterior_walk,
-            SubGate::TestInteriorWalk => !s.test_enter_world_space && !s.test_exterior_walk,
+            SubGate::TestEnterWorldSpace => matches!(
+                s.test_walk,
+                TestWalk::Exterior { entering: true }
+                    | TestWalk::ExteriorThenInteriors { entering: true }
+            ),
+            SubGate::TestExteriorWalk => s.test_walk != TestWalk::Interiors,
+            SubGate::TestInteriorWalk => !matches!(s.test_walk, TestWalk::Exterior { .. }),
             SubGate::TestVisit => visit,
             SubGate::TestVisitInterior => visit && s.test_cell_interior,
             SubGate::TestVisitExteriorFromInterior => exterior_visit && s.interior_loaded,
@@ -1776,10 +1785,46 @@ mod tests {
         // Not entering, no world space node: the interior walk, nothing found.
         assert_eq!(reached(f, &idle), [0x0045_5a11, 0x0045_5caa, 0x0045_5cbf]);
         let enter = WorldState {
-            test_enter_world_space: true,
+            test_walk: TestWalk::Exterior { entering: true },
             ..idle
         };
-        assert_eq!(reached(f, &enter), [0x0045_5a11, 0x0045_5ac1, 0x0045_5b77]);
+        assert_eq!(
+            reached(f, &enter),
+            [
+                0x0045_5a11,
+                0x0045_5ac1,
+                0x0045_5b77,
+                0x0045_5bdc,
+                0x0045_5bf4
+            ]
+        );
+        // Entry cannot end the turn or skip straight to the interiors.
+        let mut log = vec![
+            Import(0x00fd_f2d4),
+            Direct(0x0045_8200),
+            Direct(0x005b_5e40),
+        ];
+        assert!(follows(f, &enter, &log, &[]).is_err());
+        log.push(Direct(0x0046_1980));
+        let both = WorldState {
+            test_walk: TestWalk::ExteriorThenInteriors { entering: true },
+            ..idle
+        };
+        assert!(follows(f, &both, &log, &[]).is_err());
+        let last = WorldState {
+            test_walk: TestWalk::ExteriorThenInteriors { entering: false },
+            ..idle
+        };
+        assert_eq!(
+            reached(f, &last),
+            [
+                0x0045_5a11,
+                0x0045_5bdc,
+                0x0045_5bf4,
+                0x0045_5caa,
+                0x0045_5cbf
+            ]
+        );
         let interior = WorldState {
             test_cell_found: true,
             test_cell_interior: true,
@@ -1793,7 +1838,7 @@ mod tests {
         assert!(!r.contains(&0x0045_5f3f) && !r.contains(&0x0045_63a0));
         assert_eq!(*r.last().unwrap(), 0x0045_64b7);
         let outdoors = WorldState {
-            test_exterior_walk: true,
+            test_walk: TestWalk::Exterior { entering: false },
             test_cell_found: true,
             test_save_mode: true,
             ..idle

@@ -12583,6 +12583,32 @@ mod tests {
         assert!(!model_callees(&log).contains(&Callee::Virtual(0x10)));
     }
 
+    #[test]
+    fn entering_the_last_world_and_reaching_interiors_follows_the_frame_model() {
+        use frame_model::world_time::{follows, function, TestWalk, WorldState};
+        let (mut e, tes, _, _) = tac_engine();
+        let (_, node) = world_space_list(&mut e, 0);
+        e.set(tes, TES::bRunningCellTests, true);
+        e.set_global(TEST_MODE, 1u32);
+        e.set_global(TEST_WORLD_SPACE_NODE, node);
+        e.set_global(TEST_ENTER_WORLD_SPACE, 1u8);
+        e.set_global(TEST_INTERIOR_COUNT, 1u32);
+        let log = run_logged(&mut e, |e| {
+            e.call(0x0045_56d0, &args![tes, 0i32]);
+        });
+        assert_eq!(count_calls(&log, IMPORT_SEND_INPUT), 1);
+        assert_eq!(count_calls(&log, SET_WORLD_SPACE), 1);
+        assert_eq!(count_calls(&log, WORLD_SPACE_LOAD_CELL), 4);
+        assert_eq!(count_calls(&log, DATA_HANDLER_GET_INTERIOR), 1);
+        let s = WorldState {
+            test_walk: TestWalk::ExteriorThenInteriors { entering: true },
+            test_done: true,
+            ..WorldState::default()
+        };
+        let model = function(0x0045_56d0).unwrap();
+        follows(model, &s, &model_callees(&log), &[]).unwrap();
+    }
+
     /// `TES::TestAllCells(0)` (`004556d0`) as the frame calls it, while a test
     /// runs over one interior: a turn that visits it and ends the run follows
     /// the model, with and without the logging.
