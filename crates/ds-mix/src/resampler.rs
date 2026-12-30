@@ -55,6 +55,10 @@ pub struct Tables {
 /// on Linux and macOS, where there is no such DLL, [`Tables::generated`], the same tables made
 /// from their formula.
 pub fn tables() -> Option<&'static Tables> {
+    #[cfg(test)]
+    if NO_TABLES.get() {
+        return None;
+    }
     static TABLES: OnceLock<Option<Tables>> = OnceLock::new();
     TABLES
         .get_or_init(|| {
@@ -70,6 +74,12 @@ pub fn tables() -> Option<&'static Tables> {
             Some(Tables::generated())
         })
         .as_ref()
+}
+
+#[cfg(test)]
+thread_local! {
+    /// While set, [`tables`] finds none on this thread, as on a Windows whose DLL is laid out otherwise.
+    pub(crate) static NO_TABLES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// `pi` as `RESAMPLEDMO` writes it (ten decimals; also in its curve, [`curve_value`]).

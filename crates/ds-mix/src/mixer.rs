@@ -604,15 +604,17 @@ pub struct Converted {
     got: Vec<Vec<f32>>,
 }
 
-/// Makes the voice's converter if it has none: the second one when the device has turned it on,
-/// else the first one. False when it cannot be made.
+/// Makes the voice's converter if it has none ([`new_converter`]). A voice that has the first one
+/// gets the second one in its place once it needs it ([`needs_apl`]). False when none can be made.
 fn converted(v: &mut Voice) -> bool {
     use super::resampler::{Apl, Converter};
     let Some(at) = v.position else { return false };
     let (rate, device, channels, lanes) = (v.rate, v.device, usize::from(v.channels), v.lanes());
+    let needs_apl = needs_apl(v);
     if let Some(c) = v.converter.as_mut() {
-        if v.apl && matches!(c.converter, Converter::Dmo(_)) {
-            // The device turned on its second converter: a new one where the buffer is.
+        if needs_apl && matches!(c.converter, Converter::Dmo(_)) {
+            // The device turned on its second converter, or the voice left the device's rate and
+            // the first one has no tables: a new one where the buffer is.
             c.base = c.base.wrapping_add(c.converter.fed());
             c.converter = Converter::Apl(Apl::new(rate, device, channels, lanes));
             c.rate = rate;
@@ -635,15 +637,21 @@ fn converted(v: &mut Voice) -> bool {
     true
 }
 
-/// The converter the device gives the voice now: the second one when it has turned it on, else
-/// the first one (`None` when that cannot be made). Where the first one's tables are not found
-/// (a build of `RESAMPLEDMO.DLL` laid out unlike any read so far, or none) a voice at another rate
-/// takes the second one, which is `dsound.dll`'s own and needs no tables, so it is heard: not the
-/// same samples as DirectSound's (`dsound::unheard` names it once on stderr).
+/// Whether a new converter has to be the second one, and a first one be replaced by it (a second one
+/// stays, whatever this says): when the device has turned it on. Where the first one's tables are
+/// not found (a build of `RESAMPLEDMO.DLL` laid out unlike any read so far, or none) a voice at
+/// another rate needs it too. It is `dsound.dll`'s own and needs no tables, so the voice is heard:
+/// not the same samples as DirectSound's (`dsound::unheard` names it at most once on stderr).
+fn needs_apl(v: &Voice) -> bool {
+    v.apl || (v.rate != v.device && super::resampler::tables().is_none())
+}
+
+/// The converter the device gives the voice now: the second one when it [`needs_apl`], else the
+/// first one (`None` when that cannot be made).
 fn new_converter(v: &Voice) -> Option<super::resampler::Converter> {
-    use super::resampler::{tables, Apl, Converter, Dmo};
+    use super::resampler::{Apl, Converter, Dmo};
     let (rate, device, channels) = (v.rate, v.device, usize::from(v.channels));
-    Some(if v.apl || (rate != device && tables().is_none()) {
+    Some(if needs_apl(v) {
         Converter::Apl(Apl::new(rate, device, channels, v.lanes()))
     } else {
         Converter::Dmo(Box::new(Dmo::new(rate, device, channels)?))
@@ -1421,6 +1429,40 @@ mod tests {
                 (((x % 2001) as i32 - 1000) as i16).to_le_bytes()
             })
             .collect()
+    }
+
+    /// Without the first converter's tables, a voice that plays at the device's rate goes on through the
+    /// second converter once its frequency moves, exactly as if the device had turned it on there.
+    #[test]
+    fn a_playing_voice_that_leaves_the_devices_rate_without_tables_takes_the_second_converter() {
+        use super::super::resampler::{tables, NO_TABLES};
+        let play = |rate: u32, apl: bool| {
+            let mut v = Voice::new(signal(8000), 1, 16);
+            v.start(0);
+            v.rate = 48000;
+            v.device = 48000;
+            let mut out = vec![0f32; 2 * 480];
+            render(&mut [&mut v], &mut out);
+            (v.rate, v.apl) = (rate, apl);
+            let mut out = vec![0f32; 2 * 4800];
+            render(&mut [&mut v], &mut out);
+            let bits: Vec<u32> = out.iter().map(|x| x.to_bits()).collect();
+            (v.position, bits)
+        };
+        for rate in [48050, 47950] {
+            let second = play(rate, true);
+            assert!(
+                tables().is_none() || play(rate, false) != second,
+                "{rate}: with the tables the first one stays"
+            );
+            NO_TABLES.set(true);
+            let without = play(rate, false);
+            NO_TABLES.set(false);
+            assert!(without == second, "{rate}: {:?} {:?}", without.0, second.0);
+        }
+        NO_TABLES.set(true);
+        assert_eq!(play(48050, false).0, Some(5286));
+        NO_TABLES.set(false);
     }
 
     /// Half a second at 44100 Hz on 48000, rendered in pieces that are not periods: `f32` bits
