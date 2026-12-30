@@ -669,7 +669,8 @@ fn skip_literal(bytes: &[u8], i: usize) -> Option<usize> {
     }
 }
 
-/// Whether a `cfg(..)` predicate holds only in tests: `test`, or an `all(..)` with one such part.
+/// Predicates that exclude game code: `test`, the always-false `any()`, or an `all(..)`
+/// with one of those parts.
 fn test_only(predicate: &str) -> bool {
     let predicate = predicate.trim();
     if predicate == "test" || predicate == "any()" {
@@ -791,8 +792,11 @@ pub fn test_spans(text: &str) -> (Vec<(usize, usize)>, Vec<Mount>, usize) {
                     break;
                 }
                 b')' | b']' | b'}' => depth -= 1,
-                // A function's generic parameters and where clause may contain commas.
-                b',' if depth == 0 && text[item..j].split_whitespace().any(|w| w == "fn") => {}
+                // Generic parameters and where clauses may contain commas.
+                b',' if depth == 0
+                    && text[item..j]
+                        .split_whitespace()
+                        .any(|w| w == "fn" || w == "impl" || w.starts_with("impl<")) => {}
                 b';' | b',' if depth == 0 => {
                     end = Some(j + 1);
                     break;
@@ -889,9 +893,8 @@ fn literal_spans(text: &str) -> Vec<(usize, usize)> {
 
 /// Blank comments, literals and attributes without moving the code that follows them.
 pub(crate) fn code_only(text: &str) -> String {
-    let mut spans = literal_spans(text);
-    let code = blank(text, &spans);
-    spans.clear();
+    let code = blank(text, &literal_spans(text));
+    let mut spans = Vec::new();
     for (at, _) in code.match_indices('#') {
         let attr = code[at + 1..].trim_start_matches('!');
         if attr.starts_with('[') {
@@ -962,14 +965,10 @@ pub fn game_code(path: &str, text: &str, mounted_for_tests: bool) -> (String, us
     (blank(text, &spans), left_out)
 }
 
-/// The dot and the start of the arguments of every virtual call, including calls with a
+/// The dot and the start of the arguments of every method call, including calls with a
 /// comment or whitespace before the opening parenthesis.
-fn vcalls(text: &str) -> Vec<(usize, usize)> {
-    if !text.contains(".vcall") {
-        return Vec::new();
-    }
-    let code = code_only(text);
-    code.match_indices(".vcall")
+fn calls(code: &str, method: &str) -> Vec<(usize, usize)> {
+    code.match_indices(method)
         .filter_map(|(at, name)| {
             let rest = code[at + name.len()..].trim_start().strip_prefix('(')?;
             Some((at, code.len() - rest.len()))
@@ -979,7 +978,13 @@ fn vcalls(text: &str) -> Vec<(usize, usize)> {
 
 /// Where each virtual call outside literals and comments is.
 pub fn vcall_positions(text: &str) -> Vec<usize> {
-    vcalls(text).into_iter().map(|(at, _)| at).collect()
+    if !text.contains(".vcall") {
+        return Vec::new();
+    }
+    calls(&code_only(text), ".vcall")
+        .into_iter()
+        .map(|(at, _)| at)
+        .collect()
 }
 
 /// A `u32` literal: hex or decimal, with underscores and an optional `u32` or `usize` suffix.
@@ -1384,7 +1389,11 @@ fn pieces(text: &str) -> Vec<String> {
 /// Whether `name` is declared with a two-word type (`name: f64`, `u64` or `i64`) in `before`
 /// (the text of the function so far).
 fn declared_two_words(before: &str, name: &str) -> bool {
-    let mut from = last_let(before, name).map_or(0, |(at, _, _)| at);
+    let before = visible_binding(before, name);
+    // Rebinding a double (x = x.max(...), for example) need not narrow it.
+    let mut from = last_let(&before, name)
+        .filter(|(_, value, _)| value.as_deref().is_some_and(|v| cast_words(v) == Some(1)))
+        .map_or(0, |(at, _, _)| at);
     while let Some(found) = before[from..].find(name) {
         let at = from + found;
         from = at + name.len();
@@ -1408,16 +1417,22 @@ fn declared_two_words(before: &str, name: &str) -> bool {
     false
 }
 
+/// A cast at the end decides: `x as u32` is one word whatever `x` is, `x as f64` two.
+fn cast_words(item: &str) -> Option<u32> {
+    let (_, ty) = item.rsplit_once(" as ")?;
+    let ty = ty.trim();
+    is_name(ty).then_some(match ty {
+        "f64" | "u64" | "i64" => 2,
+        _ => 1,
+    })
+}
+
 /// The words of one item of an argument list, as its text gives them.
 fn item_words(item: &str, before: &str) -> u32 {
-    let two = ["f64", "u64", "i64"];
-    // A cast at the end decides: `x as u32` is one word whatever `x` is, `x as f64` two.
-    if let Some(at) = item.rfind(" as ") {
-        let ty = item[at + " as ".len()..].trim();
-        if ty.chars().all(|c| c.is_alphanumeric() || c == '_') {
-            return if two.contains(&ty) { 2 } else { 1 };
-        }
+    if let Some(words) = cast_words(item) {
+        return words;
     }
+    let two = ["f64", "u64", "i64"];
     // A read of two words that ends the item: `e.mem.f64(at)`.
     for t in two {
         let read = format!(".{t}(");
@@ -1830,6 +1845,7 @@ enum CallKind {
 /// The calls in `text` of the functions named in `names` (not their definitions, not in
 /// comments): each call's name, position, argument texts and kind.
 fn named_calls<'a>(
+    source: &str,
     text: &str,
     names: &HashSet<&'a str>,
 ) -> Vec<(&'a str, usize, Vec<String>, CallKind)> {
@@ -1837,19 +1853,16 @@ fn named_calls<'a>(
     let mut out = Vec::new();
     let mut open = 0;
     while open < bytes.len() {
-        if let Some(next) = skip_literal(bytes, open) {
-            open = next.max(open + 1);
-            continue;
-        }
         if bytes[open] != b'(' {
             open += 1;
             continue;
         }
-        let mut at = open;
+        let end = text[..open].trim_end().len();
+        let mut at = end;
         while at > 0 && (bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_') {
             at -= 1;
         }
-        let Some(&name) = names.get(&text[at..open]) else {
+        let Some(&name) = names.get(&text[at..end]) else {
             open += 1;
             continue;
         };
@@ -1864,7 +1877,7 @@ fn named_calls<'a>(
         } else {
             CallKind::Plain
         };
-        if let Some(args) = inside(text, open + 1) {
+        if let Some(args) = inside(source, open + 1) {
             out.push((name, at, pieces(args), kind));
         }
         open += 1;
@@ -1874,11 +1887,11 @@ fn named_calls<'a>(
 
 /// The function a call at `text[open]` is in, so far: the address of the nearest `Translated
 /// from` marker above it and the text from that marker on.
-fn function_so_far(text: &str, open: usize) -> (Option<u32>, usize, &str) {
-    let before = &text[..open];
-    let marker = before.rfind("Translated from ");
+fn function_so_far<'a>(text: &str, clean: &'a str, open: usize) -> (Option<u32>, usize, &'a str) {
+    let before = &clean[..open];
+    let marker = text[..open].rfind("Translated from ");
     let caller = marker.and_then(|at| {
-        let digits: String = before[at + "Translated from ".len()..]
+        let digits: String = text[at + "Translated from ".len()..open]
             .trim_start_matches("0x")
             .chars()
             .take(8)
@@ -2009,9 +2022,9 @@ fn closure_list(function: &str, list: &str, consts: &dyn Lookup) -> Option<u32> 
     }
 }
 
-/// A list shadowed inside a finished block is visible again. Leave any changes before
+/// A name shadowed inside a finished block is visible again. Leave any changes before
 /// the inner declaration in view.
-fn visible_list<'a>(function: &'a str, name: &str) -> std::borrow::Cow<'a, str> {
+fn visible_binding<'a>(function: &'a str, name: &str) -> std::borrow::Cow<'a, str> {
     let mut visible = std::borrow::Cow::Borrowed(function);
     while let Some((at, _, _)) = last_let(&visible, name) {
         let Some((_, end)) = enclosing_block(&visible, at) else {
@@ -2129,15 +2142,16 @@ fn is_name(text: &str) -> bool {
 
 /// Reads the game code of a unit (its test code already blanked).
 fn read_code(code: &str) -> Unit {
-    let own = constants(code, &HashMap::new());
-    let public = public_constants(code, own.values.keys().chain(&own.opaque));
+    let clean = code_only(code);
+    let own = constants(&clean, &HashMap::new());
+    let public = public_constants(&clean, own.values.keys().chain(&own.opaque));
     let mut unit = Unit {
         public,
         ..Unit::default()
     };
-    for (_, open) in vcalls(code) {
+    for (_, open) in calls(&clean, ".vcall") {
         let before = (unit.sites.len(), unit.pending.len(), unit.unread.len());
-        read_vcall(code, open, &own, &mut unit);
+        read_vcall(code, &clean, open, &own, &mut unit);
         let outcome = if unit.sites.len() > before.0 {
             Outcome::Read
         } else if unit.pending.len() > before.1 {
@@ -2151,13 +2165,13 @@ fn read_code(code: &str) -> Unit {
     }
     unit.constants = own.values;
     unit.opaque = own.opaque;
-    read_two_step_calls(code, &mut unit);
+    read_two_step_calls(code, &clean, &mut unit);
     unit
 }
 
 /// Reads the `.vcall(` whose arguments start at `code[open]` into `unit`: one or more sites,
 /// pending calls, or an unread line.
-fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
+fn read_vcall(code: &str, clean: &str, open: usize, own: &Names, unit: &mut Unit) {
     {
         let line = 1 + code[..open].matches('\n').count();
         let Some(call) = inside(code, open) else {
@@ -2175,8 +2189,7 @@ fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
             unit.unread.push((line, "not (object, slot, list)", shown));
             return;
         }
-        let (caller, scope, function) = function_so_far(code, open);
-        let function = &code_only(function);
+        let (caller, scope, function) = function_so_far(code, clean, open);
         let local = local_constants(function, own);
         let consts = Chain(vec![&local, own]);
         let (mut counts, list_name) = match list_of(&parts[2], function, &consts) {
@@ -2195,7 +2208,7 @@ fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
             line,
             caller,
             scope,
-            bound: binding(code, scope, open, &parts[0]),
+            bound: binding(clean, scope, open, &parts[0]),
             object: parts[0].clone(),
             slot: 0,
             words: 0,
@@ -2220,7 +2233,7 @@ fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
             }
         }
         let mut wrapper = wrapper_of(
-            code,
+            clean,
             scope,
             open,
             &parts[1],
@@ -2230,7 +2243,7 @@ fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
         // A list in a name: a parameter (the callers give it), or bound to lists in place.
         let mut forwards = false;
         if let Some(name) = &list_name {
-            let visible = visible_list(function, name);
+            let visible = visible_binding(function, name);
             let function = &visible;
             if let Some(len) = declared_array(function, name, &consts) {
                 counts = vec![1 + len];
@@ -2275,15 +2288,8 @@ fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
 /// e.mem.u32(table + SLOT); e.call(target, &args![..])`: a virtual call whose words are the
 /// whole list (`this` included). Read as a site on `object`; one that hands `table` itself over
 /// as its first word is recorded in [`Unit::passes_table`].
-fn read_two_step_calls(text: &str, unit: &mut Unit) {
-    let literals = literal_spans(text);
-    let mut from = 0;
-    while let Some(found) = text[from..].find(".call(") {
-        let open = from + found + ".call(".len();
-        from = open;
-        if in_spans(&literals, open - ".call(".len()) {
-            continue;
-        }
+fn read_two_step_calls(text: &str, clean: &str, unit: &mut Unit) {
+    for (_, open) in calls(clean, ".call") {
         let Some(call) = inside(text, open) else {
             continue;
         };
@@ -2292,7 +2298,7 @@ fn read_two_step_calls(text: &str, unit: &mut Unit) {
             continue;
         }
         let line = 1 + text[..open].matches('\n').count();
-        let (caller, scope, function) = function_so_far(text, open);
+        let (caller, scope, function) = function_so_far(text, clean, open);
         // A direct call: its callee and first word, for the tables a callee stores.
         let callee = number(&parts[0]).or_else(|| unit.constants.get(&parts[0]).copied());
         if let Some(callee) = callee {
@@ -2376,7 +2382,7 @@ fn read_two_step_calls(text: &str, unit: &mut Unit) {
             line,
             caller,
             scope,
-            bound: binding(text, scope, open, &object),
+            bound: binding(clean, scope, open, &object),
             object,
             slot,
             words,
@@ -2966,6 +2972,7 @@ fn resolve_pending(units: &mut [(String, Unit)], codes: &[String]) -> WrapperCou
     let mut summaries: Vec<(usize, Site, bool, [usize; 3])> = Vec::new();
     // Where each wrapper's name is called: file, position, argument texts and kind.
     type Calls = Vec<(usize, usize, Vec<String>, CallKind)>;
+    let clean: Vec<_> = codes.iter().map(|code| code_only(code)).collect();
     let mut called: HashMap<String, Calls> = HashMap::new();
     let mut depth = 0;
     while !level.is_empty() {
@@ -2980,7 +2987,7 @@ fn resolve_pending(units: &mut [(String, Unit)], codes: &[String]) -> WrapperCou
                 called.insert(name.clone(), Vec::new());
             }
             for (i, code) in codes.iter().enumerate() {
-                for (name, at, args, kind) in named_calls(code, &names) {
+                for (name, at, args, kind) in named_calls(code, &clean[i], &names) {
                     if let Some(calls) = called.get_mut(name) {
                         calls.push((i, at, args, kind));
                     }
@@ -3004,7 +3011,7 @@ fn resolve_pending(units: &mut [(String, Unit)], codes: &[String]) -> WrapperCou
                     (true, CallKind::Path) => 1,
                     _ => continue,
                 };
-                let code = &codes[i];
+                let code = &clean[i];
                 let line = 1 + code[..at].matches('\n').count();
                 let shown = format!("{}({}) -> {}", wrapper.name, args.join(", "), site.text);
                 // A `pub` function is seen in its crate; a private one in its file and the
@@ -3037,8 +3044,7 @@ fn resolve_pending(units: &mut [(String, Unit)], codes: &[String]) -> WrapperCou
                     continue;
                 }
                 let arg = |k: usize| args.get(k + shift).map_or("", String::as_str);
-                let (caller, scope, function) = function_so_far(code, at);
-                let function = &code_only(function);
+                let (caller, scope, function) = function_so_far(&codes[i], code, at);
                 let own = Own(unit);
                 let local = local_constants(function, &own);
                 let [public, all] = by_crate.get(&crate_of(caller_rel)).unwrap_or(&empty);
@@ -3126,8 +3132,11 @@ fn resolve_pending(units: &mut [(String, Unit)], codes: &[String]) -> WrapperCou
                 let caller_site = |slot: u32, words: u32, text: String| Site {
                     line,
                     caller,
-                    scope,
-                    bound: binding(code, scope, at, &object),
+                    // A wrapper's local object has no binding in its caller.
+                    scope: wrapper.object.map_or(at, |_| scope),
+                    bound: wrapper
+                        .object
+                        .map_or(at, |_| binding(code, scope, at, &object)),
                     object: object.clone(),
                     slot,
                     words,
@@ -4671,6 +4680,74 @@ fn probe(e: &mut Engine, this: u32) {
         ] {
             let text = format!("fn f() {{ {decl} e.vcall(this, 0, &args![x]); }}");
             assert_eq!(read_unit("a.rs", &text).sites[0].words, 2);
+        }
+    }
+
+    #[test]
+    fn a_rebound_double_can_still_take_two_words() {
+        for body in [
+            "let x = x * 2.0;",
+            "let x: f64 = g(); let x = x.max(0.0);",
+            "let x: f64 = 1.0; { let x = 1u32; let _ = x; }",
+        ] {
+            let text = format!("fn f(x: f64) {{ {body} e.vcall(this, 0, &args![x]); }}");
+            assert_eq!(read_unit("a.rs", &text).sites[0].words, 3, "{body}");
+        }
+    }
+
+    #[test]
+    fn a_comment_cannot_start_a_function_or_a_string() {
+        let text = "fn f() {\n// the old fn that's \"open\nlet x: f64 = g();\ne.vcall(this, 0, &args![x]); }";
+        assert_eq!(read_unit("a.rs", text).sites[0].words, 3);
+    }
+
+    #[test]
+    fn two_step_calls_read_only_live_bindings() {
+        let text = "fn f() {
+    // const SLOT: u32 = 8;
+    const SLOT: u32 = 4;
+    let table = e.mem.u32(obj);
+    let target = e.mem.u32(table + SLOT);
+    // let target = 3;
+    // x: u64
+    e.call (target, &args![obj, x]);
+}";
+        let unit = read_unit("a.rs", text);
+        assert_eq!(unit.sites.len(), 1);
+        assert_eq!((unit.sites[0].slot, unit.sites[0].words), (4, 2));
+    }
+
+    #[test]
+    fn generic_test_impls_are_left_out() {
+        let unit = read_unit(
+            "a.rs",
+            "#[cfg(test)] impl<T, U> Pair<T, U> { fn f() { e.vcall(this, 0, &[]); } }",
+        );
+        assert_eq!(unit.left_out, 1);
+    }
+
+    #[test]
+    fn a_local_object_does_not_inherit_the_callers_constructor() {
+        let text = "fn wrap(e: &mut Engine, slot: u32) {
+    let obj = get_object();
+    e.vcall(obj, slot, &[]);
+}
+fn probe(e: &mut Engine, obj: u32) {
+    e.call(0x00b9fda0, &args![obj]);
+    wrap(e, 4);
+}";
+        for gap in ["", " ", "/* here */"] {
+            let code = text.replace("wrap(e, 4)", &format!("wrap{gap}(e, 4)"));
+            let mut units = vec![("a.rs".into(), read_unit("a.rs", &code))];
+            resolve_pending(&mut units, &[code]);
+            assert_eq!(units[0].1.sites.len(), 1);
+            let hits = check_typed(
+                &units[0].1,
+                &[],
+                &one_table().0,
+                &HashMap::from([(0x00b9_fda0, RDATA)]),
+            );
+            assert!(hits.is_empty(), "{hits:?}");
         }
     }
 }
