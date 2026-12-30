@@ -171,12 +171,12 @@ pub fn typed_markers(text: &str) -> Vec<u32> {
         .collect()
 }
 
-/// The address of each `entry!(0x..` in `text` outside comments, on the same line or a later one
-/// (rustfmt puts a long one's address on the next line).
+/// Addresses registered by `entry!`, skipping comments, literals, attributes and items
+/// marked for tests or disabled with `cfg(any())`.
 pub fn entry_addresses(text: &str) -> Vec<u32> {
     let (game, _) = crate::vcall_words::game_code("", text, false);
     let text = crate::vcall_words::code_only(&game);
-    const MACRO: &str = "entry!(";
+    const MACRO: &str = "entry!";
     let mut found = Vec::new();
     let mut from = 0;
     while let Some(k) = text[from..].find(MACRO) {
@@ -185,7 +185,13 @@ pub fn entry_addresses(text: &str) -> Vec<u32> {
         if text[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_') {
             continue;
         }
-        let rest = text[from..].trim_start();
+        let Some(rest) = text[from..]
+            .trim_start()
+            .strip_prefix(['(', '[', '{'])
+            .map(str::trim_start)
+        else {
+            continue;
+        };
         if rest.starts_with("0x") {
             found.extend(leading_address(rest));
         }
@@ -748,11 +754,6 @@ fn parse_parts(cell: &str, crate_name: &str) -> Result<Vec<Part>, String> {
 /// A table row back into a batch; `None` when the line is not a batch's row.
 fn parse_row(line: &str, section: Option<&str>) -> Result<Option<Batch>, String> {
     let Some(inner) = line.trim().strip_prefix('|') else {
-        if let Some((id, _)) = line.split_once('|') {
-            if is_batch_id(id.trim()) {
-                return Err(format!("batch {} is missing its first |", id.trim()));
-            }
-        }
         return Ok(None);
     };
     let inner = inner.strip_suffix('|').unwrap_or(inner);
@@ -788,6 +789,7 @@ fn parse_row(line: &str, section: Option<&str>) -> Result<Option<Batch>, String>
 pub fn parse(text: &str) -> Result<Doc, String> {
     let mut doc = Doc::default();
     let mut ids = BTreeSet::new();
+    let mut total = None;
     let mut section: Option<String> = None;
     let mut start_here: Option<Vec<&str>> = None;
     for (i, line) in text.lines().enumerate() {
@@ -802,6 +804,16 @@ pub fn parse(text: &str) -> Result<Doc, String> {
         }
         if line.trim() == START_HERE {
             start_here = Some(Vec::new());
+            continue;
+        }
+        if let Some(counts) = line.strip_prefix("| All |") {
+            total = Some(
+                counts
+                    .split('|')
+                    .nth(3)
+                    .and_then(|n| n.trim().replace(',', "").parse::<usize>().ok())
+                    .ok_or_else(|| format!("{DOC}:{}: invalid batch total", i + 1))?,
+            );
             continue;
         }
         if let Some(heading) = line.strip_prefix("## ") {
@@ -823,6 +835,14 @@ pub fn parse(text: &str) -> Result<Doc, String> {
     }
     if start_here.is_some() {
         return Err(format!("{DOC}: `{START_HERE}` has no `{START_HERE_END}`"));
+    }
+    if let Some(expected) = total {
+        if expected != doc.batches.len() {
+            return Err(format!(
+                "{DOC}: expected {expected} batches, found {}",
+                doc.batches.len()
+            ));
+        }
     }
     Ok(doc)
 }
@@ -1199,6 +1219,14 @@ fn in_a_doc_comment() {}
         assert_eq!(
             translated_markers("// Translated from 00a6db50\n"),
             vec![(0x00a6_db50, "?".to_string())]
+        );
+    }
+
+    #[test]
+    fn entries_accept_other_macro_delimiters() {
+        assert_eq!(
+            entry_addresses("entry![0x006a_08a0, f()] entry! {0x006a_08d0, g()}"),
+            [0x006a_08a0, 0x006a_08d0]
         );
     }
 
@@ -1682,8 +1710,23 @@ vec![
     fn a_damaged_row_cannot_drop_a_claim() {
         let t = tree(&sample());
         let first = render(&t, &plan(&t, Vec::new()), NO_START_HERE);
-        let broken = first.replace("| havok-003 |", " havok-003 |");
-        assert!(parse(&broken).is_err());
+        let row = first
+            .lines()
+            .find(|line| line.starts_with("| havok-003 |"))
+            .unwrap();
+        for prefix in [
+            " havok-003 |",
+            "| havok-03 |",
+            "| havok-003 ",
+            " havok-003 ",
+            "| **havok-003** |",
+        ] {
+            assert!(
+                parse(&first.replace("| havok-003 |", prefix)).is_err(),
+                "{prefix}"
+            );
+        }
+        assert!(parse(&first.replace(row, "")).is_err());
     }
 
     #[test]

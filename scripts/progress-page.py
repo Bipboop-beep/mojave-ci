@@ -9,11 +9,14 @@ newest release moves, and publishes the result on the `site-data` branch, which 
 first; the copy committed on main is only the page's fallback. It reads only the Rust sources'
 markers in git history, never the game's files.
 
-The counts follow `native-batches summary` (crates/nvinspect/src/native_batches.rs): a translated
+The counts approximate `native-batches summary` (crates/nvinspect/src/native_batches.rs): a translated
 function is a `// Translated from <address>` comment in `crates/*/src` (not nvinspect, not in a
 `tests` folder), and it is native when some file there has `// Typed from <address>` or, under
-`crates/engine-typed/src`, an `entry!(0x..`. Each function's system is the crate that holds it at
-REF, so the per-system history stays continuous across the split of the old `engine` crate.
+`crates/engine-typed/src`, an `entry!(0x..`. This history scan recognizes only parentheses
+and skips entries after // on the same line. Unlike the Rust reader it can count entries in
+block comments, strings, attributes and test or disabled items. Each function's system is the
+crate that holds it at REF, so the per-system history stays continuous across the split of the
+old `engine` crate.
 
 The landings expected next come from the open fork pull requests into main. Hand-written inputs
 live in docs/config.json: links, milestones, and which commit names belong to one person. The file is published with the page, so a name someone
