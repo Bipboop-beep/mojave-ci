@@ -93,6 +93,13 @@ fn has_float_literal(code: &str) -> bool {
         .any(|w| w[0].is_ascii_digit() && w[1] == b'.' && w[2].is_ascii_digit())
 }
 
+fn calls_x87(expr: &str) -> bool {
+    expr.match_indices("x87_").any(|(at, _)| {
+        let end = expr[at..].bytes().take_while(|&c| is_ident(c)).count();
+        expr[at + end..].trim_start().starts_with('(')
+    })
+}
+
 /// Float arithmetic of two or more steps that rounds once, at the end. The x87 unit rounds every
 /// step at the thread's precision, so the result differs in play.
 fn rounded_once(text: &str) -> Vec<(usize, String)> {
@@ -100,8 +107,16 @@ fn rounded_once(text: &str) -> Vec<(usize, String)> {
     let lines: Vec<&str> = code.lines().collect();
     let tests = test_module_lines(&lines);
     let mut ends: Vec<(usize, usize)> = Vec::new();
-    for (at, _) in code.match_indices(") as f32") {
-        if code.as_bytes().get(at + 8).copied().is_some_and(is_ident) {
+    for (at, _) in code.match_indices(')') {
+        let Some(after) = code[at + 1..]
+            .trim_start()
+            .strip_prefix("as")
+            .filter(|s| s.starts_with(char::is_whitespace))
+            .and_then(|s| s.trim_start().strip_prefix("f32"))
+        else {
+            continue;
+        };
+        if after.bytes().next().is_some_and(is_ident) {
             continue;
         }
         if let Some(open) = opening(&code, at).filter(|open| !called(&code[..*open])) {
@@ -129,8 +144,11 @@ fn rounded_once(text: &str) -> Vec<(usize, String)> {
     for (from, to) in ends {
         let line = code[..from].matches('\n').count();
         let expr = &code[from..to];
-        let rounds = ["x87_", ".single()", ".value()", "R::", "<R>"];
-        if tests.get(line).copied().unwrap_or(false) || rounds.iter().any(|r| expr.contains(r)) {
+        let rounds = [".single()", ".value()", "R::", "<R>"];
+        if tests.get(line).copied().unwrap_or(false)
+            || calls_x87(expr)
+            || rounds.iter().any(|r| expr.contains(r))
+        {
             continue;
         }
         let (steps, own) = value_arithmetic(expr);
@@ -222,8 +240,9 @@ fn kept_unrounded(text: &str) -> Vec<(usize, String)> {
                 continue;
             };
             let value = value.split(';').next().unwrap_or(value);
-            let rounds = ["x87", ".single()", ".value()", "R::", "as f32", "{", "|"];
-            if name.starts_with('(') || rounds.iter().any(|r| value.contains(r)) {
+            let rounds = [".single()", ".value()", "R::", "as f32", "{", "|"];
+            if name.starts_with('(') || calls_x87(value) || rounds.iter().any(|r| value.contains(r))
+            {
                 continue;
             }
             let (steps, own) = value_arithmetic(value);
@@ -384,14 +403,17 @@ const PLAIN_CALL_LISTS: usize = 693;
 
 /// The functions `entry!(0x.., path(..))` names: line, address, module (when the path has one) and name.
 fn entry_functions(code: &str) -> Vec<(usize, u32, Option<&str>, &str)> {
-    const MACRO: &str = "entry!(";
+    const MACRO: &str = "entry!";
     let mut found = Vec::new();
     for (at, _) in code.match_indices(MACRO) {
         let rest = code[at + MACRO.len()..].trim_start();
+        let Some(rest) = rest.strip_prefix(['(', '[', '{']).map(str::trim_start) else {
+            continue;
+        };
         let Some((address, rest)) = rest.strip_prefix("0x").and_then(|r| r.split_once(',')) else {
             continue;
         };
-        let Ok(address) = u32::from_str_radix(&address.replace('_', ""), 16) else {
+        let Ok(address) = u32::from_str_radix(&address.trim().replace('_', ""), 16) else {
             continue;
         };
         let rest = rest.trim_start();
@@ -761,6 +783,32 @@ mod past_mistakes {
             "fn reference(e: &mut Engine) {}\nDiff::new(entry!(0x006c_b050, reference(Ptr) -> i32))",
         ] {
             assert!(found(fine).is_empty(), "{fine}");
+        }
+    }
+
+    #[test]
+    fn entries_allow_comments_and_all_macro_delimiters() {
+        for entry in [
+            "entry!(0x006a_08a0 /* goal */, f())",
+            "entry![0x006a_08a0, f()]",
+            "entry! {0x006a_08a0, f()}",
+        ] {
+            assert_eq!(
+                entry_functions(&code_only(entry)),
+                [(1, 0x006a_08a0, None, "f")],
+                "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_does_not_round_a_value() {
+        let kept = "// Typed from 006a08a0\nfn f(x87_a: f64, b: f64) {\n    let x: f64 = x87_a + b - x87_a;\n}";
+        assert_eq!(kept_unrounded(kept).len(), 1);
+        for cast in [" as f32", "\n        as f32"] {
+            let text = format!("// Typed from 006a08a0\nfn f(x87_a: f64, b: f64) -> f32 {{\n    (x87_a + b - x87_a){cast}\n}}");
+            assert_eq!(rounded_once(&text).len(), 1);
+            assert_eq!(rounded_once(&text.replace("x87_a", "a")).len(), 1);
         }
     }
 }
