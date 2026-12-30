@@ -672,7 +672,7 @@ fn skip_literal(bytes: &[u8], i: usize) -> Option<usize> {
 /// Whether a `cfg(..)` predicate holds only in tests: `test`, or an `all(..)` with one such part.
 fn test_only(predicate: &str) -> bool {
     let predicate = predicate.trim();
-    if predicate == "test" {
+    if predicate == "test" || predicate == "any()" {
         return true;
     }
     predicate
@@ -883,6 +883,23 @@ fn literal_spans(text: &str) -> Vec<(usize, usize)> {
         }
     }
     spans
+}
+
+/// Blank comments, literals and attributes without moving the code that follows them.
+pub(crate) fn code_only(text: &str) -> String {
+    let mut spans = literal_spans(text);
+    let code = blank(text, &spans);
+    spans.clear();
+    for (at, _) in code.match_indices('#') {
+        let attr = code[at + 1..].trim_start_matches('!');
+        if attr.starts_with('[') {
+            let open = code.len() - attr.len() + 1;
+            if let Some(body) = inside(&code, open) {
+                spans.push((at, open + body.len() + 1));
+            }
+        }
+    }
+    blank(&code, &spans)
 }
 
 /// Whether `at` lies inside one of `spans` (sorted, not overlapping).

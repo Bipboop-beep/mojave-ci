@@ -131,21 +131,14 @@ fn comment_after<'a>(line: &'a str, what: &str) -> Option<&'a str> {
 
 /// The name of the first `fn` in `lines` outside comments (within 60 lines), or `?`.
 fn fn_name_after(lines: &[&str]) -> String {
-    for line in lines.iter().take(60) {
-        let code = line.trim_start();
-        if code.starts_with("//") {
-            continue;
-        }
-        let code = code.split("//").next().unwrap_or("");
-        let mut from = 0;
-        while let Some(k) = code[from..].find("fn ") {
-            let at = from + k;
-            from = at + 3;
-            if code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_') {
-                continue;
-            }
-            let name: String = code[from..]
-                .trim_start()
+    let mut after_fn = false;
+    for word in lines
+        .iter()
+        .take(60)
+        .flat_map(|line| line.split_whitespace())
+    {
+        if after_fn {
+            let name: String = word
                 .chars()
                 .take_while(|&c| c.is_alphanumeric() || c == '_')
                 .collect();
@@ -153,15 +146,16 @@ fn fn_name_after(lines: &[&str]) -> String {
                 return name;
             }
         }
+        after_fn = word == "fn";
     }
     "?".to_string()
 }
 
 /// Each `// Translated from <address>` in `text`: the address and the name of the `fn` under it.
 pub fn translated_markers(text: &str) -> Vec<(u32, String)> {
-    let lines: Vec<&str> = text.lines().collect();
-    lines
-        .iter()
+    let code = crate::vcall_words::code_only(text);
+    let lines: Vec<&str> = code.lines().collect();
+    text.lines()
         .enumerate()
         .filter_map(|(i, line)| {
             let address = leading_address(comment_after(line, "Translated from ")?)?;
@@ -180,6 +174,8 @@ pub fn typed_markers(text: &str) -> Vec<u32> {
 /// The address of each `entry!(0x..` in `text` outside comments, on the same line or a later one
 /// (rustfmt puts a long one's address on the next line).
 pub fn entry_addresses(text: &str) -> Vec<u32> {
+    let (game, _) = crate::vcall_words::game_code("", text, false);
+    let text = crate::vcall_words::code_only(&game);
     const MACRO: &str = "entry!(";
     let mut found = Vec::new();
     let mut from = 0;
@@ -187,10 +183,6 @@ pub fn entry_addresses(text: &str) -> Vec<u32> {
         let at = from + k;
         from = at + MACRO.len();
         if text[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_') {
-            continue;
-        }
-        let line_start = text[..at].rfind('\n').map_or(0, |n| n + 1);
-        if text[line_start..at].contains("//") {
             continue;
         }
         let rest = text[from..].trim_start();
@@ -756,6 +748,11 @@ fn parse_parts(cell: &str, crate_name: &str) -> Result<Vec<Part>, String> {
 /// A table row back into a batch; `None` when the line is not a batch's row.
 fn parse_row(line: &str, section: Option<&str>) -> Result<Option<Batch>, String> {
     let Some(inner) = line.trim().strip_prefix('|') else {
+        if let Some((id, _)) = line.split_once('|') {
+            if is_batch_id(id.trim()) {
+                return Err(format!("batch {} is missing its first |", id.trim()));
+            }
+        }
         return Ok(None);
     };
     let inner = inner.strip_suffix('|').unwrap_or(inner);
@@ -1679,5 +1676,38 @@ vec![
         assert_eq!(thousands(999), "999");
         assert_eq!(thousands(42_810), "42,810");
         assert_eq!(thousands(1_234_567), "1,234,567");
+    }
+
+    #[test]
+    fn a_damaged_row_cannot_drop_a_claim() {
+        let t = tree(&sample());
+        let first = render(&t, &plan(&t, Vec::new()), NO_START_HERE);
+        let broken = first.replace("| havok-003 |", " havok-003 |");
+        assert!(parse(&broken).is_err());
+    }
+
+    #[test]
+    fn only_live_entries_register_addresses() {
+        let text = r#"
+/* entry!(0x006a_08a0, f()) */
+const NOTE: &str = "entry!(0x006a_08d0, g())";
+#[cfg(any())]
+entry!(0x006a_08f0, h());
+#[doc(entry!(0x006a_0910, i()))]
+entry!(0x006a_0920, j());
+"#;
+        assert_eq!(entry_addresses(text), [0x006a_0920]);
+    }
+
+    #[test]
+    fn names_skip_attributes_and_cross_lines() {
+        let text = "// Translated from 006a08a0\n#[doc = \"fn example()\"]\npub fn actual() {}\n// Translated from 006a08d0\npub fn\nsecond() {}\npub fn third() {}";
+        assert_eq!(
+            translated_markers(text),
+            [
+                (0x006a_08a0, "actual".into()),
+                (0x006a_08d0, "second".into())
+            ]
+        );
     }
 }
