@@ -993,13 +993,19 @@ pub fn bs_temp_effect_geometry_decal_initialize(e: &mut Engine, this: Ptr) {
                     engine_core::typed_call!(
                         crate::magic::FAMILY,
                         0x0068_3c10,
-                        crate::magic::geometry_decal::fn_00683c10(e, crate::word_as(this))
+                        crate::magic::geometry_decal_projection::fn_00683c10(
+                            e,
+                            crate::word_as(this)
+                        )
                     );
                 } else {
                     engine_core::typed_call!(
                         crate::magic::FAMILY,
                         0x0068_5ef0,
-                        crate::magic::geometry_decal::fn_00685ef0(e, crate::word_as(this))
+                        crate::magic::geometry_decal_projection::fn_00685ef0(
+                            e,
+                            crate::word_as(this)
+                        )
                     );
                 }
             }

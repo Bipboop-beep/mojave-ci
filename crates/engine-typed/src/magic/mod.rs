@@ -62,6 +62,7 @@ pub mod fields;
 pub mod fog_projectile;
 pub mod frenzy_effect;
 pub mod geometry_decal;
+pub mod geometry_decal_projection;
 pub mod hit_effects;
 pub mod ingredient_item;
 pub mod invisibility_effect;
