@@ -791,6 +791,8 @@ pub fn test_spans(text: &str) -> (Vec<(usize, usize)>, Vec<Mount>, usize) {
                     break;
                 }
                 b')' | b']' | b'}' => depth -= 1,
+                // A function's generic parameters and where clause may contain commas.
+                b',' if depth == 0 && text[item..j].split_whitespace().any(|w| w == "fn") => {}
                 b';' | b',' if depth == 0 => {
                     end = Some(j + 1);
                     break;
@@ -960,14 +962,24 @@ pub fn game_code(path: &str, text: &str, mounted_for_tests: bool) -> (String, us
     (blank(text, &spans), left_out)
 }
 
-/// Where each `.vcall(` of `text` outside literals and comments is: every one is read, listed
-/// unread or left out as test code (the summary counts them).
-pub fn vcall_positions(text: &str) -> Vec<usize> {
-    let literals = literal_spans(text);
-    text.match_indices(".vcall(")
-        .map(|(at, _)| at)
-        .filter(|&at| !in_spans(&literals, at))
+/// The dot and the start of the arguments of every virtual call, including calls with a
+/// comment or whitespace before the opening parenthesis.
+fn vcalls(text: &str) -> Vec<(usize, usize)> {
+    if !text.contains(".vcall") {
+        return Vec::new();
+    }
+    let code = code_only(text);
+    code.match_indices(".vcall")
+        .filter_map(|(at, name)| {
+            let rest = code[at + name.len()..].trim_start().strip_prefix('(')?;
+            Some((at, code.len() - rest.len()))
+        })
         .collect()
+}
+
+/// Where each virtual call outside literals and comments is.
+pub fn vcall_positions(text: &str) -> Vec<usize> {
+    vcalls(text).into_iter().map(|(at, _)| at).collect()
 }
 
 /// A `u32` literal: hex or decimal, with underscores and an optional `u32` or `usize` suffix.
@@ -1372,7 +1384,7 @@ fn pieces(text: &str) -> Vec<String> {
 /// Whether `name` is declared with a two-word type (`name: f64`, `u64` or `i64`) in `before`
 /// (the text of the function so far).
 fn declared_two_words(before: &str, name: &str) -> bool {
-    let mut from = 0;
+    let mut from = last_let(before, name).map_or(0, |(at, _, _)| at);
     while let Some(found) = before[from..].find(name) {
         let at = from + found;
         from = at + name.len();
@@ -1416,13 +1428,8 @@ fn item_words(item: &str, before: &str) -> u32 {
             }
         }
     }
-    let is_float_literal = {
-        let digits = item.trim_start_matches('-');
-        digits.contains('.')
-            && digits
-                .chars()
-                .all(|c| c.is_ascii_digit() || c == '.' || c == '_')
-    };
+    let is_float_literal =
+        item.contains(['.', 'e', 'E']) && item.replace('_', "").parse::<f64>().is_ok();
     let named = item.chars().all(|c| c.is_alphanumeric() || c == '_')
         && !item.starts_with(|c: char| c.is_ascii_digit())
         && declared_two_words(before, item);
@@ -2002,6 +2009,22 @@ fn closure_list(function: &str, list: &str, consts: &dyn Lookup) -> Option<u32> 
     }
 }
 
+/// A list shadowed inside a finished block is visible again. Leave any changes before
+/// the inner declaration in view.
+fn visible_list<'a>(function: &'a str, name: &str) -> std::borrow::Cow<'a, str> {
+    let mut visible = std::borrow::Cow::Borrowed(function);
+    while let Some((at, _, _)) = last_let(&visible, name) {
+        let Some((_, end)) = enclosing_block(&visible, at) else {
+            break;
+        };
+        if end == visible.len() {
+            break;
+        }
+        visible = std::borrow::Cow::Owned(blank(&visible, &[(at, end)]));
+    }
+    visible
+}
+
 /// The length of the array `name` is declared as in `function` (a parameter or a `let` typed
 /// `[u32; N]`, `&[u32; N]` or `&mut [u32; N]`), when no later `let` binds the name again: its
 /// type fixes the list's words, whatever value it holds.
@@ -2112,15 +2135,7 @@ fn read_code(code: &str) -> Unit {
         public,
         ..Unit::default()
     };
-    let literals = literal_spans(code);
-    let mut from = 0;
-    while let Some(found) = code[from..].find(".vcall(") {
-        let open = from + found + ".vcall(".len();
-        from = open;
-        // A call in a comment (a doc's example) or a string is no call.
-        if in_spans(&literals, from - ".vcall(".len()) {
-            continue;
-        }
+    for (_, open) in vcalls(code) {
         let before = (unit.sites.len(), unit.pending.len(), unit.unread.len());
         read_vcall(code, open, &own, &mut unit);
         let outcome = if unit.sites.len() > before.0 {
@@ -2161,6 +2176,7 @@ fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
             return;
         }
         let (caller, scope, function) = function_so_far(code, open);
+        let function = &code_only(function);
         let local = local_constants(function, own);
         let consts = Chain(vec![&local, own]);
         let (mut counts, list_name) = match list_of(&parts[2], function, &consts) {
@@ -2214,6 +2230,8 @@ fn read_vcall(code: &str, open: usize, own: &Names, unit: &mut Unit) {
         // A list in a name: a parameter (the callers give it), or bound to lists in place.
         let mut forwards = false;
         if let Some(name) = &list_name {
+            let visible = visible_list(function, name);
+            let function = &visible;
             if let Some(len) = declared_array(function, name, &consts) {
                 counts = vec![1 + len];
             } else if wrapper.as_ref().is_some_and(|w| w.list.is_some()) {
@@ -2348,6 +2366,11 @@ fn read_two_step_calls(text: &str, unit: &mut Unit) {
             continue;
         };
         let items = pieces(items);
+        // Havok's singleton list head points to a node. Its +4 field creates the singleton
+        // without a receiver. Other zero-word calls can still be missing their receiver.
+        if items.is_empty() && slot == 4 && unit.constants.get(&object) == Some(&0x0126_8790) {
+            continue;
+        }
         let words = items.iter().map(|item| item_words(item, function)).sum();
         let site = Site {
             line,
@@ -2366,35 +2389,63 @@ fn read_two_step_calls(text: &str, unit: &mut Unit) {
     }
 }
 
-/// The tables of methods the platform crate registers for a system object, read from its
-/// source: every `(index, crate::entry!(0, name(types) ..` gives the words of slot `index`.
+/// A method stored in a static's field, either directly or first in a pair.
+fn platform_field<'a>(text: &'a str, value: &str) -> Option<&'a str> {
+    let (owner, field) = value.split_once('.')?;
+    let pair = field.ends_with(".0");
+    let field = field.strip_suffix(".0").unwrap_or(field);
+    if !is_name(owner) || !is_name(field) {
+        return None;
+    }
+    let (_, rest) = text.split_once(&format!("static {owner}:"))?;
+    let body = inside(rest, rest.find('{')? + 1)?;
+    let (at, key) = body
+        .match_indices(&format!("{field}:"))
+        .find(|(at, _)| !body[..*at].ends_with(|c: char| c.is_alphanumeric() || c == '_'))?;
+    let value = body[at + key.len()..].trim_start();
+    if pair {
+        Some(value.strip_prefix('(')?.trim_start())
+    } else {
+        Some(value)
+    }
+}
+
+/// The platform's (slot index, method) pairs. A method can be an entry or a field holding one.
 pub fn platform_slots(text: &str, into: &mut SlotCounts) {
-    let mut from = 0;
-    while let Some(found) = text[from..].find("entry!(0,") {
-        let at = from + found;
-        from = at + 1;
-        // The slot index: the number before the comma before `crate::entry!`.
-        let head = text[..at].trim_end().trim_end_matches("crate::").trim_end();
-        let Some(head) = head.strip_suffix(',') else {
+    let code = code_only(text);
+    for (at, _) in code.match_indices('(') {
+        let rest = code[at + 1..].trim_start();
+        if !rest.starts_with(|c: char| c.is_ascii_digit()) {
+            continue;
+        }
+        let Some((index, rest)) = rest.split_once(',') else {
             continue;
         };
-        let digits_from = head
-            .rfind(|c: char| !c.is_ascii_digit())
-            .map_or(0, |i| i + 1);
-        let Ok(index) = head[digits_from..].parse::<usize>() else {
+        let Ok(index) = index.trim().parse::<usize>() else {
             continue;
         };
-        let Some(open) = text[at..].find('(').and_then(|first| {
-            text[at + first + 1..]
-                .find('(')
-                .map(|second| at + first + 1 + second + 1)
-        }) else {
+        let value = rest.trim_start();
+        let method = if value.starts_with("crate::entry!") || value.starts_with("entry!") {
+            value
+        } else {
+            let Some((field, _)) = value.split_once([',', ')']) else {
+                continue;
+            };
+            let Some(entry) = platform_field(&code, field.trim()) else {
+                continue;
+            };
+            entry
+        };
+        let Some(rest) = method
+            .trim_start_matches("crate::")
+            .strip_prefix("entry!(0,")
+        else {
             continue;
         };
-        let Some(types) = inside(text, open) else {
+        let Some(types) = rest.find('(').and_then(|open| inside(rest, open + 1)) else {
             continue;
         };
-        let words: u32 = pieces(types)
+        let words = pieces(types)
             .iter()
             .map(|ty| match ty.as_str() {
                 "f64" | "u64" | "i64" => 2,
@@ -2633,21 +2684,27 @@ fn check_groups(
 }
 
 /// Every `.rs` file under `dir`, sorted.
-fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let mut entries: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> Result<(), String> {
+    let error = |e| format!("{}: {e}", dir.display());
+    let mut entries = std::fs::read_dir(dir)
+        .map_err(error)?
+        .map(|entry| entry.map(|e| e.path()))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(error)?;
     entries.sort();
     for path in entries {
-        if path.is_dir() {
+        let kind = path
+            .metadata()
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        if kind.is_dir() {
             if path.file_name().is_some_and(|n| n != "target") {
-                rust_files(&path, out);
+                rust_files(&path, out)?;
             }
         } else if path.extension().is_some_and(|e| e == "rs") {
             out.push(path);
         }
     }
+    Ok(())
 }
 
 /// The words (`this` and the stack words) each function of `addresses` takes as the check reads
@@ -2981,6 +3038,7 @@ fn resolve_pending(units: &mut [(String, Unit)], codes: &[String]) -> WrapperCou
                 }
                 let arg = |k: usize| args.get(k + shift).map_or("", String::as_str);
                 let (caller, scope, function) = function_so_far(code, at);
+                let function = &code_only(function);
                 let own = Own(unit);
                 let local = local_constants(function, &own);
                 let [public, all] = by_crate.get(&crate_of(caller_rel)).unwrap_or(&empty);
@@ -3068,8 +3126,8 @@ fn resolve_pending(units: &mut [(String, Unit)], codes: &[String]) -> WrapperCou
                 let caller_site = |slot: u32, words: u32, text: String| Site {
                     line,
                     caller,
-                    scope: at,
-                    bound: at,
+                    scope,
+                    bound: binding(code, scope, at, &object),
                     object: object.clone(),
                     slot,
                     words,
@@ -3186,12 +3244,13 @@ pub fn run(
         return Err(format!("{}: no functions read", map.display()));
     }
     let mut files = Vec::new();
-    rust_files(crates, &mut files);
+    rust_files(crates, &mut files)?;
+    if files.is_empty() {
+        return Err(format!("{}: no Rust sources", crates.display()));
+    }
     let mut sources = Vec::new();
     for path in &files {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            continue;
-        };
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let rel = path
             .strip_prefix(crates)
             .unwrap_or(path)
@@ -3901,6 +3960,15 @@ fn f() {
         let crates = dir.join("crates");
         std::fs::create_dir_all(crates.join("k")).unwrap();
         let unit = crates.join("k").join("a.rs");
+        for path in [crates.join("missing"), crates.clone()] {
+            assert!(run(&exe, &map, &path, false)
+                .unwrap_err()
+                .contains(&path.display().to_string()));
+        }
+        std::fs::write(&unit, [0xff]).unwrap();
+        assert!(run(&exe, &map, &crates, false)
+            .unwrap_err()
+            .contains("a.rs"));
         std::fs::write(
             &unit,
             "fn f(e: &mut Engine, o: u32, s: u32) {\n    let t = e.mem.u32(s);\n    e.vcall(o, t, &args![]);\n}\n",
@@ -4510,5 +4578,99 @@ fn broken(e: &mut Engine) { e.vcall(1, 0, &args![2 }
         let count = call_count(&units, 6);
         assert_eq!(count.gap(), 1);
         assert!(count.to_string().contains("1 NOT ACCOUNTED FOR"), "{count}");
+    }
+
+    #[test]
+    fn platform_slots_follow_the_registered_field() {
+        let mut slots = SlotCounts::default();
+        platform_slots(
+            "static W: T = T { state: (crate::entry!(0, set(Ptr, u32, u32, u32)).1, f) };
+static O: U = U { state: crate::entry!(0, put(Ptr, Ptr)).1 };
+let device = [(69, W.state.0), (70, O.state)];",
+            &mut slots,
+        );
+        assert_eq!(slots.counts.get(69), Some(&BTreeSet::from([4])));
+        assert_eq!(slots.counts.get(70), Some(&BTreeSet::from([2])));
+    }
+
+    #[test]
+    fn a_creator_in_a_list_node_is_not_a_method() {
+        let text = "const SINGLETON_LIST: u32 = 0x0126_8790;
+fn f() {
+let mut node = e.mem.u32(SINGLETON_LIST);
+let creator = e.mem.u32(node + 4);
+e.call(creator, &args![]);
+}";
+        assert!(read_unit("a.rs", text).sites.is_empty());
+        assert_eq!(
+            read_unit("a.rs", &text.replace("8790", "8780")).sites.len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_generic_test_helper_is_left_out() {
+        let unit = read_unit("a.rs", "#[cfg(test)]\nfn helper<T, U>() { e.vcall(this, 0, &[]); }\nfn real() { e.vcall(this, 4, &[]); }");
+        assert_eq!(unit.left_out, 1);
+        assert_eq!(unit.sites.len(), 1);
+    }
+
+    #[test]
+    fn a_wrapped_call_keeps_its_constructor() {
+        let text = "fn wrap(e: &mut Engine, this: u32, slot: u32) {
+    e.vcall(this, slot, &[]);
+}
+fn probe(e: &mut Engine, this: u32) {
+    e.call(0x00b9fda0, &args![this]);
+    wrap(e, this, 4);
+}";
+        let mut units = vec![("a.rs".into(), read_unit("a.rs", text))];
+        resolve_pending(&mut units, &[text.into()]);
+        let hits = check_typed(
+            &units[0].1,
+            &[],
+            &one_table().0,
+            &HashMap::from([(0x00b9_fda0, RDATA)]),
+        );
+        assert_eq!(hits.len(), 1);
+    }
+
+    #[test]
+    fn a_gap_before_the_call_is_allowed() {
+        let text = "fn f() { e.vcall (this, 0, &[]); e.vcall/* audit */(this, 4, &[]); }";
+        assert_eq!(vcall_positions(text).len(), 2);
+        assert_eq!(read_unit("a.rs", text).sites.len(), 2);
+    }
+
+    #[test]
+    fn inactive_bindings_do_not_change_the_slot() {
+        for fake in ["// let slot = 4;", "let _ = \"let slot = 4;\";"] {
+            let text = format!("fn f() {{ let slot = 0;\n{fake}\ne.vcall(this, slot, &[]); }}");
+            assert_eq!(read_unit("a.rs", &text).sites[0].slot, 0);
+        }
+    }
+
+    #[test]
+    fn an_inner_array_does_not_set_the_outer_length() {
+        let text = "fn f() { let words = [1u32]; { let words: [u32; 0] = []; let _ = words; } e.vcall(this, 4, &words); }";
+        assert_eq!(read_unit("a.rs", text).sites[0].words, 2);
+    }
+
+    #[test]
+    fn exponents_give_double_literals() {
+        assert_eq!(item_words("1e3", ""), 2);
+        assert_eq!(item_words("-1_0E-3", ""), 2);
+        assert_eq!(item_words("1e3f32", ""), 1);
+    }
+
+    #[test]
+    fn the_nearest_binding_decides_the_width() {
+        for decl in [
+            "let x: u64 = 10; let x = x as u32;",
+            "// x: u64\nlet x = 1u32;",
+        ] {
+            let text = format!("fn f() {{ {decl} e.vcall(this, 0, &args![x]); }}");
+            assert_eq!(read_unit("a.rs", &text).sites[0].words, 2);
+        }
     }
 }
